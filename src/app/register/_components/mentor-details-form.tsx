@@ -8,14 +8,17 @@ import { describedBy, Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { SelectInput } from "@/components/ui/select-input";
 import { TextInput } from "@/components/ui/text-input";
-import { SIGNUP_COMPLETE_PATH, useRegistrationGuard } from "@/lib/registration-flow";
+import {
+  SIGNUP_COMPLETE_PATH,
+  useRegistrationGuard,
+} from "@/lib/registration-flow";
 import { RegistrationStepper } from "./registration-stepper";
 import { TechStackSelect } from "./tech-stack-select";
 
 const EXPERIENCE_OPTIONS = [
-  { value: "1-2", label: "1–2 years" },
-  { value: "3-5", label: "3–5 years" },
-  { value: "6-9", label: "6–9 years" },
+  { value: "1-2", label: "1-2 years" },
+  { value: "3-5", label: "3-5 years" },
+  { value: "6-9", label: "6-9 years" },
   { value: "10+", label: "10+ years" },
 ];
 
@@ -30,15 +33,18 @@ type MentorValues = {
 
 type MentorErrors = Partial<Record<keyof MentorValues, string>>;
 
-// Also the element ids, in tab order, so the first invalid one can be focused.
-const FIELDS = ["profileUrl", "experience", "techStack", "bio"] as const satisfies ReadonlyArray<
-  keyof MentorValues
->;
+const FIELDS = [
+  "profileUrl",
+  "experience",
+  "techStack",
+  "bio",
+] as const satisfies ReadonlyArray<keyof MentorValues>;
 
-/** Accepts github.com / linkedin.com links, with or without the protocol. */
 function isProfileUrl(value: string) {
   try {
-    const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+    const url = new URL(
+      /^https?:\/\//i.test(value) ? value : `https://${value}`,
+    );
     return /(^|\.)(github|linkedin)\.com$/i.test(url.hostname);
   } catch {
     return false;
@@ -49,12 +55,14 @@ function validate(values: MentorValues): MentorErrors {
   const errors: MentorErrors = {};
   const profileUrl = values.profileUrl.trim();
 
-  if (!profileUrl) errors.profileUrl = "Add your GitHub or LinkedIn profile link";
+  if (!profileUrl)
+    errors.profileUrl = "Add your GitHub or LinkedIn profile link";
   else if (!isProfileUrl(profileUrl))
     errors.profileUrl = "Enter a valid GitHub or LinkedIn profile URL";
 
   if (!values.experience) errors.experience = "Select your experience range";
-  if (values.techStack.length === 0) errors.techStack = "Select at least one technology";
+  if (values.techStack.length === 0)
+    errors.techStack = "Select at least one technology";
   if (!values.bio.trim()) errors.bio = "Add a short bio";
 
   return errors;
@@ -78,7 +86,10 @@ export function MentorDetailsForm() {
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const errors = hasSubmitted ? validate(values) : {};
 
-  function setValue<K extends keyof MentorValues>(key: K, value: MentorValues[K]) {
+  function setValue<K extends keyof MentorValues>(
+    key: K,
+    value: MentorValues[K],
+  ) {
     setValues((current) => ({ ...current, [key]: value }));
   }
 
@@ -93,7 +104,6 @@ export function MentorDetailsForm() {
       return;
     }
 
-    // TODO: submit the application to the API once it exists.
     startTransition(() => router.push(SIGNUP_COMPLETE_PATH));
   }
 
@@ -103,7 +113,7 @@ export function MentorDetailsForm() {
 
       <FadeIn className="flex flex-col">
         <header className="flex flex-col gap-1.5 pb-7">
-          <h1 className="text-3xl leading-9 font-extrabold tracking-[-0.025em] text-[#112d4e]">
+          <h1 className="text-3xl leading-9 font-extrabold tracking-tight text-[#112d4e]">
             Mentor Details
           </h1>
           <p className="text-sm leading-5 text-slate-500">
@@ -111,7 +121,11 @@ export function MentorDetailsForm() {
           </p>
         </header>
 
-        <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <form
+          noValidate
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-5"
+        >
           <Field
             id="profileUrl"
             label="GitHub / LinkedIn URL"
@@ -152,7 +166,9 @@ export function MentorDetailsForm() {
               value={values.experience}
               onChange={(event) => setValue("experience", event.target.value)}
               aria-invalid={errors.experience ? true : undefined}
-              aria-describedby={describedBy("experience", { error: errors.experience })}
+              aria-describedby={describedBy("experience", {
+                error: errors.experience,
+              })}
             />
           </Field>
 
@@ -193,8 +209,11 @@ export function MentorDetailsForm() {
                   value={values.bio}
                   onChange={(event) => setValue("bio", event.target.value)}
                   aria-invalid={errors.bio ? true : undefined}
-                  aria-describedby={describedBy("bio", { hint: BIO_HINT, error: errors.bio })}
-                  className="h-[60px] min-w-0 flex-1 resize-none bg-transparent text-sm leading-5 text-slate-800 outline-hidden placeholder:text-slate-400"
+                  aria-describedby={describedBy("bio", {
+                    hint: BIO_HINT,
+                    error: errors.bio,
+                  })}
+                  className="h-15 min-w-0 flex-1 resize-none bg-transparent text-sm leading-5 text-slate-800 outline-hidden placeholder:text-slate-400"
                 />
               </div>
               <p

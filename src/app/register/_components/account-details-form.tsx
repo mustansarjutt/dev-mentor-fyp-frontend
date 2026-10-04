@@ -44,7 +44,8 @@ function validate(values: AccountValues): AccountErrors {
   if (!values.fullName.trim()) errors.fullName = "Enter your full name";
 
   if (!values.email.trim()) errors.email = "Enter your email address";
-  else if (!EMAIL_PATTERN.test(values.email.trim())) errors.email = "Enter a valid email address";
+  else if (!EMAIL_PATTERN.test(values.email.trim()))
+    errors.email = "Enter a valid email address";
 
   if (!values.password) errors.password = "Create a password";
   else if (!PASSWORD_RULES.every((rule) => rule.test(values.password)))
@@ -55,7 +56,8 @@ function validate(values: AccountValues): AccountErrors {
     errors.confirmPassword = "Passwords don't match";
 
   if (!values.acceptedTerms)
-    errors.acceptedTerms = "Please accept the Terms & Privacy Policy to continue";
+    errors.acceptedTerms =
+      "Please accept the Terms & Privacy Policy to continue";
 
   return errors;
 }
@@ -74,7 +76,10 @@ export function AccountDetailsForm() {
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const errors = hasSubmitted ? validate(values) : {};
 
-  function setValue<K extends keyof AccountValues>(key: K, value: AccountValues[K]) {
+  function setValue<K extends keyof AccountValues>(
+    key: K,
+    value: AccountValues[K],
+  ) {
     setValues((current) => ({ ...current, [key]: value }));
   }
 
@@ -111,7 +116,11 @@ export function AccountDetailsForm() {
           </p>
         </header>
 
-        <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5 pt-6">
+        <form
+          noValidate
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-5 pt-6"
+        >
           <Field id="fullName" label="Full Name" error={errors.fullName}>
             <TextInput
               id="fullName"
@@ -122,7 +131,9 @@ export function AccountDetailsForm() {
               value={values.fullName}
               onChange={(event) => setValue("fullName", event.target.value)}
               aria-invalid={errors.fullName ? true : undefined}
-              aria-describedby={describedBy("fullName", { error: errors.fullName })}
+              aria-describedby={describedBy("fullName", {
+                error: errors.fullName,
+              })}
             />
           </Field>
 
@@ -164,14 +175,20 @@ export function AccountDetailsForm() {
             />
           </Field>
 
-          <Field id="confirmPassword" label="Confirm Password" error={errors.confirmPassword}>
+          <Field
+            id="confirmPassword"
+            label="Confirm Password"
+            error={errors.confirmPassword}
+          >
             <PasswordInput
               id="confirmPassword"
               name="confirmPassword"
               placeholder="Confirm your password"
               autoComplete="new-password"
               value={values.confirmPassword}
-              onChange={(event) => setValue("confirmPassword", event.target.value)}
+              onChange={(event) =>
+                setValue("confirmPassword", event.target.value)
+              }
               aria-invalid={errors.confirmPassword ? true : undefined}
               aria-describedby={describedBy("confirmPassword", {
                 error: errors.confirmPassword,
@@ -185,19 +202,32 @@ export function AccountDetailsForm() {
                 id="acceptedTerms"
                 name="acceptedTerms"
                 checked={values.acceptedTerms}
-                onChange={(event) => setValue("acceptedTerms", event.target.checked)}
+                onChange={(event) =>
+                  setValue("acceptedTerms", event.target.checked)
+                }
                 aria-invalid={errors.acceptedTerms ? true : undefined}
-                aria-describedby={describedBy("acceptedTerms", { error: errors.acceptedTerms })}
+                aria-describedby={describedBy("acceptedTerms", {
+                  error: errors.acceptedTerms,
+                })}
               />
-              <label htmlFor="acceptedTerms" className="text-xs leading-4 text-slate-600">
+              <label
+                htmlFor="acceptedTerms"
+                className="text-xs leading-4 text-slate-600"
+              >
                 I agree to the{" "}
-                <Link href="/terms" className="font-semibold text-brand hover:underline">
+                <Link
+                  href="/terms"
+                  className="font-semibold text-brand hover:underline"
+                >
                   Terms &amp; Privacy Policy
                 </Link>
                 .
               </label>
             </div>
-            <FieldError id="acceptedTerms-error" message={errors.acceptedTerms} />
+            <FieldError
+              id="acceptedTerms-error"
+              message={errors.acceptedTerms}
+            />
           </div>
 
           <Button
@@ -210,7 +240,10 @@ export function AccountDetailsForm() {
           </Button>
 
           <div className="relative flex justify-center py-2">
-            <span aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-slate-200" />
+            <span
+              aria-hidden
+              className="absolute inset-x-0 top-1/2 h-px bg-slate-200"
+            />
             <span className="relative bg-surface px-3 text-[11px] leading-4 tracking-wider text-slate-400 uppercase">
               Or
             </span>

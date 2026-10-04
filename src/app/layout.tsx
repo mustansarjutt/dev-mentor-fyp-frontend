@@ -26,9 +26,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      // Smooth-scroll in-page anchors, but keep route changes instant.
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${plusJakartaSans.variable} h-full scroll-smooth antialiased [scrollbar-color:var(--color-slate-300)_transparent] [scrollbar-width:thin]`}
+      className={`${inter.variable} ${plusJakartaSans.variable} h-full scroll-smooth antialiased [scrollbar-color:var(--color-slate-300)_transparent] scrollbar-thin`}
     >
       <body className="min-h-full flex flex-col">
         <MotionProvider>{children}</MotionProvider>
