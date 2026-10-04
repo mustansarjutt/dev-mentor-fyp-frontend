@@ -1,0 +1,113 @@
+import { useRouter } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
+
+export type Role = "junior" | "mentor";
+
+export type RegistrationStep =
+  | "role"
+  | "account"
+  | "verify-email"
+  | "mentor-details";
+
+export const STEP_PATHS: Record<RegistrationStep, string> = {
+  role: "/register",
+  account: "/register/account",
+  "verify-email": "/register/verify-email",
+  "mentor-details": "/register/mentor-details",
+};
+
+export const SIGNUP_COMPLETE_PATH = "/";
+
+type RegistrationState = {
+  role: Role | null;
+  fullName: string;
+  email: string;
+  emailVerified: boolean;
+};
+
+const STORAGE_KEY = "devmentor:registration";
+
+const INITIAL_STATE: RegistrationState = {
+  role: null,
+  fullName: "",
+  email: "",
+  emailVerified: false,
+};
+
+let snapshot: RegistrationState | null = null;
+const listeners = new Set<() => void>();
+
+function readSavedState(): RegistrationState {
+  try {
+    const saved = window.sessionStorage.getItem(STORAGE_KEY);
+    return saved ? { ...INITIAL_STATE, ...JSON.parse(saved) } : INITIAL_STATE;
+  } catch {
+    return INITIAL_STATE;
+  }
+}
+
+function getSnapshot(): RegistrationState {
+  snapshot ??= readSavedState();
+  return snapshot;
+}
+
+function getServerSnapshot(): RegistrationState {
+  return INITIAL_STATE;
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function updateRegistration(patch: Partial<RegistrationState>) {
+  snapshot = { ...getSnapshot(), ...patch };
+  try {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+  } catch {
+  }
+  listeners.forEach((listener) => listener());
+}
+
+export function useRegistration() {
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+const subscribeToNothing = () => () => {};
+
+export function useIsHydrated() {
+  return useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+}
+
+function getStepRedirect(
+  step: RegistrationStep,
+  state: RegistrationState,
+): string | null {
+  if (step === "role") return null;
+  if (!state.role) return STEP_PATHS.role;
+  if (step === "account") return null;
+  if (!state.email) return STEP_PATHS.account;
+  if (step === "verify-email") return null;
+  if (state.role !== "mentor") return STEP_PATHS.role;
+  if (!state.emailVerified) return STEP_PATHS["verify-email"];
+  return null;
+}
+
+export function useRegistrationGuard(step: RegistrationStep) {
+  const registration = useRegistration();
+  const isHydrated = useIsHydrated();
+  const router = useRouter();
+  const redirectPath = isHydrated ? getStepRedirect(step, registration) : null;
+
+  useEffect(() => {
+    if (redirectPath) router.replace(redirectPath);
+  }, [redirectPath, router]);
+
+  return registration;
+}
