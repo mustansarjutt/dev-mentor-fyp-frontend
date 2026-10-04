@@ -7,7 +7,6 @@ import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/cn";
 import { NAV_LINKS } from "./nav-links";
 
-/** Fixed top bar: transparent over the hero, solid navy once the page scrolls. */
 export function SiteHeader() {
   const { scrollY } = useScroll();
   const [isScrolled, setIsScrolled] = useState(false);
@@ -28,7 +27,7 @@ export function SiteHeader() {
     >
       <nav
         aria-label="Main"
-        className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8"
+        className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8"
       >
         <Link
           href="/"

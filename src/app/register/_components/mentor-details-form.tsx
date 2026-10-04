@@ -1,110 +1,158 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { describedBy, Field } from "@/components/ui/field";
+import { FormAlert } from "@/components/ui/form-alert";
 import { Icon } from "@/components/ui/icon";
 import { SelectInput } from "@/components/ui/select-input";
 import { TextInput } from "@/components/ui/text-input";
+import { CONNECTION_FAILURE } from "@/lib/action-result";
 import {
   SIGNUP_COMPLETE_PATH,
+  useCompleteRegistration,
   useRegistrationGuard,
 } from "@/lib/registration-flow";
+import {
+  BIO_MAX_LENGTH,
+  EXPERTISE_MAX_ITEMS,
+  toGithubProfileUrl,
+} from "@/lib/validation";
+import { submitMentorApplication } from "../actions";
 import { RegistrationStepper } from "./registration-stepper";
 import { TechStackSelect } from "./tech-stack-select";
 
-const EXPERIENCE_OPTIONS = [
-  { value: "1-2", label: "1-2 years" },
-  { value: "3-5", label: "3-5 years" },
-  { value: "6-9", label: "6-9 years" },
-  { value: "10+", label: "10+ years" },
-];
-
-const BIO_MAX_LENGTH = 300;
+const MAX_LISTED_YEARS = 30;
+const EXPERIENCE_OPTIONS = Array.from(
+  { length: MAX_LISTED_YEARS },
+  (_, index) => {
+    const years = index + 1;
+    return {
+      value: String(years),
+      label:
+        years === MAX_LISTED_YEARS
+          ? `${years}+ years`
+          : `${years} ${years === 1 ? "year" : "years"}`,
+    };
+  },
+);
 
 type MentorValues = {
-  profileUrl: string;
-  experience: string;
-  techStack: string[];
+  githubUrl: string;
+  yearsExperience: string;
+  expertise: string[];
   bio: string;
 };
 
 type MentorErrors = Partial<Record<keyof MentorValues, string>>;
 
 const FIELDS = [
-  "profileUrl",
-  "experience",
-  "techStack",
+  "githubUrl",
+  "yearsExperience",
+  "expertise",
   "bio",
 ] as const satisfies ReadonlyArray<keyof MentorValues>;
 
-function isProfileUrl(value: string) {
-  try {
-    const url = new URL(
-      /^https?:\/\//i.test(value) ? value : `https://${value}`,
-    );
-    return /(^|\.)(github|linkedin)\.com$/i.test(url.hostname);
-  } catch {
-    return false;
-  }
-}
-
 function validate(values: MentorValues): MentorErrors {
   const errors: MentorErrors = {};
-  const profileUrl = values.profileUrl.trim();
 
-  if (!profileUrl)
-    errors.profileUrl = "Add your GitHub or LinkedIn profile link";
-  else if (!isProfileUrl(profileUrl))
-    errors.profileUrl = "Enter a valid GitHub or LinkedIn profile URL";
+  if (!values.githubUrl.trim())
+    errors.githubUrl = "Add your GitHub profile link";
+  else if (!toGithubProfileUrl(values.githubUrl))
+    errors.githubUrl =
+      "Enter a valid GitHub profile URL, like https://github.com/yourusername";
 
-  if (!values.experience) errors.experience = "Select your experience range";
-  if (values.techStack.length === 0)
-    errors.techStack = "Select at least one technology";
+  if (!values.yearsExperience)
+    errors.yearsExperience = "Select your years of experience";
+
+  if (values.expertise.length === 0)
+    errors.expertise = "Select at least one technology";
+  else if (values.expertise.length > EXPERTISE_MAX_ITEMS)
+    errors.expertise = `Select up to ${EXPERTISE_MAX_ITEMS} technologies`;
+
   if (!values.bio.trim()) errors.bio = "Add a short bio";
 
   return errors;
 }
 
-const PROFILE_URL_HINT =
-  "Add your GitHub or LinkedIn profile link to help us verify your identity and background.";
-const TECH_STACK_HINT = "Select the technologies you are expert in.";
+function focusFirstInvalid(errors: MentorErrors) {
+  const firstInvalid = FIELDS.find((field) => errors[field]);
+  if (firstInvalid) document.getElementById(firstInvalid)?.focus();
+  return Boolean(firstInvalid);
+}
+
+type Alert = { message: string; showLogin?: boolean };
+
+const GITHUB_URL_HINT =
+  "Add your GitHub profile link to help us verify your identity and background.";
+const EXPERTISE_HINT = "Select the technologies you are expert in.";
 const BIO_HINT = "Share a short introduction about yourself.";
 
 export function MentorDetailsForm() {
   useRegistrationGuard("mentor-details");
   const router = useRouter();
-  const [isNavigating, startTransition] = useTransition();
+  const completeRegistration = useCompleteRegistration();
+  const [isPending, startTransition] = useTransition();
   const [values, setValues] = useState<MentorValues>({
-    profileUrl: "",
-    experience: "",
-    techStack: [],
+    githubUrl: "",
+    yearsExperience: "",
+    expertise: [],
     bio: "",
   });
   const [hasSubmitted, setHasSubmitted] = useState(false);
-  const errors = hasSubmitted ? validate(values) : {};
+  const [serverErrors, setServerErrors] = useState<MentorErrors>({});
+  const [alert, setAlert] = useState<Alert>();
+  const errors = { ...serverErrors, ...(hasSubmitted ? validate(values) : {}) };
 
   function setValue<K extends keyof MentorValues>(
     key: K,
     value: MentorValues[K],
   ) {
     setValues((current) => ({ ...current, [key]: value }));
+    setServerErrors((current) => ({ ...current, [key]: undefined }));
+  }
+
+  function finish() {
+    completeRegistration();
+    startTransition(() => router.push(SIGNUP_COMPLETE_PATH));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setHasSubmitted(true);
 
-    const submitErrors = validate(values);
-    const firstInvalid = FIELDS.find((field) => submitErrors[field]);
-    if (firstInvalid) {
-      document.getElementById(firstInvalid)?.focus();
-      return;
-    }
+    const githubUrl = toGithubProfileUrl(values.githubUrl);
+    if (focusFirstInvalid(validate(values)) || !githubUrl) return;
 
-    startTransition(() => router.push(SIGNUP_COMPLETE_PATH));
+    setServerErrors({});
+    setAlert(undefined);
+
+    startTransition(async () => {
+      const result = await submitMentorApplication({
+        githubUrl,
+        yearsExperience: Number(values.yearsExperience),
+        expertise: values.expertise,
+        bio: values.bio.trim(),
+      }).catch(() => CONNECTION_FAILURE);
+
+      if (result.ok || result.reason === "conflict") {
+        finish();
+        return;
+      }
+
+      setServerErrors(result.fieldErrors ?? {});
+      if (result.fieldErrors) {
+        focusFirstInvalid(result.fieldErrors);
+      } else {
+        setAlert({
+          message: result.message,
+          showLogin: result.reason === "unauthorized",
+        });
+      }
+    });
   }
 
   return (
@@ -127,65 +175,67 @@ export function MentorDetailsForm() {
           className="flex flex-col gap-5"
         >
           <Field
-            id="profileUrl"
-            label="GitHub / LinkedIn URL"
+            id="githubUrl"
+            label="GitHub Profile URL"
             labelSize="md"
-            hint={PROFILE_URL_HINT}
-            error={errors.profileUrl}
+            hint={GITHUB_URL_HINT}
+            error={errors.githubUrl}
           >
             <TextInput
-              id="profileUrl"
-              name="profileUrl"
+              id="githubUrl"
+              name="githubUrl"
               type="url"
               icon="/icons/link.svg"
-              placeholder="https://github.com/yourusername or https://linkedin.com/in/yourname"
+              placeholder="https://github.com/yourusername"
               autoComplete="url"
-              value={values.profileUrl}
-              onChange={(event) => setValue("profileUrl", event.target.value)}
-              aria-invalid={errors.profileUrl ? true : undefined}
-              aria-describedby={describedBy("profileUrl", {
-                hint: PROFILE_URL_HINT,
-                error: errors.profileUrl,
+              value={values.githubUrl}
+              onChange={(event) => setValue("githubUrl", event.target.value)}
+              aria-invalid={errors.githubUrl ? true : undefined}
+              aria-describedby={describedBy("githubUrl", {
+                hint: GITHUB_URL_HINT,
+                error: errors.githubUrl,
               })}
               className="text-ellipsis"
             />
           </Field>
 
           <Field
-            id="experience"
+            id="yearsExperience"
             label="Years of Experience"
             labelSize="md"
-            error={errors.experience}
+            error={errors.yearsExperience}
           >
             <SelectInput
-              id="experience"
-              name="experience"
+              id="yearsExperience"
+              name="yearsExperience"
               icon="/icons/calendar.svg"
-              placeholder="Select your experience range"
+              placeholder="Select your years of experience"
               options={EXPERIENCE_OPTIONS}
-              value={values.experience}
-              onChange={(event) => setValue("experience", event.target.value)}
-              aria-invalid={errors.experience ? true : undefined}
-              aria-describedby={describedBy("experience", {
-                error: errors.experience,
+              value={values.yearsExperience}
+              onChange={(event) =>
+                setValue("yearsExperience", event.target.value)
+              }
+              aria-invalid={errors.yearsExperience ? true : undefined}
+              aria-describedby={describedBy("yearsExperience", {
+                error: errors.yearsExperience,
               })}
             />
           </Field>
 
           <Field
-            id="techStack"
+            id="expertise"
             label="Expertise / Tech Stack"
             labelSize="md"
-            hint={TECH_STACK_HINT}
-            error={errors.techStack}
+            hint={EXPERTISE_HINT}
+            error={errors.expertise}
           >
             <TechStackSelect
-              id="techStack"
-              value={values.techStack}
-              onChange={(techStack) => setValue("techStack", techStack)}
-              describedBy={describedBy("techStack", {
-                hint: TECH_STACK_HINT,
-                error: errors.techStack,
+              id="expertise"
+              value={values.expertise}
+              onChange={(expertise) => setValue("expertise", expertise)}
+              describedBy={describedBy("expertise", {
+                hint: EXPERTISE_HINT,
+                error: errors.expertise,
               })}
             />
           </Field>
@@ -225,10 +275,29 @@ export function MentorDetailsForm() {
             </div>
           </Field>
 
+          <FormAlert>
+            {alert ? (
+              <>
+                {alert.message}
+                {alert.showLogin ? (
+                  <>
+                    {" "}
+                    <Link
+                      href="/login"
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      Log in
+                    </Link>
+                  </>
+                ) : null}
+              </>
+            ) : null}
+          </FormAlert>
+
           <Button
             type="submit"
             variant="deep"
-            loading={isNavigating}
+            loading={isPending}
             className="gap-2 rounded-lg px-6 text-base leading-6 font-semibold"
           >
             Submit Application

@@ -1,0 +1,66 @@
+export type UserRole = "JUNIOR_DEVELOPER" | "SENIOR_MENTOR";
+export type MentorApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export type AuthUser = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: UserRole;
+  avatarUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MentorProfile = {
+  id: string;
+  githubUrl: string;
+  yearsExperience: number | null;
+  expertise: string[];
+  bio: string | null;
+  approvalStatus: MentorApprovalStatus;
+  rejectionReason: string | null;
+  verifiedAt: string | null;
+};
+
+export type UserProfile = AuthUser & {
+  mentorProfile: MentorProfile | null;
+};
+
+export type MessageResponse = {
+  message: string;
+};
+
+export type AuthResponse = MessageResponse & {
+  user: AuthUser;
+};
+
+export type UserProfileResponse = MessageResponse & {
+  user: UserProfile;
+};
+
+export type ApiErrorBody = {
+  statusCode: number;
+  message: string | string[];
+  error?: string;
+};
+
+export type RegisterRequest = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  role: UserRole;
+};
+
+export type VerifyOtpRequest = {
+  email: string;
+  otp: string;
+};
+
+export type MentorApplicationRequest = {
+  githubUrl: string;
+  yearsExperience?: number;
+  expertise?: string[];
+  bio?: string;
+};

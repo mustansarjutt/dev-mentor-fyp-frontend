@@ -1,0 +1,46 @@
+export const NAME_MAX_LENGTH = 50;
+export const EMAIL_MAX_LENGTH = 254;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const PASSWORD_MAX_LENGTH = 72;
+
+const PASSWORD_SYMBOL = /[-#!$@£%^&*()_+|~=`{}[\]:";'<>?,./\\ ]/;
+
+export const PASSWORD_RULES = [
+  { label: "8+ characters", test: (password: string) => password.length >= 8 },
+  {
+    label: "An uppercase letter",
+    test: (password: string) => /[A-Z]/.test(password),
+  },
+  {
+    label: "A lowercase letter",
+    test: (password: string) => /[a-z]/.test(password),
+  },
+  { label: "A number", test: (password: string) => /\d/.test(password) },
+  {
+    label: "A special character",
+    test: (password: string) => PASSWORD_SYMBOL.test(password),
+  },
+];
+
+export function splitFullName(fullName: string) {
+  const [firstName = "", ...rest] = fullName.trim().split(/\s+/);
+  return { firstName, lastName: rest.join(" ") };
+}
+
+export const EXPERTISE_MAX_ITEMS = 20;
+export const BIO_MAX_LENGTH = 300;
+
+const GITHUB_PROFILE_URL = /^https:\/\/(www\.)?github\.com\/[A-Za-z0-9-]+\/?$/;
+
+export function toGithubProfileUrl(value: string): string | null {
+  const trimmed = value.trim();
+  try {
+    const url = new URL(
+      /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`,
+    );
+    const profileUrl = `https://${url.hostname}${url.pathname}`;
+    return GITHUB_PROFILE_URL.test(profileUrl) ? profileUrl : null;
+  } catch {
+    return null;
+  }
+}

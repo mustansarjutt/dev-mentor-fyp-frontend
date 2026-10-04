@@ -7,18 +7,36 @@ import { useState, useTransition, type FormEvent } from "react";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
+import { FormAlert } from "@/components/ui/form-alert";
 import { Icon } from "@/components/ui/icon";
+import { CONNECTION_FAILURE, type ActionFailure } from "@/lib/action-result";
 import {
+  OTP_LENGTH,
+  OTP_TTL_SECONDS,
   SIGNUP_COMPLETE_PATH,
   STEP_PATHS,
   updateRegistration,
+  useCompleteRegistration,
   useRegistrationGuard,
 } from "@/lib/registration-flow";
+import {
+  registerAccount,
+  verifyEmail,
+  type RegisterAccountResult,
+} from "../actions";
 import { OtpInput } from "./otp-input";
 import { RegistrationStepper } from "./registration-stepper";
 import { ResendCode } from "./resend-code";
 
-const CODE_LENGTH = 6;
+const emptyCode = () => Array<string>(OTP_LENGTH).fill("");
+
+type Alert = {
+  tone: "error" | "info";
+  message: string;
+  link?: { href: string; label: string };
+};
+
+const LOGIN_LINK = { href: "/login", label: "Log in" };
 
 function maskEmail(email: string) {
   const [name, domain] = email.split("@");
@@ -28,40 +46,139 @@ function maskEmail(email: string) {
 export function VerifyEmailForm() {
   const registration = useRegistrationGuard("verify-email");
   const router = useRouter();
-  const [isNavigating, startTransition] = useTransition();
-  const [code, setCode] = useState<string[]>(() => Array(CODE_LENGTH).fill(""));
+  const completeRegistration = useCompleteRegistration();
+  const [isVerifying, startVerifying] = useTransition();
+  const [isResending, startResending] = useTransition();
+  const [code, setCode] = useState(emptyCode);
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [codeError, setCodeError] = useState<string>();
+  const [alert, setAlert] = useState<Alert>();
   const [codeScope, animateCode] = useAnimate<HTMLDivElement>();
 
   const isComplete = code.every(Boolean);
   const error =
     hasSubmitted && !isComplete
-      ? `Enter the ${CODE_LENGTH}-digit code from your email`
-      : undefined;
+      ? `Enter the ${OTP_LENGTH}-digit code from your email`
+      : codeError;
+
+  function handleCodeChange(next: string[]) {
+    setCode(next);
+    setCodeError(undefined);
+  }
+
+  function rejectCode(focusIndex: number) {
+    animateCode(
+      codeScope.current,
+      { x: [0, -8, 8, -6, 6, -3, 3, 0] },
+      { duration: 0.4 },
+    );
+    codeScope.current.querySelectorAll("input")[focusIndex]?.focus();
+  }
+
+  function handleVerifyFailure(failure: ActionFailure) {
+    switch (failure.reason) {
+      case "otp-locked":
+        updateRegistration({ otpSentAt: null });
+        setCode(emptyCode());
+        setHasSubmitted(false);
+        setCodeError(failure.message);
+        rejectCode(0);
+        return;
+      case "invalid": {
+        const { otpSentAt } = registration;
+        const hasExpired =
+          otpSentAt !== null && Date.now() >= otpSentAt + OTP_TTL_SECONDS * 1000;
+        setCodeError(
+          hasExpired ? "Your code has expired. Request a new one." : failure.message,
+        );
+        rejectCode(0);
+        return;
+      }
+      case "conflict":
+        setAlert({ tone: "error", message: failure.message, link: LOGIN_LINK });
+        return;
+      default:
+        setAlert({ tone: "error", message: failure.message });
+    }
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setHasSubmitted(true);
 
     if (!isComplete) {
-      animateCode(
-        codeScope.current,
-        { x: [0, -8, 8, -6, 6, -3, 3, 0] },
-        { duration: 0.4 },
-      );
-      codeScope.current
-        .querySelectorAll("input")
-        [code.findIndex((digit) => !digit)]?.focus();
+      rejectCode(code.findIndex((digit) => !digit));
       return;
     }
-    updateRegistration({ emailVerified: true });
-    startTransition(() =>
-      router.push(
-        registration.role === "mentor"
-          ? STEP_PATHS["mentor-details"]
-          : SIGNUP_COMPLETE_PATH,
-      ),
-    );
+
+    setCodeError(undefined);
+    setAlert(undefined);
+
+    startVerifying(async () => {
+      const result = await verifyEmail({
+        email: registration.email,
+        otp: code.join(""),
+      }).catch(() => CONNECTION_FAILURE);
+
+      if (!result.ok) {
+        handleVerifyFailure(result);
+        return;
+      }
+
+      updateRegistration({
+        role: result.role,
+        password: "",
+        emailVerified: true,
+      });
+      if (result.role === "junior") completeRegistration();
+      startVerifying(() =>
+        router.push(
+          result.role === "mentor"
+            ? STEP_PATHS["mentor-details"]
+            : SIGNUP_COMPLETE_PATH,
+        ),
+      );
+    });
+  }
+
+  function handleResend() {
+    const { role, fullName, email, password } = registration;
+    setCodeError(undefined);
+
+    if (!role || !password) {
+      setAlert({
+        tone: "info",
+        message:
+          "For your security, your password isn't kept after the page reloads. Re-enter your details to get a new code.",
+        link: { href: STEP_PATHS.account, label: "Re-enter details" },
+      });
+      return;
+    }
+
+    setAlert(undefined);
+    startResending(async () => {
+      const result: RegisterAccountResult = await registerAccount({
+        role,
+        fullName,
+        email,
+        password,
+      }).catch(() => CONNECTION_FAILURE);
+
+      if (!result.ok) {
+        setAlert({
+          tone: "error",
+          message: Object.values(result.fieldErrors ?? {})[0] ?? result.message,
+          link: result.reason === "conflict" ? LOGIN_LINK : undefined,
+        });
+        return;
+      }
+
+      updateRegistration({ otpSentAt: Date.now() });
+      setCode(emptyCode());
+      setHasSubmitted(false);
+      setAlert({ tone: "info", message: "We've sent a new code to your email." });
+      codeScope.current.querySelector("input")?.focus();
+    });
   }
 
   return (
@@ -79,7 +196,7 @@ export function VerifyEmailForm() {
             Verify your email
           </h1>
           <p className="text-base leading-6 text-slate-600">
-            We sent a {CODE_LENGTH}-digit code to{" "}
+            We sent a {OTP_LENGTH}-digit code to{" "}
             {registration.email ? (
               <span className="font-semibold text-slate-800">
                 {maskEmail(registration.email)}
@@ -106,7 +223,7 @@ export function VerifyEmailForm() {
             <div ref={codeScope}>
               <OtpInput
                 value={code}
-                onChange={setCode}
+                onChange={handleCodeChange}
                 invalid={Boolean(error)}
                 describedBy={error ? "code-error" : undefined}
                 autoFocus
@@ -115,16 +232,42 @@ export function VerifyEmailForm() {
             <FieldError id="code-error" message={error} />
           </fieldset>
 
+          <FormAlert tone={alert?.tone}>
+            {alert ? (
+              <>
+                {alert.message}
+                {alert.link ? (
+                  <>
+                    {" "}
+                    <Link
+                      href={alert.link.href}
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      {alert.link.label}
+                    </Link>
+                  </>
+                ) : null}
+              </>
+            ) : null}
+          </FormAlert>
+
           <Button
             type="submit"
-            loading={isNavigating}
+            loading={isVerifying}
+            disabled={isResending}
             className="gap-2 rounded-xl px-6 text-base leading-6 font-semibold"
           >
             Verify
             <Icon src="/icons/arrow-right-long.svg" size={20} />
           </Button>
 
-          <ResendCode />
+          <ResendCode
+            key={registration.otpSentAt ?? "none"}
+            sentAt={registration.otpSentAt}
+            isResending={isResending}
+            disabled={isVerifying}
+            onResend={handleResend}
+          />
         </form>
       </FadeIn>
 

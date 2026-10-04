@@ -66,7 +66,6 @@ export function PathsSection() {
   );
 }
 
-/** The mentor card uses the dark brand treatment so the two paths read as distinct. */
 function PathCard({ path, featured }: { path: Path; featured: boolean }) {
   return (
     <article

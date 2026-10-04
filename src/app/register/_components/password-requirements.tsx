@@ -3,15 +3,7 @@
 import { motion } from "framer-motion";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
-
-export const PASSWORD_RULES = [
-  { label: "8+ characters", test: (password: string) => password.length >= 8 },
-  { label: "A number", test: (password: string) => /\d/.test(password) },
-  {
-    label: "A special character",
-    test: (password: string) => /[^A-Za-z0-9\s]/.test(password),
-  },
-];
+import { PASSWORD_RULES } from "@/lib/validation";
 
 type PasswordRequirementsProps = {
   id: string;

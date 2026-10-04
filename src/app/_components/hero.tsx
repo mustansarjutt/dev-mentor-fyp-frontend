@@ -21,13 +21,17 @@ const rise: Variants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } },
 };
 
-const HIGHLIGHTS = ["Instant AI code reviews", "Admin-verified mentors", "Feedback you can act on"];
+const HIGHLIGHTS = [
+  "Instant AI code reviews",
+  "Admin-verified mentors",
+  "Feedback you can act on",
+];
 
 export function Hero() {
   return (
     <section className="relative isolate overflow-hidden rounded-b-[40px] bg-brand-gradient">
-      <BlueprintGrid className="top-[-200px] left-[-267px]" />
-      <BlueprintGrid className="right-[-320px] bottom-[-300px] rotate-180 max-lg:hidden" />
+      <BlueprintGrid className="-top-50 -left-66.75" />
+      <BlueprintGrid className="-right-80 -bottom-75 rotate-180 max-lg:hidden" />
 
       <div className="mx-auto grid max-w-6xl items-center gap-16 px-4 pt-32 pb-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:px-8 lg:pt-[clamp(6.5rem,18vh,10rem)] lg:pb-28">
         <motion.div variants={stagger} initial="hidden" animate="visible">
@@ -51,15 +55,19 @@ export function Hero() {
             </motion.span>
           </h1>
 
-          <motion.p variants={rise} className="mt-6 max-w-xl text-lg leading-8 text-white/80">
-            DevMentor helps junior developers level up faster. Get instant AI reviews on your
-            code, then learn from experienced mentors verified by our team.
+          <motion.p
+            variants={rise}
+            className="mt-6 max-w-xl text-lg leading-8 text-white/80"
+          >
+            DevMentor helps junior developers level up faster. Get instant AI
+            reviews on your code, then learn from experienced mentors verified
+            by our team.
           </motion.p>
 
           <motion.div variants={rise} className="mt-9 flex flex-wrap gap-3">
             <Link
               href="/register"
-              className="group inline-flex h-[54px] items-center gap-2 rounded-xl bg-white px-7 text-[15px] font-semibold text-navy shadow-[0_12px_30px_-12px_rgb(12_20_70/0.7)] transition outline-hidden hover:-translate-y-0.5 hover:bg-sky-50 focus-visible:ring-4 focus-visible:ring-white/40"
+              className="group inline-flex h-13.5 items-center gap-2 rounded-xl bg-white px-7 text-[15px] font-semibold text-navy shadow-[0_12px_30px_-12px_rgb(12_20_70/0.7)] transition outline-hidden hover:-translate-y-0.5 hover:bg-sky-50 focus-visible:ring-4 focus-visible:ring-white/40"
             >
               Get started
               <MaskIcon
@@ -69,16 +77,22 @@ export function Hero() {
             </Link>
             <Link
               href="/login"
-              className="inline-flex h-[54px] items-center rounded-xl border border-white/30 bg-white/5 px-7 text-[15px] font-semibold text-white backdrop-blur-sm transition outline-hidden hover:-translate-y-0.5 hover:bg-white/15 focus-visible:ring-4 focus-visible:ring-white/30"
+              className="inline-flex h-13.5 items-center rounded-xl border border-white/30 bg-white/5 px-7 text-[15px] font-semibold text-white backdrop-blur-sm transition outline-hidden hover:-translate-y-0.5 hover:bg-white/15 focus-visible:ring-4 focus-visible:ring-white/30"
             >
               Log in
             </Link>
           </motion.div>
 
-          <motion.ul variants={rise} className="mt-9 flex flex-wrap gap-x-6 gap-y-3">
+          <motion.ul
+            variants={rise}
+            className="mt-9 flex flex-wrap gap-x-6 gap-y-3"
+          >
             {HIGHLIGHTS.map((highlight) => (
-              <li key={highlight} className="flex items-center gap-2 text-sm text-white/80">
-                <span className="flex size-[18px] items-center justify-center rounded-full bg-white/20">
+              <li
+                key={highlight}
+                className="flex items-center gap-2 text-sm text-white/80"
+              >
+                <span className="flex size-4.5 items-center justify-center rounded-full bg-white/20">
                   <Icon src="/icons/check-sm.svg" size={10} />
                 </span>
                 {highlight}
@@ -95,8 +109,11 @@ export function Hero() {
 
 function HeroVisual() {
   return (
-    <div className="relative mx-auto w-full max-w-[540px]">
-      <div aria-hidden className="absolute inset-[10%] -z-10 rounded-full bg-ice/30 blur-3xl" />
+    <div className="relative mx-auto w-full max-w-135">
+      <div
+        aria-hidden
+        className="absolute inset-[10%] -z-10 rounded-full bg-ice/30 blur-3xl"
+      />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.92, y: 24 }}
@@ -118,7 +135,11 @@ function HeroVisual() {
         </motion.div>
       </motion.div>
 
-      <FloatingCard className="top-0 -right-2 sm:-right-6" delay={0.9} floatDuration={5}>
+      <FloatingCard
+        className="top-0 -right-2 sm:-right-6"
+        delay={0.9}
+        floatDuration={5}
+      >
         <span className="flex size-10 items-center justify-center rounded-xl bg-brand/10">
           <MaskIcon src="/icons/code.svg" className="size-5 text-brand" />
         </span>
@@ -128,17 +149,27 @@ function HeroVisual() {
         </span>
       </FloatingCard>
 
-      <FloatingCard className="bottom-[14%] -left-2 sm:-left-4" delay={1.1} floatDuration={6.5}>
+      <FloatingCard
+        className="bottom-[14%] -left-2 sm:-left-4"
+        delay={1.1}
+        floatDuration={6.5}
+      >
         <span className="flex size-10 items-center justify-center rounded-full bg-brand-light text-sm font-bold text-white">
           SM
         </span>
         <span className="flex flex-col">
           <span className="text-sm font-bold text-navy">Mentor feedback</span>
-          <span className="text-xs text-slate-500">“Nice refactor! Add a test next.”</span>
+          <span className="text-xs text-slate-500">
+            “Nice refactor! Add a test next.”
+          </span>
         </span>
       </FloatingCard>
 
-      <FloatingCard className="right-[6%] -bottom-6 max-lg:hidden" delay={1.3} floatDuration={7.5}>
+      <FloatingCard
+        className="right-[6%] -bottom-6 max-lg:hidden"
+        delay={1.3}
+        floatDuration={7.5}
+      >
         {["React", "Node.js", "Python"].map((tech) => (
           <span
             key={tech}
@@ -160,7 +191,12 @@ type FloatingCardProps = {
 };
 
 /** Small UI card that pops in after the illustration and then bobs gently. */
-function FloatingCard({ className, delay, floatDuration, children }: FloatingCardProps) {
+function FloatingCard({
+  className,
+  delay,
+  floatDuration,
+  children,
+}: FloatingCardProps) {
   return (
     <motion.div
       aria-hidden
@@ -171,7 +207,12 @@ function FloatingCard({ className, delay, floatDuration, children }: FloatingCar
     >
       <motion.div
         animate={{ y: [0, -8, 0] }}
-        transition={{ duration: floatDuration, ease: "easeInOut", repeat: Infinity, delay }}
+        transition={{
+          duration: floatDuration,
+          ease: "easeInOut",
+          repeat: Infinity,
+          delay,
+        }}
         className="flex items-center gap-3 rounded-2xl border border-white/70 bg-white/95 p-3 pr-4 shadow-[0_20px_40px_-16px_rgb(12_20_70/0.5)] backdrop-blur"
       >
         {children}

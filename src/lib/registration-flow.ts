@@ -1,5 +1,5 @@
 import { useRouter } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 export type Role = "junior" | "mentor";
 
@@ -18,10 +18,21 @@ export const STEP_PATHS: Record<RegistrationStep, string> = {
 
 export const SIGNUP_COMPLETE_PATH = "/";
 
+export const OTP_LENGTH = 6;
+export const OTP_TTL_SECONDS = 10 * 60;
+export const OTP_RESEND_COOLDOWN_SECONDS = 60;
+
 type RegistrationState = {
   role: Role | null;
   fullName: string;
   email: string;
+  /**
+   * Held in memory only, never in storage, so "Resend code" can repeat the
+   * register request. Cleared once the email is verified.
+   */
+  password: string;
+  /** When the latest code was sent, in ms. Persisted so a refresh keeps the timers. */
+  otpSentAt: number | null;
   emailVerified: boolean;
 };
 
@@ -31,6 +42,8 @@ const INITIAL_STATE: RegistrationState = {
   role: null,
   fullName: "",
   email: "",
+  password: "",
+  otpSentAt: null,
   emailVerified: false,
 };
 
@@ -40,11 +53,16 @@ const listeners = new Set<() => void>();
 function readSavedState(): RegistrationState {
   try {
     const saved = window.sessionStorage.getItem(STORAGE_KEY);
-    return saved ? { ...INITIAL_STATE, ...JSON.parse(saved) } : INITIAL_STATE;
+    return saved
+      ? { ...INITIAL_STATE, ...JSON.parse(saved), password: "" }
+      : INITIAL_STATE;
   } catch {
     return INITIAL_STATE;
   }
 }
+
+const withoutPassword = (key: string, value: unknown) =>
+  key === "password" ? undefined : value;
 
 function getSnapshot(): RegistrationState {
   snapshot ??= readSavedState();
@@ -65,10 +83,42 @@ function subscribe(listener: () => void) {
 export function updateRegistration(patch: Partial<RegistrationState>) {
   snapshot = { ...getSnapshot(), ...patch };
   try {
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+    window.sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(snapshot, withoutPassword),
+    );
   } catch {
   }
   listeners.forEach((listener) => listener());
+}
+
+export function resetRegistration() {
+  snapshot = INITIAL_STATE;
+  try {
+    window.sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+  }
+  listeners.forEach((listener) => listener());
+}
+
+/**
+ * Returns a function that marks sign-up as finished. The saved state is
+ * cleared once the step unmounts, not right away, so the guard doesn't
+ * redirect and the page doesn't re-render while navigating away.
+ */
+export function useCompleteRegistration() {
+  const isComplete = useRef(false);
+
+  useEffect(
+    () => () => {
+      if (isComplete.current) resetRegistration();
+    },
+    [],
+  );
+
+  return () => {
+    isComplete.current = true;
+  };
 }
 
 export function useRegistration() {

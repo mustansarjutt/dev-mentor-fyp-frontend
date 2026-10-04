@@ -3,8 +3,10 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icon";
-
-const RESEND_COOLDOWN_SECONDS = 45;
+import {
+  OTP_RESEND_COOLDOWN_SECONDS,
+  OTP_TTL_SECONDS,
+} from "@/lib/registration-flow";
 
 const swap = {
   initial: { opacity: 0, y: 4 },
@@ -17,23 +19,41 @@ function formatCountdown(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export function ResendCode() {
-  const [secondsLeft, setSecondsLeft] = useState(RESEND_COOLDOWN_SECONDS);
+function secondsLeft(sentAt: number | null, durationSeconds: number, now: number) {
+  if (sentAt === null) return 0;
+  return Math.max(0, Math.ceil((sentAt + durationSeconds * 1000 - now) / 1000));
+}
+
+type ResendCodeProps = {
+  /** When the current code was sent; null when there's no usable code. */
+  sentAt: number | null;
+  isResending: boolean;
+  disabled?: boolean;
+  onResend: () => void;
+};
+
+// Give this a `key` of `sentAt` so the clock restarts with every new code.
+export function ResendCode({
+  sentAt,
+  isResending,
+  disabled = false,
+  onResend,
+}: ResendCodeProps) {
+  const [now, setNow] = useState(Date.now);
+  const resendIn = secondsLeft(sentAt, OTP_RESEND_COOLDOWN_SECONDS, now);
+  const expiresIn = secondsLeft(sentAt, OTP_TTL_SECONDS, now);
+  const isTicking = resendIn > 0 || expiresIn > 0;
 
   useEffect(() => {
-    if (secondsLeft === 0) return;
-    const timeout = window.setTimeout(() => setSecondsLeft((seconds) => seconds - 1), 1000);
-    return () => window.clearTimeout(timeout);
-  }, [secondsLeft]);
-
-  function handleResend() {
-    setSecondsLeft(RESEND_COOLDOWN_SECONDS);
-  }
+    if (!isTicking) return;
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, [isTicking]);
 
   return (
     <div className="flex flex-col items-center pt-4 text-center">
       <AnimatePresence mode="wait" initial={false}>
-        {secondsLeft > 0 ? (
+        {resendIn > 0 ? (
           <motion.p
             key="countdown"
             {...swap}
@@ -43,7 +63,7 @@ export function ResendCode() {
             <span>
               Resend code in{" "}
               <span className="font-semibold text-brand tabular-nums">
-                {formatCountdown(secondsLeft)}
+                {formatCountdown(resendIn)}
               </span>
             </span>
           </motion.p>
@@ -52,15 +72,28 @@ export function ResendCode() {
             Didn&apos;t get the code?{" "}
             <button
               type="button"
-              onClick={handleResend}
-              className="cursor-pointer rounded-sm font-semibold text-brand outline-hidden hover:underline focus-visible:ring-3 focus-visible:ring-brand/20"
+              onClick={onResend}
+              disabled={disabled || isResending}
+              aria-busy={isResending || undefined}
+              className="cursor-pointer rounded-sm font-semibold text-brand outline-hidden enabled:hover:underline focus-visible:ring-3 focus-visible:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-wait"
             >
-              Resend code
+              {isResending ? "Sending…" : "Resend code"}
             </button>
           </motion.p>
         )}
       </AnimatePresence>
-      <p className="pt-1.5 text-xs leading-4 text-slate-400">Code expires in 10 minutes.</p>
+      {sentAt !== null ? (
+        <p className="pt-1.5 text-xs leading-4 text-slate-400">
+          {expiresIn > 0 ? (
+            <>
+              Code expires in{" "}
+              <span className="tabular-nums">{formatCountdown(expiresIn)}</span>.
+            </>
+          ) : (
+            "Your code has expired. Request a new one."
+          )}
+        </p>
+      ) : null}
     </div>
   );
 }

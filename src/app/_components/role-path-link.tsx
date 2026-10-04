@@ -10,7 +10,6 @@ type RolePathLinkProps = {
   children: ReactNode;
 };
 
-/** Link into registration with `role` already selected on the first step. */
 export function RolePathLink({ role, className, children }: RolePathLinkProps) {
   return (
     <Link

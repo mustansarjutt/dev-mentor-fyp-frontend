@@ -9,7 +9,6 @@ export function SiteFooter() {
     <footer className="bg-navy">
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-14 sm:px-6 md:flex-row md:items-start md:justify-between lg:px-8">
         <div>
-          {/* Same file as the header logo, so it is already cached. */}
           <Logo eager className="h-10" />
           <p className="mt-4 max-w-xs text-sm leading-6 text-white/60">
             Build better code. Grow together.

@@ -7,15 +7,26 @@ import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { describedBy, Field, FieldError } from "@/components/ui/field";
+import { FormAlert } from "@/components/ui/form-alert";
 import { Icon } from "@/components/ui/icon";
 import { PasswordInput } from "@/components/ui/password-input";
 import { TextInput } from "@/components/ui/text-input";
+import { CONNECTION_FAILURE } from "@/lib/action-result";
 import {
   STEP_PATHS,
   updateRegistration,
   useRegistrationGuard,
 } from "@/lib/registration-flow";
-import { PASSWORD_RULES, PasswordRequirements } from "./password-requirements";
+import {
+  EMAIL_MAX_LENGTH,
+  EMAIL_PATTERN,
+  NAME_MAX_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_RULES,
+  splitFullName,
+} from "@/lib/validation";
+import { registerAccount } from "../actions";
+import { PasswordRequirements } from "./password-requirements";
 import { RegistrationStepper } from "./registration-stepper";
 
 type AccountValues = {
@@ -36,20 +47,28 @@ const FIELDS = [
   "acceptedTerms",
 ] as const satisfies ReadonlyArray<keyof AccountValues>;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 function validate(values: AccountValues): AccountErrors {
   const errors: AccountErrors = {};
+  const { firstName, lastName } = splitFullName(values.fullName);
+  const email = values.email.trim();
 
-  if (!values.fullName.trim()) errors.fullName = "Enter your full name";
+  if (!firstName) errors.fullName = "Enter your full name";
+  else if (!lastName) errors.fullName = "Enter your first and last name";
+  else if (
+    firstName.length > NAME_MAX_LENGTH ||
+    lastName.length > NAME_MAX_LENGTH
+  )
+    errors.fullName = `First and last name can be up to ${NAME_MAX_LENGTH} characters each`;
 
-  if (!values.email.trim()) errors.email = "Enter your email address";
-  else if (!EMAIL_PATTERN.test(values.email.trim()))
+  if (!email) errors.email = "Enter your email address";
+  else if (!EMAIL_PATTERN.test(email) || email.length > EMAIL_MAX_LENGTH)
     errors.email = "Enter a valid email address";
 
   if (!values.password) errors.password = "Create a password";
   else if (!PASSWORD_RULES.every((rule) => rule.test(values.password)))
     errors.password = "Password doesn't meet all the requirements";
+  else if (values.password.length > PASSWORD_MAX_LENGTH)
+    errors.password = `Password can be up to ${PASSWORD_MAX_LENGTH} characters`;
 
   if (!values.confirmPassword) errors.confirmPassword = "Confirm your password";
   else if (values.confirmPassword !== values.password)
@@ -62,10 +81,16 @@ function validate(values: AccountValues): AccountErrors {
   return errors;
 }
 
+function focusFirstInvalid(errors: AccountErrors) {
+  const firstInvalid = FIELDS.find((field) => errors[field]);
+  if (firstInvalid) document.getElementById(firstInvalid)?.focus();
+  return Boolean(firstInvalid);
+}
+
 export function AccountDetailsForm() {
   const registration = useRegistrationGuard("account");
   const router = useRouter();
-  const [isNavigating, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const [values, setValues] = useState<AccountValues>(() => ({
     fullName: registration.fullName,
     email: registration.email,
@@ -74,32 +99,52 @@ export function AccountDetailsForm() {
     acceptedTerms: false,
   }));
   const [hasSubmitted, setHasSubmitted] = useState(false);
-  const errors = hasSubmitted ? validate(values) : {};
+  const [serverErrors, setServerErrors] = useState<AccountErrors>({});
+  const [formError, setFormError] = useState<string>();
+  const errors = { ...serverErrors, ...(hasSubmitted ? validate(values) : {}) };
 
   function setValue<K extends keyof AccountValues>(
     key: K,
     value: AccountValues[K],
   ) {
     setValues((current) => ({ ...current, [key]: value }));
+    setServerErrors((current) => ({ ...current, [key]: undefined }));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setHasSubmitted(true);
 
-    const submitErrors = validate(values);
-    const firstInvalid = FIELDS.find((field) => submitErrors[field]);
-    if (firstInvalid) {
-      document.getElementById(firstInvalid)?.focus();
-      return;
-    }
+    const { role } = registration;
+    if (focusFirstInvalid(validate(values)) || !role) return;
 
-    updateRegistration({
+    const details = {
       fullName: values.fullName.trim(),
       email: values.email.trim(),
-      emailVerified: false,
+      password: values.password,
+    };
+    setServerErrors({});
+    setFormError(undefined);
+
+    startTransition(async () => {
+      const result = await registerAccount({ role, ...details }).catch(
+        () => CONNECTION_FAILURE,
+      );
+
+      if (!result.ok) {
+        setServerErrors(result.fieldErrors ?? {});
+        setFormError(result.fieldErrors ? undefined : result.message);
+        focusFirstInvalid(result.fieldErrors ?? {});
+        return;
+      }
+
+      updateRegistration({
+        ...details,
+        otpSentAt: Date.now(),
+        emailVerified: false,
+      });
+      startTransition(() => router.push(STEP_PATHS["verify-email"]));
     });
-    startTransition(() => router.push(STEP_PATHS["verify-email"]));
   }
 
   return (
@@ -230,9 +275,11 @@ export function AccountDetailsForm() {
             />
           </div>
 
+          <FormAlert>{formError}</FormAlert>
+
           <Button
             type="submit"
-            loading={isNavigating}
+            loading={isPending}
             className="gap-2 rounded-lg px-4 text-sm leading-5 font-medium"
           >
             Create Account
