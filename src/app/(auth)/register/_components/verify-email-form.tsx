@@ -13,7 +13,7 @@ import { CONNECTION_FAILURE, type ActionFailure } from "@/lib/action-result";
 import {
   OTP_LENGTH,
   OTP_TTL_SECONDS,
-  SIGNUP_COMPLETE_PATH,
+  SIGNUP_COMPLETE_PATHS,
   STEP_PATHS,
   updateRegistration,
   useCompleteRegistration,
@@ -135,7 +135,7 @@ export function VerifyEmailForm() {
         router.push(
           result.role === "mentor"
             ? STEP_PATHS["mentor-details"]
-            : SIGNUP_COMPLETE_PATH,
+            : SIGNUP_COMPLETE_PATHS.junior,
         ),
       );
     });

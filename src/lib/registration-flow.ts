@@ -16,7 +16,10 @@ export const STEP_PATHS: Record<RegistrationStep, string> = {
   "mentor-details": "/register/mentor-details",
 };
 
-export const SIGNUP_COMPLETE_PATH = "/";
+export const SIGNUP_COMPLETE_PATHS: Record<Role, string> = {
+  junior: "/register/success",
+  mentor: "/register/pending-approval",
+};
 
 export const OTP_LENGTH = 6;
 export const OTP_TTL_SECONDS = 10 * 60;
@@ -26,12 +29,7 @@ type RegistrationState = {
   role: Role | null;
   fullName: string;
   email: string;
-  /**
-   * Held in memory only, never in storage, so "Resend code" can repeat the
-   * register request. Cleared once the email is verified.
-   */
   password: string;
-  /** When the latest code was sent, in ms. Persisted so a refresh keeps the timers. */
   otpSentAt: number | null;
   emailVerified: boolean;
 };
@@ -101,11 +99,6 @@ export function resetRegistration() {
   listeners.forEach((listener) => listener());
 }
 
-/**
- * Returns a function that marks sign-up as finished. The saved state is
- * cleared once the step unmounts, not right away, so the guard doesn't
- * redirect and the page doesn't re-render while navigating away.
- */
 export function useCompleteRegistration() {
   const isComplete = useRef(false);
 

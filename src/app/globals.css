@@ -5,6 +5,9 @@
   --color-brand: #2b5c92;
   --color-brand-light: #82aad1;
   --color-brand-deep: #1b5091;
+  /* The brighter brand blue and heading ink of the login and password screens. */
+  --color-brand-strong: #1f5c9e;
+  --color-ink: #112d4e;
   --color-navy: #122254;
   --color-surface: #f7f8fa;
   /* The blueprint grid's line colour, used as an accent on dark backgrounds. */
@@ -24,6 +27,11 @@
   --color-sky-100: #e0f2fe;
   --color-sky-700: #0369a1;
   --color-blue-100: #dbeafe;
+  --color-blue-300: #93c5fd;
+  --color-green-500: #22c55e;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
   --color-rose-500: #f43f5e;
 }
 

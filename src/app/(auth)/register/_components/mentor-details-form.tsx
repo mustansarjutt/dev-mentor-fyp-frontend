@@ -12,7 +12,7 @@ import { SelectInput } from "@/components/ui/select-input";
 import { TextInput } from "@/components/ui/text-input";
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import {
-  SIGNUP_COMPLETE_PATH,
+  SIGNUP_COMPLETE_PATHS,
   useCompleteRegistration,
   useRegistrationGuard,
 } from "@/lib/registration-flow";
@@ -117,7 +117,7 @@ export function MentorDetailsForm() {
 
   function finish() {
     completeRegistration();
-    startTransition(() => router.push(SIGNUP_COMPLETE_PATH));
+    startTransition(() => router.push(SIGNUP_COMPLETE_PATHS.mentor));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

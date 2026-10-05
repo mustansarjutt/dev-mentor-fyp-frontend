@@ -26,7 +26,7 @@ export function SelectInput({
       <select
         value={value}
         className={cn(
-          controlStyles,
+          controlStyles(),
           "cursor-pointer appearance-none pr-10 pl-10.25",
           value ? "text-slate-800" : "text-slate-400",
           className,

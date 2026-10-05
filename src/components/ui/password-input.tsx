@@ -1,19 +1,24 @@
 "use client";
 
-import { useState, type ComponentProps } from "react";
+import { useState } from "react";
 import { Icon } from "./icon";
-import { TextInput } from "./text-input";
+import { TextInput, type TextInputProps } from "./text-input";
 
-type PasswordInputProps = Omit<ComponentProps<"input">, "type">;
+type PasswordInputProps = Omit<TextInputProps, "type" | "icon" | "trailing"> & {
+  icon?: string;
+};
 
-export function PasswordInput(props: PasswordInputProps) {
+export function PasswordInput({
+  icon = "/icons/lock.svg",
+  ...props
+}: PasswordInputProps) {
   const [isVisible, setIsVisible] = useState(false);
 
   return (
     <TextInput
       {...props}
       type={isVisible ? "text" : "password"}
-      icon="/icons/lock.svg"
+      icon={icon}
       trailing={
         <button
           type="button"

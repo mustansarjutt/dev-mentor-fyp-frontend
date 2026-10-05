@@ -1,30 +1,65 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { controlStyles } from "./control-styles";
+import { controlStyles, type ControlSize } from "./control-styles";
 import { Icon } from "./icon";
 
-type TextInputProps = ComponentProps<"input"> & {
+const layouts: Record<
+  ControlSize,
+  { icon: string; withIcon: string; withTrailing: string; plain: string }
+> = {
+  md: {
+    icon: "left-3.5",
+    withIcon: "pl-10.25",
+    withTrailing: "pr-10.25",
+    plain: "pr-3.25",
+  },
+  lg: {
+    icon: "left-3.5",
+    withIcon: "pl-11.25",
+    withTrailing: "pr-11.25",
+    plain: "pr-4.25",
+  },
+  xl: {
+    icon: "left-4",
+    withIcon: "pl-11.25",
+    withTrailing: "pr-11.25",
+    plain: "pr-4.25",
+  },
+};
+
+export type TextInputProps = Omit<ComponentProps<"input">, "size"> & {
   icon: string;
+  iconSize?: number;
+  size?: ControlSize;
   trailing?: ReactNode;
 };
 
 export function TextInput({
   icon,
+  iconSize,
+  size = "md",
   trailing,
   className,
   ...props
 }: TextInputProps) {
+  const layout = layouts[size];
+
   return (
     <div className="relative">
       <Icon
         src={icon}
-        className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2"
+        size={iconSize}
+        className={cn(
+          "pointer-events-none absolute top-1/2 -translate-y-1/2",
+          layout.icon,
+        )}
       />
       <input
         className={cn(
-          controlStyles,
-          "pl-10.25 text-slate-800",
-          trailing ? "pr-10.25" : "pr-3.25",
+          controlStyles(size),
+          "text-slate-800",
+          layout.withIcon,
+          trailing ? layout.withTrailing : layout.plain,
           className,
         )}
         {...props}
