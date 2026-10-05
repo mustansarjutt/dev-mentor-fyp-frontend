@@ -3,7 +3,7 @@ export const EMAIL_MAX_LENGTH = 254;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PASSWORD_MAX_LENGTH = 72;
 
-const PASSWORD_SYMBOL = /[-#!$@£%^&*()_+|~=`{}[\]:";'<>?,./\\ ]/;
+const PASSWORD_SYMBOL = /[^A-Za-z0-9]/;
 
 export const PASSWORD_RULES = [
   { label: "8+ characters", test: (password: string) => password.length >= 8 },

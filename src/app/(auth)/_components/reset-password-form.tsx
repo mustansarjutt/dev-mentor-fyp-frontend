@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { describedBy } from "@/components/ui/field";
+import { FormAlert } from "@/components/ui/form-alert";
 import { Icon } from "@/components/ui/icon";
 import { PasswordInput } from "@/components/ui/password-input";
+import { CONNECTION_FAILURE } from "@/lib/action-result";
 import { PASSWORD_MAX_LENGTH, PASSWORD_RULES } from "@/lib/validation";
+import { saveNewPassword } from "../actions";
 import { AuthField } from "./auth-field";
 import { PasswordChecklist } from "./password-checklist";
 
@@ -38,38 +41,68 @@ function validate(values: ResetValues): ResetErrors {
   return errors;
 }
 
+function focusFirstInvalid(errors: ResetErrors) {
+  const firstInvalid = FIELDS.find((field) => errors[field]);
+  if (firstInvalid) document.getElementById(firstInvalid)?.focus();
+  return Boolean(firstInvalid);
+}
+
 type ResetPasswordFormProps = {
-  /** False when the page was opened without the token from the emailed link. */
-  hasResetToken: boolean;
+  token: string | null;
 };
 
-export function ResetPasswordForm({ hasResetToken }: ResetPasswordFormProps) {
+export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [resetToken] = useState(token);
+  const [isLinkExpired, setIsLinkExpired] = useState(false);
   const [values, setValues] = useState<ResetValues>({
     newPassword: "",
     confirmPassword: "",
   });
   const [hasSubmitted, setHasSubmitted] = useState(false);
-  const errors = hasSubmitted ? validate(values) : {};
+  const [serverErrors, setServerErrors] = useState<ResetErrors>({});
+  const [formError, setFormError] = useState<string>();
+  const errors = { ...serverErrors, ...(hasSubmitted ? validate(values) : {}) };
+  const isLinkUsable = Boolean(resetToken) && !isLinkExpired;
+
+  useEffect(() => {
+    if (token) window.history.replaceState(null, "", "/reset-password");
+  }, [token]);
 
   function setValue(key: keyof ResetValues, value: string) {
     setValues((current) => ({ ...current, [key]: value }));
+    setServerErrors((current) => ({ ...current, [key]: undefined }));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setHasSubmitted(true);
 
-    const submitErrors = validate(values);
-    const firstInvalid = FIELDS.find((field) => submitErrors[field]);
-    if (firstInvalid) {
-      document.getElementById(firstInvalid)?.focus();
-      return;
-    }
+    if (focusFirstInvalid(validate(values)) || !resetToken) return;
 
-    // Not connected to the API yet; this is where the new password is saved.
-    startTransition(() => router.push("/reset-password/success"));
+    setServerErrors({});
+    setFormError(undefined);
+
+    startTransition(async () => {
+      const result = await saveNewPassword({
+        token: resetToken,
+        newPassword: values.newPassword,
+      }).catch(() => CONNECTION_FAILURE);
+
+      if (!result.ok) {
+        if (result.reason === "link-expired") {
+          setIsLinkExpired(true);
+          return;
+        }
+        setServerErrors(result.fieldErrors ?? {});
+        setFormError(result.fieldErrors ? undefined : result.message);
+        focusFirstInvalid(result.fieldErrors ?? {});
+        return;
+      }
+
+      startTransition(() => router.replace("/reset-password/success"));
+    });
   }
 
   return (
@@ -146,10 +179,12 @@ export function ResetPasswordForm({ hasResetToken }: ResetPasswordFormProps) {
           />
         </AuthField>
 
+        <FormAlert>{formError}</FormAlert>
+
         <Button
           type="submit"
           variant="strong"
-          disabled={!hasResetToken}
+          disabled={!isLinkUsable}
           loading={isPending}
           loadingContent={
             <>
@@ -181,7 +216,7 @@ export function ResetPasswordForm({ hasResetToken }: ResetPasswordFormProps) {
         Back to login
       </Link>
 
-      {hasResetToken ? null : (
+      {isLinkUsable ? null : (
         <div
           role="alert"
           className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-blue-100 bg-[rgba(240,246,254,0.7)] px-4.25 pt-5.25 pb-4.25"

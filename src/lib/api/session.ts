@@ -19,7 +19,14 @@ function parseSetCookie(header: string): ParsedCookie {
   };
 }
 
-export async function storeSession(apiHeaders: Headers) {
+type SessionOptions = {
+  persistent?: boolean;
+};
+
+export async function storeSession(
+  apiHeaders: Headers,
+  { persistent = true }: SessionOptions = {},
+) {
   const session = apiHeaders
     .getSetCookie()
     .map(parseSetCookie)
@@ -38,7 +45,7 @@ export async function storeSession(apiHeaders: Headers) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: session.maxAge,
+    maxAge: persistent ? session.maxAge : undefined,
   });
 }
 

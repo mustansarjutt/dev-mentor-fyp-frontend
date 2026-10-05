@@ -8,7 +8,6 @@ export type PanelCopyContent = {
 };
 
 type PanelCopyProps = PanelCopyContent & {
-  /** Changing it cross-fades to the new copy. */
   id: string;
 };
 

@@ -1,4 +1,4 @@
-export type UserRole = "JUNIOR_DEVELOPER" | "SENIOR_MENTOR";
+export type UserRole = "JUNIOR_DEVELOPER" | "SENIOR_MENTOR" | "ADMIN";
 export type MentorApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
 
 export type AuthUser = {
@@ -56,6 +56,20 @@ export type RegisterRequest = {
 export type VerifyOtpRequest = {
   email: string;
   otp: string;
+};
+
+export type LoginRequest = {
+  email: string;
+  password: string;
+};
+
+export type ForgotPasswordRequest = {
+  email: string;
+};
+
+export type ResetPasswordRequest = {
+  token: string;
+  newPassword: string;
 };
 
 export type MentorApplicationRequest = {

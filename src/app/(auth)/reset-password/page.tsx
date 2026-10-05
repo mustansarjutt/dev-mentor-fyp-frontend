@@ -3,15 +3,17 @@ import { ResetPasswordForm } from "../_components/reset-password-form";
 
 export const metadata: Metadata = {
   title: "Reset password",
+  referrer: "no-referrer",
 };
 
-// Opened from the link in the password reset email, which carries a `token`.
 export default async function ResetPasswordPage({
   searchParams,
 }: PageProps<"/reset-password">) {
   const { token } = await searchParams;
 
   return (
-    <ResetPasswordForm hasResetToken={typeof token === "string" && token !== ""} />
+    <ResetPasswordForm
+      token={typeof token === "string" && token !== "" ? token : null}
+    />
   );
 }

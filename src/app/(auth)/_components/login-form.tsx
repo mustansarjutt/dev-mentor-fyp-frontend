@@ -7,13 +7,16 @@ import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { describedBy } from "@/components/ui/field";
+import { FormAlert } from "@/components/ui/form-alert";
 import { Icon } from "@/components/ui/icon";
 import { PasswordInput } from "@/components/ui/password-input";
 import { TextInput } from "@/components/ui/text-input";
-import { EMAIL_PATTERN } from "@/lib/validation";
+import { CONNECTION_FAILURE } from "@/lib/action-result";
+import { EMAIL_PATTERN, PASSWORD_MAX_LENGTH } from "@/lib/validation";
+import { submitLogin } from "../actions";
 import { AuthField } from "./auth-field";
 
-// Not connected to the API yet: a valid login just continues into the app.
+// There's no dashboard yet, so logging in goes to the home page for now.
 const AFTER_LOGIN_PATH = "/";
 
 type LoginValues = {
@@ -35,8 +38,16 @@ function validate(values: LoginValues): LoginErrors {
     errors.email = "Enter a valid email address.";
 
   if (!values.password) errors.password = "Enter your password.";
+  else if (values.password.length > PASSWORD_MAX_LENGTH)
+    errors.password = `Password can be up to ${PASSWORD_MAX_LENGTH} characters.`;
 
   return errors;
+}
+
+function focusFirstInvalid(errors: LoginErrors) {
+  const firstInvalid = FIELDS.find((field) => errors[field]);
+  if (firstInvalid) document.getElementById(firstInvalid)?.focus();
+  return Boolean(firstInvalid);
 }
 
 export function LoginForm() {
@@ -48,27 +59,43 @@ export function LoginForm() {
     rememberMe: false,
   });
   const [hasSubmitted, setHasSubmitted] = useState(false);
-  const errors = hasSubmitted ? validate(values) : {};
+  const [serverErrors, setServerErrors] = useState<LoginErrors>({});
+  const [formError, setFormError] = useState<string>();
+  const errors = { ...serverErrors, ...(hasSubmitted ? validate(values) : {}) };
 
   function setValue<K extends keyof LoginValues>(
     key: K,
     value: LoginValues[K],
   ) {
     setValues((current) => ({ ...current, [key]: value }));
+    setServerErrors((current) => ({ ...current, [key]: undefined }));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setHasSubmitted(true);
 
-    const submitErrors = validate(values);
-    const firstInvalid = FIELDS.find((field) => submitErrors[field]);
-    if (firstInvalid) {
-      document.getElementById(firstInvalid)?.focus();
-      return;
-    }
+    if (focusFirstInvalid(validate(values))) return;
 
-    startTransition(() => router.push(AFTER_LOGIN_PATH));
+    setServerErrors({});
+    setFormError(undefined);
+
+    startTransition(async () => {
+      const result = await submitLogin({
+        email: values.email.trim(),
+        password: values.password,
+        rememberMe: values.rememberMe,
+      }).catch(() => CONNECTION_FAILURE);
+
+      if (!result.ok) {
+        setServerErrors(result.fieldErrors ?? {});
+        setFormError(result.fieldErrors ? undefined : result.message);
+        focusFirstInvalid(result.fieldErrors ?? {});
+        return;
+      }
+
+      startTransition(() => router.push(AFTER_LOGIN_PATH));
+    });
   }
 
   return (
@@ -142,6 +169,8 @@ export function LoginForm() {
             Forgot password?
           </Link>
         </div>
+
+        <FormAlert>{formError}</FormAlert>
 
         <Button
           type="submit"

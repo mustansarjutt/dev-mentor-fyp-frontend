@@ -5,6 +5,7 @@ export type FailureReason =
   | "conflict"
   | "rate-limited"
   | "otp-locked"
+  | "link-expired"
   | "network"
   | "server";
 
