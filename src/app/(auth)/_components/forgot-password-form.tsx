@@ -16,7 +16,6 @@ import {
 } from "../actions";
 import { AuthField } from "./auth-field";
 
-// The API sends at most one email per account in this window.
 const RESEND_COOLDOWN_SECONDS = 60;
 const LINK_TTL_MINUTES = 15;
 

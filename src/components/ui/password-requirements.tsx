@@ -1,9 +1,9 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import { PASSWORD_RULES } from "@/lib/validation";
+import { Icon } from "./icon";
 
 type PasswordRequirementsProps = {
   id: string;

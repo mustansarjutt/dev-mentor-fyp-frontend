@@ -31,6 +31,9 @@ export function splitFullName(fullName: string) {
   return { firstName, lastName: rest.join(" ") };
 }
 
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const PHOTO_MAX_MB = 2;
+
 export const EXPERTISE_MAX_ITEMS = 20;
 export const BIO_MAX_LENGTH = 300;
 

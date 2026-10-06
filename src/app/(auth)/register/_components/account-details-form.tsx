@@ -15,6 +15,7 @@ import {
 import { FormAlert } from "@/components/ui/form-alert";
 import { Icon } from "@/components/ui/icon";
 import { PasswordInput } from "@/components/ui/password-input";
+import { PasswordRequirements } from "@/components/ui/password-requirements";
 import { TextInput } from "@/components/ui/text-input";
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import {
@@ -31,7 +32,6 @@ import {
   splitFullName,
 } from "@/lib/validation";
 import { registerAccount } from "../actions";
-import { PasswordRequirements } from "./password-requirements";
 import { RegistrationStepper } from "./registration-stepper";
 
 type AccountValues = {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { Logo } from "@/components/brand/logo";
-import { actionButtonStyles } from "./_components/ui/action-button";
+import { actionButtonStyles } from "./_components/action-button";
 
 type DashboardErrorProps = {
   error: Error & { digest?: string };

@@ -9,6 +9,7 @@ import { Icon } from "./icon";
 const tones = {
   error: "border-rose-200 bg-rose-50 text-rose-600",
   info: "border-blue-100/70 bg-[#f0f6fc] text-slate-600",
+  success: "border-sky-100 bg-sky-50 text-sky-700",
 };
 
 type FormAlertProps = {
@@ -47,7 +48,7 @@ export function FormAlert({
                 aria-hidden
                 className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-brand font-serif text-[10px] leading-none font-bold text-white italic"
               >
-                i
+                {tone === "info" ? "i" : <Icon src="/icons/check.svg" size={10} />}
               </span>
             )}
             <p>{children}</p>

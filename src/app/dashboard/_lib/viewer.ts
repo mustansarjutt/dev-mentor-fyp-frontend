@@ -1,98 +1,52 @@
+import { redirect } from "next/navigation";
+import { ApiError } from "@/lib/api/errors";
 import type { UserProfile } from "@/lib/api/types";
-
-export type DashboardRole = "junior" | "mentor" | "applicant";
-
-export type ApplicationStatus = "not-submitted" | "pending" | "rejected";
-
-export type MentorDetails = {
-  githubUrl: string;
-  githubLabel: string;
-  yearsExperience: number | null;
-  expertise: string[];
-  bio: string | null;
-};
+import { getCurrentUser } from "@/lib/api/users";
 
 export type Viewer = {
-  role: DashboardRole;
   firstName: string;
+  lastName: string;
   fullName: string;
   initials: string;
   email: string;
-  joinedLabel: string;
-  mentor: MentorDetails | null;
-  application: {
-    status: ApplicationStatus;
-    rejectionReason: string | null;
-  } | null;
+  avatarUrl: string | null;
+  roleLabel: string;
+  badge: string | null;
 };
 
-export const ROLE_LABELS: Record<DashboardRole, string> = {
-  junior: "Junior developer",
-  mentor: "Senior mentor",
-  applicant: "Mentor applicant",
-};
-
-const APPLICATION_BADGES: Record<ApplicationStatus, string> = {
-  pending: "Pending approval",
-  rejected: "Not approved",
-  "not-submitted": "Application incomplete",
-};
-
-export function accountBadge(viewer: Viewer) {
-  if (viewer.role === "mentor") return "Admin verified";
-  if (viewer.application) return APPLICATION_BADGES[viewer.application.status];
-  return null;
-}
-
-const monthYear = new Intl.DateTimeFormat("en-US", {
-  month: "long",
-  year: "numeric",
-});
-
-function roleFor(user: UserProfile): DashboardRole {
-  if (user.role !== "SENIOR_MENTOR") return "junior";
-  return user.mentorProfile?.approvalStatus === "APPROVED"
-    ? "mentor"
-    : "applicant";
-}
-
-function applicationStatusFor(user: UserProfile): ApplicationStatus {
+function describeRole(user: UserProfile) {
+  if (user.role !== "SENIOR_MENTOR") {
+    return { roleLabel: "Junior developer", badge: null };
+  }
   switch (user.mentorProfile?.approvalStatus) {
+    case "APPROVED":
+      return { roleLabel: "Senior mentor", badge: "Admin verified" };
     case "PENDING":
-      return "pending";
+      return { roleLabel: "Mentor applicant", badge: "Pending approval" };
     case "REJECTED":
-      return "rejected";
+      return { roleLabel: "Mentor applicant", badge: "Not approved" };
     default:
-      return "not-submitted";
+      return { roleLabel: "Mentor applicant", badge: "Application incomplete" };
   }
 }
 
-export function toViewer(user: UserProfile): Viewer {
-  const role = roleFor(user);
-  const profile = user.mentorProfile;
+export async function loadViewer(): Promise<Viewer> {
+  let user: UserProfile;
+  try {
+    user = await getCurrentUser();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) redirect("/login");
+    throw error;
+  }
+  if (user.role === "ADMIN") redirect("/");
 
   return {
-    role,
     firstName: user.firstName,
+    lastName: user.lastName,
     fullName: `${user.firstName} ${user.lastName}`.trim(),
     initials: `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase(),
     email: user.email,
-    joinedLabel: monthYear.format(new Date(user.createdAt)),
-    mentor: profile
-      ? {
-          githubUrl: profile.githubUrl,
-          githubLabel: profile.githubUrl.replace(/^https?:\/\/(www\.)?/, ""),
-          yearsExperience: profile.yearsExperience,
-          expertise: profile.expertise,
-          bio: profile.bio,
-        }
-      : null,
-    application:
-      role === "applicant"
-        ? {
-            status: applicationStatusFor(user),
-            rejectionReason: profile?.rejectionReason ?? null,
-          }
-        : null,
+    avatarUrl: user.avatarUrl,
+    ...describeRole(user),
   };
 }

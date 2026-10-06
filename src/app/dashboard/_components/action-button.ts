@@ -4,13 +4,9 @@ const variants = {
   primary: "bg-brand text-white not-disabled:hover:brightness-110",
   outline:
     "border border-slate-200 bg-white text-navy not-disabled:hover:border-slate-300 not-disabled:hover:bg-slate-50",
-  /** An outline button that is switched on, such as "Marked helpful". */
-  selected: "border border-sky-100 bg-sky-50 text-sky-700",
 };
 
 const sizes = {
-  sm: "h-8 rounded-[9px] px-3.5 text-[13px]",
-  md: "h-8.5 rounded-[9px] px-3.5 text-[13px]",
   lg: "h-10.5 rounded-[10px] px-4.5 text-sm",
   xl: "h-11 rounded-xl px-5 text-sm",
 };
@@ -24,7 +20,7 @@ type ActionButtonOptions = {
 /** Compact buttons for dashboard cards. Works on `<button>` and `<a>`. */
 export function actionButtonStyles({
   variant = "outline",
-  size = "md",
+  size = "lg",
   className,
 }: ActionButtonOptions = {}) {
   return cn(
