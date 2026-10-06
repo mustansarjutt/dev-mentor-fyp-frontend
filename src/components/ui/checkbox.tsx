@@ -16,9 +16,9 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
         {...props}
       />
       <Icon
-        src="/icons/check-sm.svg"
+        src="/icons/check.svg"
         size={10}
-        className="pointer-events-none absolute top-0.75 left-0.75 hidden peer-checked:block"
+        className="pointer-events-none invisible absolute top-0.75 left-0.75 text-white peer-checked:visible"
       />
     </span>
   );

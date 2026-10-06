@@ -1,4 +1,4 @@
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
 import type { ApplicationStatus as Status } from "../../_lib/viewer";
 import { ProgressSteps, type Step } from "../ui/progress-steps";
 import { StatusPill, type StatusTone } from "../ui/status-pill";
@@ -61,7 +61,7 @@ export function ApplicationStatus({
     >
       <div className="flex flex-wrap items-start gap-4.5">
         <span className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand">
-          <MaskIcon src="/icons/shield.svg" className="size-6.5" />
+          <Icon src="/icons/shield.svg" size={26} />
         </span>
         <div className="flex min-w-0 flex-[1_1_18.75rem] flex-col items-start gap-2">
           <StatusPill tone={copy.tone}>{copy.chip}</StatusPill>

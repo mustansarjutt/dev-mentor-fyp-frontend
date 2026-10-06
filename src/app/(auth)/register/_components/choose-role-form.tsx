@@ -83,7 +83,11 @@ export function ChooseRoleForm() {
             variant="outline"
             className="gap-3 rounded-xl text-[15px] leading-[22.5px] font-semibold"
           >
-            <Icon src="/icons/github.svg" size={20} />
+            <Icon
+              src="/icons/github.svg"
+              size={20}
+              className="text-slate-900"
+            />
             Continue with GitHub
           </Button>
         </div>

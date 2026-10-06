@@ -1,4 +1,4 @@
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
 import { plural } from "../../_lib/format";
 import { ROLE_LABELS, type Viewer } from "../../_lib/viewer";
 import { actionButtonStyles } from "../ui/action-button";
@@ -31,7 +31,7 @@ export function ProfileCard({ viewer }: { viewer: Viewer }) {
           </p>
           {isMentor ? (
             <Tag>
-              <MaskIcon src="/icons/shield.svg" className="size-3" />
+              <Icon src="/icons/shield.svg" size={12} />
               Admin verified
             </Tag>
           ) : null}
@@ -58,7 +58,7 @@ export function ProfileCard({ viewer }: { viewer: Viewer }) {
           rel="noreferrer"
           className="inline-flex items-center gap-2 self-start rounded-sm text-[13.5px] font-semibold text-brand outline-hidden hover:text-brand-deep focus-visible:ring-2 focus-visible:ring-brand/30"
         >
-          <MaskIcon src="/icons/github.svg" className="size-4" />
+          <Icon src="/icons/github.svg" />
           {mentor.githubLabel}
         </a>
       ) : null}

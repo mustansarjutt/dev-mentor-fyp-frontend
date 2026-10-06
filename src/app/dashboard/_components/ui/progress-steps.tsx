@@ -68,7 +68,7 @@ function StepMarker({ status, number }: { status: StepStatus; number: number }) 
   if (status === "complete") {
     return (
       <span className="relative z-10 flex size-8 items-center justify-center rounded-full bg-brand">
-        <Icon src="/icons/check.svg" />
+        <Icon src="/icons/check.svg" className="text-white" />
       </span>
     );
   }

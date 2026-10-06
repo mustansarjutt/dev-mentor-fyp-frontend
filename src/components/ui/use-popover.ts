@@ -39,8 +39,6 @@ export function usePopover(
     }
   }
 
-  // relatedTarget is null when a click lands on something that can't take
-  // focus, which the pointerdown listener already handles.
   function handleBlur(event: FocusEvent<HTMLElement>) {
     const next = event.relatedTarget;
     if (next && !event.currentTarget.contains(next)) setIsOpen(false);

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
-import { describedBy, Field } from "@/components/ui/field";
+import { describedBy, Field, focusFirstInvalid } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Icon } from "@/components/ui/icon";
 import { SelectInput } from "@/components/ui/select-input";
@@ -78,12 +78,6 @@ function validate(values: MentorValues): MentorErrors {
   return errors;
 }
 
-function focusFirstInvalid(errors: MentorErrors) {
-  const firstInvalid = FIELDS.find((field) => errors[field]);
-  if (firstInvalid) document.getElementById(firstInvalid)?.focus();
-  return Boolean(firstInvalid);
-}
-
 type Alert = { message: string; showLogin?: boolean };
 
 const GITHUB_URL_HINT =
@@ -125,7 +119,7 @@ export function MentorDetailsForm() {
     setHasSubmitted(true);
 
     const githubUrl = toGithubProfileUrl(values.githubUrl);
-    if (focusFirstInvalid(validate(values)) || !githubUrl) return;
+    if (focusFirstInvalid(FIELDS, validate(values)) || !githubUrl) return;
 
     setServerErrors({});
     setAlert(undefined);
@@ -145,7 +139,7 @@ export function MentorDetailsForm() {
 
       setServerErrors(result.fieldErrors ?? {});
       if (result.fieldErrors) {
-        focusFirstInvalid(result.fieldErrors);
+        focusFirstInvalid(FIELDS, result.fieldErrors);
       } else {
         setAlert({
           message: result.message,
@@ -250,7 +244,10 @@ export function MentorDetailsForm() {
           >
             <div className="rounded-lg border border-slate-200 bg-white p-3 transition focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/15">
               <div className="flex items-start gap-2.5">
-                <Icon src="/icons/document.svg" className="mt-1" />
+                <Icon
+                  src="/icons/document.svg"
+                  className="mt-1 text-slate-400"
+                />
                 <textarea
                   id="bio"
                   name="bio"

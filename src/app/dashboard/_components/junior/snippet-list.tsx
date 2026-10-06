@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import { SectionCard, SectionHeader } from "../ui/section-card";
 import { SegmentedTabs } from "../ui/segmented-tabs";
@@ -73,7 +73,7 @@ export function SnippetList() {
                   )}
                 >
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                    <MaskIcon src="/icons/code.svg" className="size-5" />
+                    <Icon src="/icons/code.svg" size={20} />
                   </span>
                   <span className="flex min-w-0 flex-[1_1_12.5rem] flex-col gap-1.5">
                     <span className="line-clamp-2 text-[14.5px] leading-5 font-bold text-navy">

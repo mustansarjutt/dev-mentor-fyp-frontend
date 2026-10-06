@@ -145,13 +145,7 @@ export function ForgotPasswordForm() {
           ) : (
             <>
               {sent ? "Resend Reset Link" : "Send Reset Link"}
-              <span className="ml-0.5 flex size-4 items-center justify-center">
-                <Icon
-                  src="/icons/arrow-right-long-bold.svg"
-                  width={13.5333}
-                  height={10.8667}
-                />
-              </span>
+              <Icon src="/icons/arrow-right-long.svg" className="ml-0.5" />
             </>
           )}
         </Button>
@@ -161,7 +155,7 @@ export function ForgotPasswordForm() {
         href="/login"
         className="flex w-fit items-center gap-2 pt-1 pb-[4.75px] text-[15px] leading-[22.5px] font-semibold text-[#1d5cb6] hover:underline"
       >
-        <Icon src="/icons/arrow-left-long-bold.svg" />
+        <Icon src="/icons/arrow-right-long.svg" className="rotate-180" />
         Back to login
       </Link>
     </FadeIn>

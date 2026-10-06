@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
 import { plural } from "../../_lib/format";
 import type { MentorDetails } from "../../_lib/viewer";
 import { actionButtonStyles } from "../ui/action-button";
@@ -33,7 +33,7 @@ export function ApplicationDetails({ mentor }: { mentor: MentorDetails | null })
               rel="noreferrer"
               className="inline-flex max-w-full items-center gap-2 rounded-sm font-semibold break-all text-brand outline-hidden hover:text-brand-deep focus-visible:ring-2 focus-visible:ring-brand/30"
             >
-              <MaskIcon src="/icons/github.svg" className="size-4" />
+              <Icon src="/icons/github.svg" />
               {mentor.githubLabel}
             </a>
           </Row>

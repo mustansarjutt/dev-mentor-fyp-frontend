@@ -7,9 +7,7 @@ import { clearSession } from "@/lib/api/session";
 import type { UserRole } from "@/lib/api/types";
 import { createMentorApplication } from "@/lib/api/users";
 import type { Role } from "@/lib/registration-flow";
-import { splitFullName } from "@/lib/validation";
-
-const text = (value: unknown) => (typeof value === "string" ? value : "");
+import { splitFullName, toText } from "@/lib/validation";
 
 const API_ROLES: Record<Role, UserRole> = {
   junior: "JUNIOR_DEVELOPER",
@@ -55,14 +53,14 @@ export async function registerAccount(
       message: "Choose a role to continue.",
     };
   }
-  const { firstName, lastName } = splitFullName(text(input.fullName));
+  const { firstName, lastName } = splitFullName(toText(input.fullName));
 
   try {
     await register({
       firstName,
       lastName,
-      email: text(input.email).trim(),
-      password: text(input.password),
+      email: toText(input.email).trim(),
+      password: toText(input.password),
       role,
     });
     return { ok: true };
@@ -96,8 +94,8 @@ export async function verifyEmail(
 ): Promise<VerifyEmailResult> {
   try {
     const { user } = await verifyOtp({
-      email: text(input.email).trim(),
-      otp: text(input.otp),
+      email: toText(input.email).trim(),
+      otp: toText(input.otp),
     });
     return {
       ok: true,
@@ -157,14 +155,14 @@ export async function submitMentorApplication(
 ): Promise<MentorApplicationResult> {
   try {
     await createMentorApplication({
-      githubUrl: text(input.githubUrl).trim(),
+      githubUrl: toText(input.githubUrl).trim(),
       yearsExperience: Number.isInteger(input.yearsExperience)
         ? input.yearsExperience
         : undefined,
       expertise: Array.isArray(input.expertise)
         ? input.expertise.filter((item) => typeof item === "string")
         : undefined,
-      bio: text(input.bio).trim() || undefined,
+      bio: toText(input.bio).trim() || undefined,
     });
     return { ok: true };
   } catch (error) {

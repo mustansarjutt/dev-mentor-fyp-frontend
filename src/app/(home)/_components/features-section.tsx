@@ -1,5 +1,5 @@
 import { Reveal } from "@/components/motion/reveal";
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
 import { SectionHeading } from "./section-heading";
 
 const FEATURES = [
@@ -56,9 +56,10 @@ export function FeaturesSection() {
             <Reveal delay={(index % 3) * 0.1} className="h-full">
               <div className="group h-full rounded-2xl border border-slate-200 bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-brand/30 hover:shadow-[0_24px_48px_-28px_rgb(18_34_84/0.45)]">
                 <span className="flex size-12 items-center justify-center rounded-xl bg-brand/10 transition-colors duration-300 group-hover:bg-brand">
-                  <MaskIcon
+                  <Icon
                     src={feature.icon}
-                    className="size-6 text-brand transition-colors duration-300 group-hover:text-white"
+                    size={24}
+                    className="text-brand transition-colors duration-300 group-hover:text-white"
                   />
                 </span>
                 <h3 className="mt-5 text-base font-bold text-navy">{feature.title}</h3>

@@ -13,7 +13,11 @@ export default function RegistrationSuccessPage() {
       <div aria-hidden className="relative mb-8">
         <div className="flex size-36 items-center justify-center rounded-full bg-[#e5faf0]">
           <div className="flex size-24 items-center justify-center rounded-full bg-green-500 shadow-xs">
-            <Icon src="/icons/check-xl.svg" size={48} />
+            <Icon
+              src="/icons/check-bold.svg"
+              size={48}
+              className="text-white"
+            />
           </div>
         </div>
         <span className="absolute -top-2 -left-3.5 h-3.5 w-2 -rotate-45 rounded-full bg-emerald-400 opacity-90" />
@@ -38,7 +42,7 @@ export default function RegistrationSuccessPage() {
         <Icon src="/icons/dashboard.svg" size={20} />
         Go to Dashboard
         <Icon
-          src="/icons/arrow-right-lg-bold.svg"
+          src="/icons/arrow-right.svg"
           size={20}
           className="ml-0.5"
         />

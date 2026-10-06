@@ -1,5 +1,5 @@
 import { BlueprintGrid } from "@/components/brand/blueprint-grid";
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
 import { ACTIVITY_WEEK, MENTOR_IMPACT } from "../../_lib/sample-data";
 import { StreakWeek } from "../ui/streak-week";
 
@@ -16,7 +16,7 @@ export function ImpactHero() {
 
       <div className="flex min-w-0 flex-[1_1_18.75rem] flex-col items-start gap-3">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 py-1 pr-3 pl-2 text-xs font-semibold text-ice">
-          <MaskIcon src="/icons/shield.svg" className="size-3.5" />
+          <Icon src="/icons/shield.svg" size={14} />
           Admin verified
         </span>
         <h2

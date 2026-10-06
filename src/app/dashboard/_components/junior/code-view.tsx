@@ -1,4 +1,4 @@
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import type { Mentor, ReviewNote } from "../../_lib/sample-data";
 import { Avatar } from "../ui/avatar";
@@ -121,7 +121,7 @@ function NoteCard({ note, mentor }: { note: ReviewNote; mentor: Mentor | null })
         ) : (
           <>
             <span className="flex size-5.5 items-center justify-center rounded-md bg-brand/10 text-brand">
-              <MaskIcon src="/icons/code.svg" className="size-3.25" />
+              <Icon src="/icons/code.svg" size={13} />
             </span>
             <span className="text-[12.5px] font-bold text-navy">AI review</span>
           </>

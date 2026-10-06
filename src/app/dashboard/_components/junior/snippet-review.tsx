@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FadeIn } from "@/components/motion/fade-in";
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
 import { formatList } from "../../_lib/format";
 import type { Snippet } from "../../_lib/sample-data";
 import { actionButtonStyles } from "../ui/action-button";
@@ -142,7 +142,7 @@ function MentorFeedback({ snippet, isHelpful, onToggleHelpful }: MentorFeedbackP
               >
                 {isHelpful ? (
                   <>
-                    <MaskIcon src="/icons/check-sm-bold.svg" className="size-3" />
+                    <Icon src="/icons/check.svg" size={12} />
                     Marked helpful
                   </>
                 ) : (
@@ -174,7 +174,7 @@ function MentorFeedback({ snippet, isHelpful, onToggleHelpful }: MentorFeedbackP
       return (
         <div className={`${feedbackBoxStyles} items-center border-dashed border-slate-300`}>
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500">
-            <MaskIcon src="/icons/clock.svg" className="size-5" />
+            <Icon src="/icons/clock.svg" size={20} />
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-0.75">
             <p className="text-sm font-bold text-navy">Waiting for a mentor</p>

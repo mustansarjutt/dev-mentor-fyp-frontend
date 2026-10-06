@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
-import { describedBy } from "@/components/ui/field";
+import { describedBy, focusFirstInvalid } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Icon } from "@/components/ui/icon";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -41,12 +41,6 @@ function validate(values: ResetValues): ResetErrors {
   return errors;
 }
 
-function focusFirstInvalid(errors: ResetErrors) {
-  const firstInvalid = FIELDS.find((field) => errors[field]);
-  if (firstInvalid) document.getElementById(firstInvalid)?.focus();
-  return Boolean(firstInvalid);
-}
-
 type ResetPasswordFormProps = {
   token: string | null;
 };
@@ -79,7 +73,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
     event.preventDefault();
     setHasSubmitted(true);
 
-    if (focusFirstInvalid(validate(values)) || !resetToken) return;
+    if (focusFirstInvalid(FIELDS, validate(values)) || !resetToken) return;
 
     setServerErrors({});
     setFormError(undefined);
@@ -97,7 +91,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         }
         setServerErrors(result.fieldErrors ?? {});
         setFormError(result.fieldErrors ? undefined : result.message);
-        focusFirstInvalid(result.fieldErrors ?? {});
+        focusFirstInvalid(FIELDS, result.fieldErrors ?? {});
         return;
       }
 
@@ -212,7 +206,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         href="/login"
         className="flex w-fit items-center gap-2 text-sm leading-5 font-bold text-brand-strong hover:underline"
       >
-        <Icon src="/icons/arrow-left-long.svg" />
+        <Icon src="/icons/arrow-right-long.svg" className="rotate-180" />
         Back to login
       </Link>
 
@@ -222,7 +216,11 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-blue-100 bg-[rgba(240,246,254,0.7)] px-4.25 pt-5.25 pb-4.25"
         >
           <div className="flex items-start gap-3">
-            <Icon src="/icons/clock-lg.svg" size={20} className="mt-0.5" />
+            <Icon
+              src="/icons/clock-lg.svg"
+              size={20}
+              className="mt-0.5 text-slate-700"
+            />
             <div className="flex flex-col gap-px">
               <p className="text-[13px] leading-[17.88px] font-bold text-ink">
                 This reset session has expired.
@@ -238,7 +236,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
               className="flex items-center gap-1 text-[13px] leading-4 font-bold whitespace-nowrap text-brand-strong hover:underline"
             >
               Request new link
-              <Icon src="/icons/arrow-right-sm.svg" size={14} />
+              <Icon src="/icons/arrow-right-long.svg" size={14} />
             </Link>
           </div>
         </div>

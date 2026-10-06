@@ -1,14 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FocusEvent,
-  type KeyboardEvent,
-} from "react";
+import { useRef } from "react";
 import { Icon } from "@/components/ui/icon";
+import { popoverMotion, usePopover } from "@/components/ui/use-popover";
 import { cn } from "@/lib/cn";
 
 const TECH_OPTIONS = [
@@ -49,20 +44,10 @@ export function TechStackSelect({
   onChange,
   describedBy,
 }: TechStackSelectProps) {
-  const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const popover = usePopover(containerRef, toggleRef);
   const panelId = `${id}-options`;
-
-  useEffect(() => {
-    if (!isOpen) return;
-    function handlePointerDown(event: PointerEvent) {
-      if (!containerRef.current?.contains(event.target as Node))
-        setIsOpen(false);
-    }
-    document.addEventListener("pointerdown", handlePointerDown);
-    return () => document.removeEventListener("pointerdown", handlePointerDown);
-  }, [isOpen]);
 
   function toggleTech(tech: string) {
     onChange(
@@ -72,29 +57,12 @@ export function TechStackSelect({
     );
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape" && isOpen) {
-      event.preventDefault();
-      setIsOpen(false);
-      toggleRef.current?.focus();
-    }
-  }
-
-  function handleBlur(event: FocusEvent<HTMLDivElement>) {
-    if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
-  }
-
   return (
-    <div
-      ref={containerRef}
-      className="relative"
-      onKeyDown={handleKeyDown}
-      onBlur={handleBlur}
-    >
+    <div ref={containerRef} className="relative" {...popover.containerHandlers}>
       <div
         className={cn(
           "flex min-h-11 items-center gap-2 rounded-lg border bg-white px-3 py-2 transition",
-          isOpen
+          popover.isOpen
             ? "border-brand ring-3 ring-brand/15"
             : "border-slate-200 focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/15",
         )}
@@ -131,31 +99,28 @@ export function TechStackSelect({
           ref={toggleRef}
           id={id}
           type="button"
-          aria-expanded={isOpen}
+          aria-expanded={popover.isOpen}
           aria-controls={panelId}
           aria-describedby={describedBy}
-          onClick={() => setIsOpen((open) => !open)}
+          onClick={popover.toggle}
           className="flex min-h-6 flex-1 cursor-pointer items-center justify-between gap-2 self-stretch text-left text-sm leading-5 text-slate-400 outline-hidden"
         >
           <span>{value.length === 0 ? "Select your tech stack" : null}</span>
           <motion.span
-            animate={{ rotate: isOpen ? 180 : 0 }}
+            animate={{ rotate: popover.isOpen ? 180 : 0 }}
             transition={{ duration: 0.2 }}
             className="flex pr-1"
           >
-            <Icon src="/icons/chevron-down-sm.svg" />
+            <Icon src="/icons/chevron-down-sm.svg" className="text-[#6b7280]" />
           </motion.span>
         </button>
       </div>
 
       <AnimatePresence>
-        {isOpen ? (
+        {popover.isOpen ? (
           <motion.div
             id={panelId}
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.15 }}
+            {...popoverMotion}
             className="absolute inset-x-0 top-full z-20 mt-2 rounded-lg border border-slate-200 bg-white p-3 shadow-[0_12px_32px_-8px_rgb(18_34_84/0.18)]"
           >
             <p className="pb-2.5 text-xs leading-4 font-semibold text-slate-500">

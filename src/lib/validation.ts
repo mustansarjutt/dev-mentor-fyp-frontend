@@ -1,3 +1,7 @@
+/** Reads a server action's untrusted input as a string. */
+export const toText = (value: unknown) =>
+  typeof value === "string" ? value : "";
+
 export const NAME_MAX_LENGTH = 50;
 export const EMAIL_MAX_LENGTH = 254;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

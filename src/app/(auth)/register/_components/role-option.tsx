@@ -2,7 +2,6 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "@/components/ui/icon";
-import { MaskIcon } from "@/components/ui/mask-icon";
 import { cn } from "@/lib/cn";
 import type { Role } from "@/lib/registration-flow";
 
@@ -44,10 +43,11 @@ export function RoleOption({
           checked ? "bg-brand/10" : "bg-slate-100",
         )}
       >
-        <MaskIcon
+        <Icon
           src={iconSrc}
+          size={24}
           className={cn(
-            "size-6 transition-colors duration-300",
+            "transition-colors duration-300",
             checked ? "text-brand" : "text-slate-600",
           )}
         />
@@ -71,7 +71,11 @@ export function RoleOption({
               transition={{ type: "spring", stiffness: 500, damping: 30 }}
               className="absolute -inset-0.5 flex items-center justify-center rounded-full bg-brand"
             >
-              <Icon src="/icons/radio-check.svg" size={14} />
+              <Icon
+                src="/icons/check-bold.svg"
+                size={14}
+                className="text-white"
+              />
             </motion.span>
           ) : null}
         </AnimatePresence>

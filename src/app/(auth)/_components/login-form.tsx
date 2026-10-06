@@ -6,7 +6,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { describedBy } from "@/components/ui/field";
+import { describedBy, focusFirstInvalid } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Icon } from "@/components/ui/icon";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -43,12 +43,6 @@ function validate(values: LoginValues): LoginErrors {
   return errors;
 }
 
-function focusFirstInvalid(errors: LoginErrors) {
-  const firstInvalid = FIELDS.find((field) => errors[field]);
-  if (firstInvalid) document.getElementById(firstInvalid)?.focus();
-  return Boolean(firstInvalid);
-}
-
 export function LoginForm() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -74,7 +68,7 @@ export function LoginForm() {
     event.preventDefault();
     setHasSubmitted(true);
 
-    if (focusFirstInvalid(validate(values))) return;
+    if (focusFirstInvalid(FIELDS, validate(values))) return;
 
     setServerErrors({});
     setFormError(undefined);
@@ -89,7 +83,7 @@ export function LoginForm() {
       if (!result.ok) {
         setServerErrors(result.fieldErrors ?? {});
         setFormError(result.fieldErrors ? undefined : result.message);
-        focusFirstInvalid(result.fieldErrors ?? {});
+        focusFirstInvalid(FIELDS, result.fieldErrors ?? {});
         return;
       }
 
@@ -178,14 +172,14 @@ export function LoginForm() {
           className="gap-2 rounded-xl px-4 text-base leading-6 font-medium"
         >
           Log in
-          <Icon src="/icons/arrow-right-long-medium.svg" />
+          <Icon src="/icons/arrow-right-long.svg" />
         </Button>
 
         <Button
           variant="secondary"
           className="gap-2.5 rounded-xl px-4.25 text-base leading-6 font-medium"
         >
-          <Icon src="/icons/github.svg" size={20} />
+          <Icon src="/icons/github.svg" size={20} className="text-slate-900" />
           Continue with GitHub
         </Button>
       </form>

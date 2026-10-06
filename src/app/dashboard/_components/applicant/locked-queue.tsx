@@ -1,4 +1,4 @@
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import { formatList } from "../../_lib/format";
 import { SectionCard } from "../ui/section-card";
@@ -18,7 +18,7 @@ export function LockedQueue({ expertise }: { expertise: string[] }) {
     >
       <div className="flex items-start gap-3.5">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-          <MaskIcon src="/icons/lock.svg" className="size-4.5" />
+          <Icon src="/icons/lock.svg" size={18} />
         </span>
         <div className="flex flex-col gap-0.5">
           <h2

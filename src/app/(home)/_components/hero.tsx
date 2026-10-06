@@ -6,7 +6,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BlueprintGrid } from "@/components/brand/blueprint-grid";
 import { Icon } from "@/components/ui/icon";
-import { MaskIcon } from "@/components/ui/mask-icon";
 import { cn } from "@/lib/cn";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -70,9 +69,9 @@ export function Hero() {
               className="group inline-flex h-13.5 items-center gap-2 rounded-xl bg-white px-7 text-[15px] font-semibold text-navy shadow-[0_12px_30px_-12px_rgb(12_20_70/0.7)] transition outline-hidden hover:-translate-y-0.5 hover:bg-sky-50 focus-visible:ring-4 focus-visible:ring-white/40"
             >
               Get started
-              <MaskIcon
+              <Icon
                 src="/icons/arrow-right.svg"
-                className="size-4 transition-transform group-hover:translate-x-1"
+                className="transition-transform group-hover:translate-x-1"
               />
             </Link>
             <Link
@@ -93,7 +92,11 @@ export function Hero() {
                 className="flex items-center gap-2 text-sm text-white/80"
               >
                 <span className="flex size-4.5 items-center justify-center rounded-full bg-white/20">
-                  <Icon src="/icons/check-sm.svg" size={10} />
+                  <Icon
+                    src="/icons/check.svg"
+                    size={10}
+                    className="text-white"
+                  />
                 </span>
                 {highlight}
               </li>
@@ -141,7 +144,7 @@ function HeroVisual() {
         floatDuration={5}
       >
         <span className="flex size-10 items-center justify-center rounded-xl bg-brand/10">
-          <MaskIcon src="/icons/code.svg" className="size-5 text-brand" />
+          <Icon src="/icons/code.svg" size={20} className="text-brand" />
         </span>
         <span className="flex flex-col">
           <span className="text-sm font-bold text-navy">AI review ready</span>

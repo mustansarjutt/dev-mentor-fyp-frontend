@@ -30,7 +30,7 @@ export function PasswordChecklist({ id, password }: PasswordChecklistProps) {
                 isMet ? "bg-[#18a058]" : "bg-slate-300",
               )}
             >
-              <Icon src="/icons/check-sm-bold.svg" size={10} />
+              <Icon src="/icons/check.svg" size={10} className="text-white" />
             </motion.span>
             <span
               className={cn(

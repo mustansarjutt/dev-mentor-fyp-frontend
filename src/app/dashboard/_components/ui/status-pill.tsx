@@ -18,7 +18,7 @@ function Marker({ tone }: { tone: StatusTone }) {
     case "complete":
       return (
         <span className="flex size-4 items-center justify-center rounded-full bg-brand">
-          <Icon src="/icons/check-sm-bold.svg" size={10} />
+          <Icon src="/icons/check.svg" size={10} className="text-white" />
         </span>
       );
     case "waiting":

@@ -1,9 +1,11 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import { usePathname } from "next/navigation";
-import { PanelCopy, type PanelCopyContent } from "@/components/auth/panel-copy";
 
-const PANEL_COPY = {
+type PanelContent = { headline: string[]; description: string };
+
+const PANEL_COPY: Record<string, PanelContent> = {
   "/login": {
     headline: ["Welcome Back", "Keep Building"],
     description:
@@ -54,17 +56,33 @@ const PANEL_COPY = {
     description:
       "Our admin team is reviewing your mentor profile. We'll let you know once your application is verified.",
   },
-} satisfies Record<string, PanelCopyContent>;
+};
 
-type AuthPath = keyof typeof PANEL_COPY;
-
-function isAuthPath(pathname: string): pathname is AuthPath {
-  return pathname in PANEL_COPY;
-}
-
-export function AuthPanelCopy() {
+/** The brand panel's headline for the current auth page, animated on change. */
+export function PanelCopy() {
   const pathname = usePathname();
-  const path = isAuthPath(pathname) ? pathname : "/login";
+  const path = pathname in PANEL_COPY ? pathname : "/login";
+  const { headline, description } = PANEL_COPY[path];
 
-  return <PanelCopy id={path} {...PANEL_COPY[path]} />;
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={path}
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -16 }}
+        transition={{ duration: 0.3, ease: "easeOut" }}
+        className="flex flex-col gap-5"
+      >
+        <p className="text-[clamp(2rem,min(3.34vw,5.5vh),3rem)] leading-none font-extrabold tracking-tight text-white">
+          {headline.map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
+          ))}
+        </p>
+        <p className="text-lg leading-7 text-[#f4f4f4]">{description}</p>
+      </motion.div>
+    </AnimatePresence>
+  );
 }

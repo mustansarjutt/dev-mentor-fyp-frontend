@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import type { ReactNode } from "react";
+import { collapseMotion } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 
 type AuthFieldProps = {
@@ -38,10 +39,7 @@ export function AuthField({
         {error ? (
           <motion.div
             key="error"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
+            {...collapseMotion}
             className="overflow-hidden"
           >
             <p

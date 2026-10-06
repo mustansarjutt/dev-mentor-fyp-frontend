@@ -13,7 +13,11 @@ export default function PasswordResetSuccessPage() {
       <div className="relative mb-8">
         <div className="flex size-28 items-center justify-center rounded-full bg-[#e8faef] drop-shadow-[0_8px_12.5px_rgba(34,197,94,0.12)]">
           <div className="flex size-20 items-center justify-center rounded-full bg-linear-45/srgb from-[#20be5c] to-[#32d874] drop-shadow-[0_6px_8px_rgba(34,197,94,0.38)]">
-            <Icon src="/icons/check-lg.svg" size={36} />
+            <Icon
+              src="/icons/check-bold.svg"
+              size={36}
+              className="text-white"
+            />
           </div>
         </div>
         <span
@@ -44,7 +48,7 @@ export default function PasswordResetSuccessPage() {
         className="mt-10 flex h-13.5 w-full max-w-95 items-center justify-center gap-2.5 rounded-lg bg-brand-strong px-8 font-jakarta text-base leading-6 font-semibold text-white drop-shadow-[0_4px_6px_rgba(23,105,216,0.3)] transition outline-hidden hover:brightness-110 focus-visible:ring-4 focus-visible:ring-brand/25"
       >
         Back to Login
-        <Icon src="/icons/arrow-right-lg.svg" size={20} />
+        <Icon src="/icons/arrow-right.svg" size={20} />
       </Link>
     </FadeIn>
   );

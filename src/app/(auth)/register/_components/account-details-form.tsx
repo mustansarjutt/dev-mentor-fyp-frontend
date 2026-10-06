@@ -6,7 +6,12 @@ import { useState, useTransition, type FormEvent } from "react";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { describedBy, Field, FieldError } from "@/components/ui/field";
+import {
+  describedBy,
+  Field,
+  FieldError,
+  focusFirstInvalid,
+} from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Icon } from "@/components/ui/icon";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -81,12 +86,6 @@ function validate(values: AccountValues): AccountErrors {
   return errors;
 }
 
-function focusFirstInvalid(errors: AccountErrors) {
-  const firstInvalid = FIELDS.find((field) => errors[field]);
-  if (firstInvalid) document.getElementById(firstInvalid)?.focus();
-  return Boolean(firstInvalid);
-}
-
 export function AccountDetailsForm() {
   const registration = useRegistrationGuard("account");
   const router = useRouter();
@@ -116,7 +115,7 @@ export function AccountDetailsForm() {
     setHasSubmitted(true);
 
     const { role } = registration;
-    if (focusFirstInvalid(validate(values)) || !role) return;
+    if (focusFirstInvalid(FIELDS, validate(values)) || !role) return;
 
     const details = {
       fullName: values.fullName.trim(),
@@ -134,7 +133,7 @@ export function AccountDetailsForm() {
       if (!result.ok) {
         setServerErrors(result.fieldErrors ?? {});
         setFormError(result.fieldErrors ? undefined : result.message);
-        focusFirstInvalid(result.fieldErrors ?? {});
+        focusFirstInvalid(FIELDS, result.fieldErrors ?? {});
         return;
       }
 
@@ -283,7 +282,7 @@ export function AccountDetailsForm() {
             className="gap-2 rounded-lg px-4 text-sm leading-5 font-medium"
           >
             Create Account
-            <Icon src="/icons/arrow-right-long-thin.svg" />
+            <Icon src="/icons/arrow-right-long.svg" />
           </Button>
 
           <div className="relative flex justify-center py-2">
@@ -300,7 +299,7 @@ export function AccountDetailsForm() {
             variant="outline"
             className="gap-2.5 rounded-lg px-4 text-sm leading-5 font-semibold"
           >
-            <Icon src="/icons/github.svg" />
+            <Icon src="/icons/github.svg" className="text-slate-900" />
             Continue with GitHub
           </Button>
         </form>

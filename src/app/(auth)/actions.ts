@@ -8,8 +8,7 @@ import {
   resetPassword,
 } from "@/lib/api/auth";
 import { toActionFailure, type FieldMap } from "@/lib/api/errors";
-
-const text = (value: unknown) => (typeof value === "string" ? value : "");
+import { toText } from "@/lib/validation";
 
 const INVALID_EMAIL = {
   field: "email",
@@ -37,7 +36,7 @@ const LOGIN_FIELDS: FieldMap<LoginField> = {
 export async function submitLogin(input: LoginInput): Promise<LoginResult> {
   try {
     await login(
-      { email: text(input.email).trim(), password: text(input.password) },
+      { email: toText(input.email).trim(), password: toText(input.password) },
       { rememberMe: input.rememberMe === true },
     );
     return { ok: true };
@@ -67,7 +66,7 @@ export async function requestPasswordReset(
   input: PasswordResetRequestInput,
 ): Promise<PasswordResetRequestResult> {
   try {
-    await forgotPassword({ email: text(input.email).trim() });
+    await forgotPassword({ email: toText(input.email).trim() });
     return { ok: true };
   } catch (error) {
     const failure = toActionFailure(error, { email: INVALID_EMAIL });
@@ -104,11 +103,11 @@ const NEW_PASSWORD_FIELDS: FieldMap<"newPassword"> = {
 export async function saveNewPassword(
   input: NewPasswordInput,
 ): Promise<NewPasswordResult> {
-  const token = text(input.token);
+  const token = toText(input.token);
   if (!token) return LINK_EXPIRED;
 
   try {
-    await resetPassword({ token, newPassword: text(input.newPassword) });
+    await resetPassword({ token, newPassword: toText(input.newPassword) });
     return { ok: true };
   } catch (error) {
     if (isInvalidResetLinkError(error)) return LINK_EXPIRED;

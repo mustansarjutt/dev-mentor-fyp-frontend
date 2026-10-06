@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BlueprintGrid } from "@/components/brand/blueprint-grid";
 import { Reveal } from "@/components/motion/reveal";
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
 
 export function CtaSection() {
   return (
@@ -23,9 +23,9 @@ export function CtaSection() {
             className="group inline-flex h-13.5 items-center gap-2 rounded-xl bg-white px-7 text-[15px] font-semibold text-navy transition outline-hidden hover:-translate-y-0.5 hover:bg-sky-50 focus-visible:ring-4 focus-visible:ring-white/40"
           >
             Create your account
-            <MaskIcon
+            <Icon
               src="/icons/arrow-right.svg"
-              className="size-4 transition-transform group-hover:translate-x-1"
+              className="transition-transform group-hover:translate-x-1"
             />
           </Link>
           <Link

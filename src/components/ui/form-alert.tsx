@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { collapseMotion } from "./field";
 import { Icon } from "./icon";
 
 const tones = {
@@ -26,10 +27,7 @@ export function FormAlert({
       {children ? (
         <motion.div
           key="alert"
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
+          {...collapseMotion}
           className={cn("overflow-hidden", className)}
         >
           <div
@@ -40,7 +38,10 @@ export function FormAlert({
             )}
           >
             {tone === "error" ? (
-              <Icon src="/icons/alert-circle.svg" className="mt-0.5" />
+              <Icon
+                src="/icons/alert-circle.svg"
+                className="mt-0.5 text-rose-500"
+              />
             ) : (
               <span
                 aria-hidden

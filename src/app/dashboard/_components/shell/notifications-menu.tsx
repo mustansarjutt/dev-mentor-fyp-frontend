@@ -2,10 +2,14 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useId, useRef, useState } from "react";
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
+import {
+  popoverMotion,
+  popoverPanelStyles,
+  usePopover,
+} from "@/components/ui/use-popover";
 import { cn } from "@/lib/cn";
 import type { Notification } from "../../_lib/sample-data";
-import { popoverMotion, popoverPanelStyles, usePopover } from "./use-popover";
 
 type NotificationsMenuProps = {
   notifications: Notification[];
@@ -105,7 +109,7 @@ export function NotificationsMenu({
                   className="flex items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-surface"
                 >
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-brand/10 text-brand">
-                    <MaskIcon src={`/icons/${item.icon}.svg`} className="size-4" />
+                    <Icon src={`/icons/${item.icon}.svg`} />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="text-[13.5px] leading-4.75 text-slate-700 text-pretty">

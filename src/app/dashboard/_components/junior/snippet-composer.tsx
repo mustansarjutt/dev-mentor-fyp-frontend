@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { controlStyles } from "@/components/ui/control-styles";
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import { SNIPPET_TAGS } from "../../_lib/sample-data";
 import { actionButtonStyles } from "../ui/action-button";
@@ -87,7 +87,7 @@ export function SnippetComposer() {
             onClick={closeComposer}
             className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-colors outline-hidden hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-brand/30"
           >
-            <MaskIcon src="/icons/close.svg" className="size-3.5" />
+            <Icon src="/icons/close.svg" size={14} />
           </button>
         </div>
 

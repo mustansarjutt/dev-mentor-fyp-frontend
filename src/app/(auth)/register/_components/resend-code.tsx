@@ -59,7 +59,7 @@ export function ResendCode({
             {...swap}
             className="flex items-center gap-2 text-sm leading-5 font-medium text-slate-600"
           >
-            <Icon src="/icons/clock.svg" />
+            <Icon src="/icons/clock.svg" className="text-slate-500" />
             <span>
               Resend code in{" "}
               <span className="font-semibold text-brand tabular-nums">

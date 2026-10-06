@@ -1,7 +1,6 @@
 import { BlueprintGrid } from "@/components/brand/blueprint-grid";
 import { Reveal } from "@/components/motion/reveal";
 import { Icon } from "@/components/ui/icon";
-import { MaskIcon } from "@/components/ui/mask-icon";
 import { cn } from "@/lib/cn";
 import type { Role } from "@/lib/registration-flow";
 import { RolePathLink } from "./role-path-link";
@@ -87,9 +86,10 @@ function PathCard({ path, featured }: { path: Path; featured: boolean }) {
             featured ? "bg-white/10" : "bg-brand/10",
           )}
         >
-          <MaskIcon
+          <Icon
             src={path.icon}
-            className={cn("size-6", featured ? "text-white" : "text-brand")}
+            size={24}
+            className={featured ? "text-white" : "text-brand"}
           />
         </span>
         {featured ? (
@@ -131,7 +131,7 @@ function PathCard({ path, featured }: { path: Path; featured: boolean }) {
                 featured ? "bg-white/20" : "bg-brand",
               )}
             >
-              <Icon src="/icons/check-sm.svg" size={10} />
+              <Icon src="/icons/check.svg" size={10} className="text-white" />
             </span>
             {point}
           </li>
@@ -148,9 +148,9 @@ function PathCard({ path, featured }: { path: Path; featured: boolean }) {
         )}
       >
         {path.cta}
-        <MaskIcon
+        <Icon
           src="/icons/arrow-right.svg"
-          className="size-4 transition-transform group-hover:translate-x-1"
+          className="transition-transform group-hover:translate-x-1"
         />
       </RolePathLink>
     </article>

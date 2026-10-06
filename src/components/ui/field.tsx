@@ -45,18 +45,18 @@ export function Field({
   );
 }
 
+export const collapseMotion = {
+  initial: { height: 0, opacity: 0 },
+  animate: { height: "auto", opacity: 1 },
+  exit: { height: 0, opacity: 0 },
+  transition: { duration: 0.2, ease: "easeOut" },
+} as const;
+
 export function FieldError({ id, message }: { id: string; message?: string }) {
   return (
     <AnimatePresence initial={false}>
       {message ? (
-        <motion.div
-          key="error"
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          className="overflow-hidden"
-        >
+        <motion.div key="error" {...collapseMotion} className="overflow-hidden">
           <p
             id={id}
             className="flex items-center gap-1.5 pt-2 text-xs leading-4 font-medium text-rose-500"
@@ -76,4 +76,13 @@ export function describedBy(
 ) {
   const ids = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean);
   return ids.length > 0 ? ids.join(" ") : undefined;
+}
+
+export function focusFirstInvalid(
+  fields: readonly string[],
+  errors: Partial<Record<string, string>>,
+) {
+  const firstInvalid = fields.find((field) => errors[field]);
+  if (firstInvalid) document.getElementById(firstInvalid)?.focus();
+  return Boolean(firstInvalid);
 }

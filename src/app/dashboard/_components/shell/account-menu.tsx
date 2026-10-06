@@ -3,11 +3,15 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useId, useRef } from "react";
 import { useFormStatus } from "react-dom";
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
+import {
+  popoverMotion,
+  popoverPanelStyles,
+  usePopover,
+} from "@/components/ui/use-popover";
 import { cn } from "@/lib/cn";
 import { logOut } from "../../actions";
 import { Avatar } from "../ui/avatar";
-import { popoverMotion, popoverPanelStyles, usePopover } from "./use-popover";
 
 export type AccountSummary = {
   name: string;
@@ -67,10 +71,10 @@ export function AccountMenu({ account, variant, className }: AccountMenuProps) {
                 </span>
               ) : null}
             </span>
-            <MaskIcon
+            <Icon
               src="/icons/chevron-down-sm.svg"
               className={cn(
-                "size-4 self-start text-white/70 transition-transform",
+                "self-start text-white/70 transition-transform",
                 !popover.isOpen && "rotate-180",
               )}
             />

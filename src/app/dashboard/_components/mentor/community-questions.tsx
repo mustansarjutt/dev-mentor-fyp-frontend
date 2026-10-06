@@ -129,7 +129,7 @@ function QuestionRow({
         {isAnswered ? (
           <span className="inline-flex h-6.5 items-center gap-1.5 rounded-full border border-sky-100 bg-sky-50 pr-2.5 pl-1.25 text-xs font-semibold text-sky-700">
             <span className="flex size-4 items-center justify-center rounded-full bg-brand">
-              <Icon src="/icons/check-sm-bold.svg" size={10} />
+              <Icon src="/icons/check.svg" size={10} className="text-white" />
             </span>
             You answered
           </span>

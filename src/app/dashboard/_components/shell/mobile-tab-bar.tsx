@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import type { NavItem } from "./nav";
 
@@ -38,7 +38,7 @@ function TabItem({ item }: { item: NavItem }) {
     <li className="flex-1">
       {item.locked ? (
         <span aria-disabled className={cn(tabStyles, "text-slate-300")}>
-          <MaskIcon src={item.icon} className="size-5" />
+          <Icon src={item.icon} size={20} />
           {item.shortLabel}
           <span className="sr-only">(available once you&apos;re verified)</span>
         </span>
@@ -52,7 +52,7 @@ function TabItem({ item }: { item: NavItem }) {
             item.current ? "text-brand" : "text-slate-400 hover:text-slate-600",
           )}
         >
-          <MaskIcon src={item.icon} className="size-5" />
+          <Icon src={item.icon} size={20} />
           {item.shortLabel}
           {item.badge ? (
             <span className="absolute top-0 left-1/2 ml-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] leading-none font-bold text-white">

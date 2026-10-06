@@ -50,7 +50,7 @@ export function TextInput({
         src={icon}
         size={iconSize}
         className={cn(
-          "pointer-events-none absolute top-1/2 -translate-y-1/2",
+          "pointer-events-none absolute top-1/2 -translate-y-1/2 text-slate-400",
           layout.icon,
         )}
       />

@@ -148,7 +148,7 @@ function StepMarker({ status, number, animateCheck }: StepMarkerProps) {
             delay: 0.15,
           }}
         >
-          <Icon src="/icons/check.svg" />
+          <Icon src="/icons/check.svg" className="text-white" />
         </motion.span>
       </span>
     );

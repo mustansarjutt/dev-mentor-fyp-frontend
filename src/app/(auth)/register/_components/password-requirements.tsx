@@ -39,7 +39,7 @@ export function PasswordRequirements({ id, password, className }: PasswordRequir
                   isMet ? "bg-brand" : "bg-slate-300",
                 )}
               >
-                <Icon src="/icons/check-sm.svg" size={10} />
+                <Icon src="/icons/check.svg" size={10} className="text-white" />
               </motion.span>
               {rule.label}
               <span className="sr-only">{isMet ? "(done)" : "(missing)"}</span>

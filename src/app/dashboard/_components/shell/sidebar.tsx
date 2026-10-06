@@ -1,6 +1,6 @@
 import { BlueprintGrid } from "@/components/brand/blueprint-grid";
 import { Logo } from "@/components/brand/logo";
-import { MaskIcon } from "@/components/ui/mask-icon";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import { AccountMenu, type AccountSummary } from "./account-menu";
 import type { NavItem } from "./nav";
@@ -41,9 +41,9 @@ function SidebarLink({ item }: { item: NavItem }) {
   if (item.locked) {
     return (
       <span aria-disabled className={cn(linkStyles, "cursor-not-allowed text-white/45")}>
-        <MaskIcon src={item.icon} className="size-4.5" />
+        <Icon src={item.icon} size={18} />
         <span className="flex-1">{item.label}</span>
-        <MaskIcon src="/icons/lock.svg" className="size-3.5" />
+        <Icon src="/icons/lock.svg" size={14} />
         <span className="sr-only">(available once you&apos;re verified)</span>
       </span>
     );
@@ -61,7 +61,7 @@ function SidebarLink({ item }: { item: NavItem }) {
           : "text-white/75 hover:bg-white/6 hover:text-white",
       )}
     >
-      <MaskIcon src={item.icon} className="size-4.5" />
+      <Icon src={item.icon} size={18} />
       <span className="flex-1">{item.label}</span>
       {item.badge ? (
         <span className="flex h-5 min-w-5.5 items-center justify-center rounded-full bg-ice px-1.5 text-[11px] font-bold text-navy">
