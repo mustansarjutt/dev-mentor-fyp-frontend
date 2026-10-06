@@ -27,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${plusJakartaSans.variable} h-full scroll-smooth antialiased [scrollbar-color:var(--color-slate-300)_transparent] scrollbar-thin`}
+      className={`${inter.variable} ${plusJakartaSans.variable} h-full scroll-smooth antialiased [scrollbar-color:var(--color-slate-300)_transparent] scrollbar-thin has-[dialog[open]]:overflow-hidden`}
     >
       <body className="min-h-full flex flex-col">
         <MotionProvider>{children}</MotionProvider>

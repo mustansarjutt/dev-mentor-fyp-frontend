@@ -32,7 +32,7 @@ export default function RegistrationSuccessPage() {
         Welcome to the platform!
       </p>
       <Link
-        href="/"
+        href="/dashboard"
         className="mt-10 inline-flex h-13.5 items-center gap-3 rounded-xl bg-brand-strong px-8 text-[17px] leading-6 font-semibold text-white transition outline-hidden hover:brightness-110 focus-visible:ring-4 focus-visible:ring-brand/25"
       >
         <Icon src="/icons/dashboard.svg" size={20} />

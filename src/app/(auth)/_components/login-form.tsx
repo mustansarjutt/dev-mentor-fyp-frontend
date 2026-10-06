@@ -16,8 +16,7 @@ import { EMAIL_PATTERN, PASSWORD_MAX_LENGTH } from "@/lib/validation";
 import { submitLogin } from "../actions";
 import { AuthField } from "./auth-field";
 
-// There's no dashboard yet, so logging in goes to the home page for now.
-const AFTER_LOGIN_PATH = "/";
+const AFTER_LOGIN_PATH = "/dashboard";
 
 type LoginValues = {
   email: string;

@@ -39,6 +39,10 @@ export type UserProfileResponse = MessageResponse & {
   user: UserProfile;
 };
 
+export type CurrentUserResponse = {
+  user: UserProfile;
+};
+
 export type ApiErrorBody = {
   statusCode: number;
   message: string | string[];

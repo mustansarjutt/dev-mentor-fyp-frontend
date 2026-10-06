@@ -33,7 +33,7 @@ export default function PendingApprovalPage() {
         </div>
       </div>
       <Link
-        href="/"
+        href="/dashboard"
         className="flex h-13.5 w-full items-center justify-center gap-2 rounded-xl bg-brand px-6 text-base leading-6 font-medium text-white transition outline-hidden hover:brightness-110 focus-visible:ring-4 focus-visible:ring-brand/25"
       >
         Go to Dashboard
