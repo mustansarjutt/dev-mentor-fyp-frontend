@@ -17,7 +17,6 @@ import { Avatar } from "./avatar";
 
 type AccountMenuProps = {
   viewer: Viewer;
-  /** `sidebar` is the profile block at the foot of the sidebar. */
   variant: "sidebar" | "compact";
   className?: string;
 };
@@ -76,7 +75,6 @@ export function AccountMenu({ viewer, variant, className }: AccountMenuProps) {
           <Avatar initials={viewer.initials} photoUrl={viewer.avatarUrl} size="sm" />
         )}
       </button>
-
       <AnimatePresence>
         {popover.isOpen ? (
           <motion.div

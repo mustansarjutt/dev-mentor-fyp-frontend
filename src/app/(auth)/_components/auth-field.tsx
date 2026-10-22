@@ -8,7 +8,6 @@ import { cn } from "@/lib/cn";
 type AuthFieldProps = {
   id: string;
   label: string;
-  /** The bolder label of the reset password screen. */
   strongLabel?: boolean;
   error?: string;
   className?: string;

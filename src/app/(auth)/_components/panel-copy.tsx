@@ -58,7 +58,6 @@ const PANEL_COPY: Record<string, PanelContent> = {
   },
 };
 
-/** The brand panel's headline for the current auth page, animated on change. */
 export function PanelCopy() {
   const pathname = usePathname();
   const path = pathname in PANEL_COPY ? pathname : "/login";

@@ -20,7 +20,7 @@ function describeRole(user: UserProfile) {
   }
   switch (user.mentorProfile?.approvalStatus) {
     case "APPROVED":
-      return { roleLabel: "Senior mentor", badge: "Admin verified" };
+      return { roleLabel: "Senior mentor", badge: "Verified" };
     case "PENDING":
       return { roleLabel: "Mentor applicant", badge: "Pending approval" };
     case "REJECTED":

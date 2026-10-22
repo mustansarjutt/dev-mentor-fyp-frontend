@@ -17,7 +17,6 @@ type ActionButtonOptions = {
   className?: string;
 };
 
-/** Compact buttons for dashboard cards. Works on `<button>` and `<a>`. */
 export function actionButtonStyles({
   variant = "outline",
   size = "lg",

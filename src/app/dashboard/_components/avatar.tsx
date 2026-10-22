@@ -14,7 +14,6 @@ type AvatarProps = {
   className?: string;
 };
 
-/** The user's photo, or their initials. Decorative, so show the name beside it. */
 export function Avatar({ initials, photoUrl, size = "md", className }: AvatarProps) {
   return (
     <span
