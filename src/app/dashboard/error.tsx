@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { Logo } from "@/components/brand/logo";
-import { actionButtonStyles } from "./_components/action-button";
+import { Logo } from "@/components/brand";
+import { buttonStyles } from "@/components/button";
 
 type DashboardErrorProps = {
   error: Error & { digest?: string };
@@ -34,11 +34,11 @@ export default function DashboardError({ error, retry }: DashboardErrorProps) {
           <button
             type="button"
             onClick={retry}
-            className={actionButtonStyles({ variant: "primary", size: "xl" })}
+            className={buttonStyles({ variant: "primary", size: "xl" })}
           >
             Try again
           </button>
-          <Link href="/login" className={actionButtonStyles({ size: "xl" })}>
+          <Link href="/login" className={buttonStyles({ size: "xl" })}>
             Back to log in
           </Link>
         </div>

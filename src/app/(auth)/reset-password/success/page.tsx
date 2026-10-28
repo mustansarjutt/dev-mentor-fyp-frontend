@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FadeIn } from "@/components/motion/fade-in";
-import { Icon } from "@/components/ui/icon";
+import { FadeIn } from "@/components/motion";
+import { Icon } from "@/components/icon";
 
 export const metadata: Metadata = {
   title: "Password updated",

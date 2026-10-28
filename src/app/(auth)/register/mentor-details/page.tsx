@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MentorDetailsForm } from "../_components/mentor-details-form";
+import { MentorDetailsForm } from "@/components/auth/mentor-details-form";
 
 export const metadata: Metadata = {
   title: "Mentor details",

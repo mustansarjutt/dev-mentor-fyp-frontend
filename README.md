@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DevMentor frontend
 
-## Getting Started
+Next.js frontend for developer registration, mentor applications, and the dashboard.
 
-First, run the development server:
+## Run locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+1. Install dependencies with `npm install`.
+2. Copy `.env.example` to `.env.local` and set `API_URL` to the backend address.
+3. Run `npm run dev`. If the backend uses port 3000, run `npm run dev -- --port 3001`.
+4. Open the frontend address printed in the terminal.
+
+## Where files belong
+
+```text
+src/
+  app/                  Pages, layouts, and route error boundaries
+    (auth)/             Login, password reset, and signup routes sharing the auth layout
+    dashboard/          Dashboard and profile routes
+    page.tsx            Homepage
+  components/
+    auth/               Auth forms and registration state
+    dashboard/          Dashboard navigation and profile forms
+    home/               Homepage sections
+    button.tsx          Shared buttons and button styles
+    field.tsx           Shared labels, field errors, and focus helpers
+    inputs.tsx          Text, password, and select inputs
+    ...                 Other shared UI components
+  lib/
+    api.ts              Backend requests and endpoint functions
+    api-errors.ts       Backend error handling
+    api-types.ts        Backend request and response types
+    auth-actions.ts     Login, password reset, and logout actions
+    registration-actions.ts
+    profile-actions.ts
+    session.ts          Server-side authentication cookies
+    viewer.ts           Current dashboard user
+    validation.ts       Shared validation rules
+    action-result.ts    Server action result types
+    cn.ts               Class name helper
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Keep feature UI in its existing component folder. Shared UI belongs directly in `components`, and server actions and data helpers belong in `lib`. Import across folders with `@/`; use relative imports for files in the same folder.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The folders under `app` define URLs. Keep the nested registration route folders so existing signup links continue to work. The `(auth)` route group applies the shared authentication layout without adding a URL segment.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Registration state is owned by the signup layout. Non-password draft values survive a page reload through session storage; passwords stay in memory. Completion clears the saved draft.
 
-## Learn More
+## Checks
 
-To learn more about Next.js, take a look at the following resources:
+- `npm run lint`
+- `npx tsc --noEmit`
+- `npm run build`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Backend integration status
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Registration, email verification, login, password reset, and mentor applications call the backend. Profile name, photo, and password actions are currently placeholders and do not persist changes. GitHub sign-in is not connected yet.

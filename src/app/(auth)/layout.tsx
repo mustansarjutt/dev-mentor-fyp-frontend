@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BlueprintGrid } from "@/components/brand/blueprint-grid";
-import { Logo } from "@/components/brand/logo";
-import { PanelCopy } from "./_components/panel-copy";
+import { BlueprintGrid, Logo } from "@/components/brand";
+
+import { PanelCopy } from "@/components/auth/panel-copy";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (

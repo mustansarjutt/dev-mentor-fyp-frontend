@@ -1,4 +1,3 @@
-/** Reads a server action's untrusted input as a string. */
 export const toText = (value: unknown) =>
   typeof value === "string" ? value : "";
 

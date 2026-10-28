@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
-import { MotionProvider } from "@/components/motion/motion-provider";
+import { MotionProvider } from "@/components/motion";
 import "./globals.css";
 
 const inter = Inter({

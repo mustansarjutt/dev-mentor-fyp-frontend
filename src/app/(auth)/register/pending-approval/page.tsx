@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { FadeIn } from "@/components/motion/fade-in";
-import { Icon } from "@/components/ui/icon";
+import { FadeIn } from "@/components/motion";
+import { Icon } from "@/components/icon";
 
 export const metadata: Metadata = {
   title: "Application under review",

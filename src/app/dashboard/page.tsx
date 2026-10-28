@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { DashboardShell } from "./_components/dashboard-shell";
-import { loadViewer } from "./_lib/viewer";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { loadViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = {
   title: "Dashboard",
