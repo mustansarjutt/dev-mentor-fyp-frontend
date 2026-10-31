@@ -4,6 +4,7 @@ import { ACCESS_TOKEN_COOKIE, getAccessToken, storeSession } from "./session";
 import type {
   ApiErrorBody,
   AuthResponse,
+  ChangePasswordRequest,
   CurrentUserResponse,
   ForgotPasswordRequest,
   LoginRequest,
@@ -11,6 +12,7 @@ import type {
   MessageResponse,
   RegisterRequest,
   ResetPasswordRequest,
+  UpdateProfileRequest,
   UserProfileResponse,
   VerifyOtpRequest,
 } from "./api-types";
@@ -31,11 +33,8 @@ type ApiRequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   authenticated?: boolean;
-};
-
-type ApiResponse<T> = {
-  data: T;
-  headers: Headers;
+  timeoutMs?: number;
+  session?: { persistent: boolean };
 };
 
 async function readBody(response: Response): Promise<unknown> {
@@ -66,10 +65,19 @@ function toApiError(status: number, body: unknown) {
 
 async function apiRequest<T>(
   path: string,
-  { method = "GET", body, authenticated = false }: ApiRequestOptions = {},
-): Promise<ApiResponse<T>> {
+  {
+    method = "GET",
+    body,
+    authenticated = false,
+    timeoutMs = REQUEST_TIMEOUT_MS,
+    session,
+  }: ApiRequestOptions = {},
+): Promise<T> {
   const headers = new Headers({ Accept: "application/json" });
-  if (body !== undefined) headers.set("Content-Type", "application/json");
+  const isFormData = body instanceof FormData;
+  if (body !== undefined && !isFormData) {
+    headers.set("Content-Type", "application/json");
+  }
 
   if (authenticated) {
     const accessToken = await getAccessToken();
@@ -85,9 +93,13 @@ async function apiRequest<T>(
     response = await fetch(`${getApiBaseUrl()}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: isFormData
+        ? body
+        : body === undefined
+          ? undefined
+          : JSON.stringify(body),
       cache: "no-store",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
     console.error(`[api] ${method} ${path} could not reach the API`, error);
@@ -96,25 +108,24 @@ async function apiRequest<T>(
 
   const payload = await readBody(response);
   if (!response.ok) throw toApiError(response.status, payload);
+  if (session) await storeSession(response.headers, session);
 
-  return { data: payload as T, headers: response.headers };
+  return payload as T;
 }
 
-export async function register(body: RegisterRequest) {
-  const { data } = await apiRequest<MessageResponse>("/auth/register", {
+export function register(body: RegisterRequest) {
+  return apiRequest<MessageResponse>("/auth/register", {
     method: "POST",
     body,
   });
-  return data;
 }
 
-export async function verifyOtp(body: VerifyOtpRequest) {
-  const { data, headers } = await apiRequest<AuthResponse>("/auth/verify-otp", {
+export function verifyOtp(body: VerifyOtpRequest) {
+  return apiRequest<AuthResponse>("/auth/verify-otp", {
     method: "POST",
     body,
+    session: { persistent: true },
   });
-  await storeSession(headers);
-  return data;
 }
 
 export function isOtpLockedError(error: unknown) {
@@ -125,32 +136,29 @@ export function isOtpLockedError(error: unknown) {
   );
 }
 
-export async function login(
+export function login(
   body: LoginRequest,
   { rememberMe }: { rememberMe: boolean },
 ) {
-  const { data, headers } = await apiRequest<AuthResponse>("/auth/login", {
+  return apiRequest<AuthResponse>("/auth/login", {
     method: "POST",
     body,
+    session: { persistent: rememberMe },
   });
-  await storeSession(headers, { persistent: rememberMe });
-  return data;
 }
 
-export async function forgotPassword(body: ForgotPasswordRequest) {
-  const { data } = await apiRequest<MessageResponse>("/auth/forgot-password", {
+export function forgotPassword(body: ForgotPasswordRequest) {
+  return apiRequest<MessageResponse>("/auth/forgot-password", {
     method: "POST",
     body,
   });
-  return data;
 }
 
-export async function resetPassword(body: ResetPasswordRequest) {
-  const { data } = await apiRequest<MessageResponse>("/auth/reset-password", {
+export function resetPassword(body: ResetPasswordRequest) {
+  return apiRequest<MessageResponse>("/auth/reset-password", {
     method: "POST",
     body,
   });
-  return data;
 }
 
 export function isInvalidResetLinkError(error: unknown) {
@@ -163,16 +171,49 @@ export function isInvalidResetLinkError(error: unknown) {
 }
 
 export async function getCurrentUser() {
-  const { data } = await apiRequest<CurrentUserResponse>("/users/me", {
+  const { user } = await apiRequest<CurrentUserResponse>("/users/me", {
     authenticated: true,
   });
-  return data.user;
+  return user;
 }
 
-export async function createMentorApplication(body: MentorApplicationRequest) {
-  const { data } = await apiRequest<UserProfileResponse>(
+export function updateProfile(body: UpdateProfileRequest) {
+  return apiRequest<UserProfileResponse>("/users/me", {
+    method: "PATCH",
+    body,
+    authenticated: true,
+  });
+}
+
+export async function updateAvatar(avatar: File) {
+  const body = new FormData();
+  body.set("avatar", avatar);
+  return apiRequest<UserProfileResponse>("/users/me/avatar", {
+    method: "PUT",
+    body,
+    authenticated: true,
+    timeoutMs: 60_000,
+  });
+}
+
+export function removeAvatar() {
+  return apiRequest<UserProfileResponse>("/users/me/avatar", {
+    method: "DELETE",
+    authenticated: true,
+  });
+}
+
+export function updatePassword(body: ChangePasswordRequest) {
+  return apiRequest<MessageResponse>("/auth/change-password", {
+    method: "PATCH",
+    body,
+    authenticated: true,
+  });
+}
+
+export function createMentorApplication(body: MentorApplicationRequest) {
+  return apiRequest<UserProfileResponse>(
     "/users/me/mentor-application",
     { method: "POST", body, authenticated: true },
   );
-  return data;
 }

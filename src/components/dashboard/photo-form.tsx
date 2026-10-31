@@ -4,7 +4,7 @@ import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import { FormAlert } from "@/components/form-alert";
 import { Icon } from "@/components/icon";
 import { CONNECTION_FAILURE } from "@/lib/action-result";
-import { PHOTO_MAX_MB, PHOTO_TYPES } from "@/lib/validation";
+import { PHOTO_MAX_MB, PHOTO_TYPES, validatePhoto } from "@/lib/validation";
 import { buttonStyles } from "@/components/button";
 import { Avatar } from "./avatar";
 import { SectionCard, SectionHeader } from "./section-card";
@@ -15,42 +15,30 @@ type PhotoFormProps = {
   photoUrl: string | null;
 };
 
-export function PhotoForm({
-  initials,
-  photoUrl: savedPhotoUrl,
-}: PhotoFormProps) {
+export function PhotoForm({ initials, photoUrl }: PhotoFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadButtonRef = useRef<HTMLButtonElement>(null);
   const [isPending, startTransition] = useTransition();
   const [pendingAction, setPendingAction] = useState<"upload" | "remove">();
-  const [photoUrl, setPhotoUrl] = useState(savedPhotoUrl);
   const [formError, setFormError] = useState<string>();
   const [success, setSuccess] = useState<string>();
   const isUploading = isPending && pendingAction === "upload";
   const isRemoving = isPending && pendingAction === "remove";
 
-  function showPhoto(url: string | null) {
-    if (photoUrl?.startsWith("blob:")) URL.revokeObjectURL(photoUrl);
-    setPhotoUrl(url);
-  }
-
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
+    if (!file || isPending) return;
 
     setSuccess(undefined);
-    if (!PHOTO_TYPES.includes(file.type)) {
-      setFormError("Choose a JPG, PNG or WebP image.");
-      return;
-    }
-    if (file.size > PHOTO_MAX_MB * 1024 * 1024) {
-      setFormError(`Choose an image up to ${PHOTO_MAX_MB} MB.`);
+    const error = validatePhoto(file);
+    if (error) {
+      setFormError(error);
       return;
     }
 
     const formData = new FormData();
-    formData.set("photo", file);
+    formData.set("avatar", file);
     setFormError(undefined);
     setPendingAction("upload");
 
@@ -62,7 +50,6 @@ export function PhotoForm({
         return;
       }
 
-      showPhoto(URL.createObjectURL(file));
       setSuccess("Your photo has been updated.");
     });
   }
@@ -80,7 +67,6 @@ export function PhotoForm({
         return;
       }
 
-      showPhoto(null);
       setSuccess("Your photo has been removed.");
       uploadButtonRef.current?.focus();
     });
@@ -101,7 +87,7 @@ export function PhotoForm({
               <button
                 ref={uploadButtonRef}
                 type="button"
-                disabled={isUploading}
+                disabled={isPending}
                 onClick={() => fileInputRef.current?.click()}
                 aria-describedby="photo-hint"
                 className={buttonStyles({ variant: "primary", size: "lg" })}
@@ -142,6 +128,7 @@ export function PhotoForm({
           <input
             ref={fileInputRef}
             type="file"
+            disabled={isPending}
             accept={PHOTO_TYPES.join(",")}
             onChange={handleFileChange}
             className="hidden"

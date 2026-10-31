@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { describedBy, Field, focusFirstInvalid } from "@/components/field";
+import { describedBy, Field } from "@/components/field";
 import { FormAlert } from "@/components/form-alert";
 import { Icon } from "@/components/icon";
 import { PasswordInput } from "@/components/inputs";
 import { PasswordRequirements } from "@/components/password-requirements";
+import { useForm } from "@/components/use-form";
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import { PASSWORD_MAX_LENGTH, PASSWORD_RULES } from "@/lib/validation";
 import { buttonStyles } from "@/components/button";
@@ -33,6 +34,8 @@ function validate(values: PasswordValues): PasswordErrors {
 
   if (!values.currentPassword)
     errors.currentPassword = "Enter your current password";
+  else if (values.currentPassword.length > PASSWORD_MAX_LENGTH)
+    errors.currentPassword = `Password can be up to ${PASSWORD_MAX_LENGTH} characters`;
 
   if (!values.newPassword) errors.newPassword = "Create a new password";
   else if (!PASSWORD_RULES.every((rule) => rule.test(values.newPassword)))
@@ -52,27 +55,20 @@ function validate(values: PasswordValues): PasswordErrors {
 
 export function PasswordForm() {
   const [isPending, startTransition] = useTransition();
-  const [values, setValues] = useState(EMPTY);
-  const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [serverErrors, setServerErrors] = useState<PasswordErrors>({});
-  const [formError, setFormError] = useState<string>();
+  const form = useForm(EMPTY, validate, FIELDS);
+  const { values, errors, formError } = form;
   const [success, setSuccess] = useState<string>();
-  const errors = { ...serverErrors, ...(hasSubmitted ? validate(values) : {}) };
 
   function setValue(key: keyof PasswordValues, value: string) {
-    setValues((current) => ({ ...current, [key]: value }));
-    setServerErrors((current) => ({ ...current, [key]: undefined }));
+    form.setValue(key, value);
     setSuccess(undefined);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setHasSubmitted(true);
+    if (!form.validateForm()) return;
 
-    if (focusFirstInvalid(FIELDS, validate(values))) return;
-
-    setServerErrors({});
-    setFormError(undefined);
+    form.clearErrors();
 
     startTransition(async () => {
       const result = await changePassword({
@@ -81,14 +77,11 @@ export function PasswordForm() {
       }).catch(() => CONNECTION_FAILURE);
 
       if (!result.ok) {
-        setServerErrors(result.fieldErrors ?? {});
-        setFormError(result.fieldErrors ? undefined : result.message);
-        focusFirstInvalid(FIELDS, result.fieldErrors ?? {});
+        form.showFailure(result);
         return;
       }
 
-      setValues(EMPTY);
-      setHasSubmitted(false);
+      form.resetForm(EMPTY);
       setSuccess("Your password has been changed.");
     });
   }
@@ -114,6 +107,7 @@ export function PasswordForm() {
             id="currentPassword"
             name="currentPassword"
             autoComplete="current-password"
+            disabled={isPending}
             value={values.currentPassword}
             onChange={(event) =>
               setValue("currentPassword", event.target.value)
@@ -130,6 +124,7 @@ export function PasswordForm() {
             id="newPassword"
             name="newPassword"
             autoComplete="new-password"
+            disabled={isPending}
             value={values.newPassword}
             onChange={(event) => setValue("newPassword", event.target.value)}
             aria-invalid={errors.newPassword ? true : undefined}
@@ -156,6 +151,7 @@ export function PasswordForm() {
             id="confirmPassword"
             name="confirmPassword"
             autoComplete="new-password"
+            disabled={isPending}
             value={values.confirmPassword}
             onChange={(event) =>
               setValue("confirmPassword", event.target.value)

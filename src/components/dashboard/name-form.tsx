@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { describedBy, Field, focusFirstInvalid } from "@/components/field";
+import { describedBy, Field } from "@/components/field";
 import { FormAlert } from "@/components/form-alert";
 import { Icon } from "@/components/icon";
 import { TextInput } from "@/components/inputs";
+import { useForm } from "@/components/use-form";
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import { NAME_MAX_LENGTH } from "@/lib/validation";
 import { buttonStyles } from "@/components/button";
@@ -34,48 +35,42 @@ function validate(values: NameInput): NameErrors {
 export function NameForm(initial: NameInput) {
   const [isPending, startTransition] = useTransition();
   const [saved, setSaved] = useState(initial);
-  const [values, setValues] = useState(initial);
-  const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [serverErrors, setServerErrors] = useState<NameErrors>({});
-  const [formError, setFormError] = useState<string>();
+  const form = useForm(initial, validate, FIELDS);
+  const { values, errors, formError } = form;
   const [success, setSuccess] = useState<string>();
-  const errors = { ...serverErrors, ...(hasSubmitted ? validate(values) : {}) };
   const isUnchanged =
     values.firstName.trim() === saved.firstName &&
     values.lastName.trim() === saved.lastName;
 
   function setValue(key: keyof NameInput, value: string) {
-    setValues((current) => ({ ...current, [key]: value }));
-    setServerErrors((current) => ({ ...current, [key]: undefined }));
+    form.setValue(key, value);
     setSuccess(undefined);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setHasSubmitted(true);
-
-    if (focusFirstInvalid(FIELDS, validate(values))) return;
+    if (!form.validateForm()) return;
 
     const name = {
       firstName: values.firstName.trim(),
       lastName: values.lastName.trim(),
     };
-    setServerErrors({});
-    setFormError(undefined);
+    form.clearErrors();
 
     startTransition(async () => {
       const result = await saveName(name).catch(() => CONNECTION_FAILURE);
 
       if (!result.ok) {
-        setServerErrors(result.fieldErrors ?? {});
-        setFormError(result.fieldErrors ? undefined : result.message);
-        focusFirstInvalid(FIELDS, result.fieldErrors ?? {});
+        form.showFailure(result);
         return;
       }
 
-      setSaved(name);
-      setValues(name);
-      setHasSubmitted(false);
+      const savedName = {
+        firstName: result.firstName,
+        lastName: result.lastName,
+      };
+      setSaved(savedName);
+      form.resetForm(savedName);
       setSuccess("Your name has been updated.");
     });
   }
@@ -99,6 +94,7 @@ export function NameForm(initial: NameInput) {
               name="firstName"
               icon="/icons/user.svg"
               autoComplete="given-name"
+              disabled={isPending}
               value={values.firstName}
               onChange={(event) => setValue("firstName", event.target.value)}
               aria-invalid={errors.firstName ? true : undefined}
@@ -113,6 +109,7 @@ export function NameForm(initial: NameInput) {
               name="lastName"
               icon="/icons/user.svg"
               autoComplete="family-name"
+              disabled={isPending}
               value={values.lastName}
               onChange={(event) => setValue("lastName", event.target.value)}
               aria-invalid={errors.lastName ? true : undefined}

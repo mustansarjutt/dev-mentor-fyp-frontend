@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { FadeIn } from "@/components/motion";
 import { Button } from "@/components/button";
-import { describedBy, Field, focusFirstInvalid } from "@/components/field";
+import { describedBy, Field } from "@/components/field";
 import { FormAlert } from "@/components/form-alert";
 import { Icon } from "@/components/icon";
 import { SelectInput, TextInput } from "@/components/inputs";
+import { useForm } from "@/components/use-form";
 
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import { SIGNUP_COMPLETE_PATHS, useRegistrationGuard } from "./registration";
@@ -85,24 +86,13 @@ export function MentorDetailsForm() {
   const registration = useRegistrationGuard("mentor-details");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [values, setValues] = useState<MentorValues>({
-    githubUrl: "",
-    yearsExperience: "",
-    expertise: [],
-    bio: "",
-  });
-  const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [serverErrors, setServerErrors] = useState<MentorErrors>({});
+  const form = useForm<MentorValues>(
+    { githubUrl: "", yearsExperience: "", expertise: [], bio: "" },
+    validate,
+    FIELDS,
+  );
+  const { values, errors, setValue } = form;
   const [alert, setAlert] = useState<Alert>();
-  const errors = { ...serverErrors, ...(hasSubmitted ? validate(values) : {}) };
-
-  function setValue<K extends keyof MentorValues>(
-    key: K,
-    value: MentorValues[K],
-  ) {
-    setValues((current) => ({ ...current, [key]: value }));
-    setServerErrors((current) => ({ ...current, [key]: undefined }));
-  }
 
   function finish() {
     registration.completeRegistration();
@@ -111,12 +101,10 @@ export function MentorDetailsForm() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setHasSubmitted(true);
-
     const githubUrl = toGithubProfileUrl(values.githubUrl);
-    if (focusFirstInvalid(FIELDS, validate(values)) || !githubUrl) return;
+    if (!form.validateForm() || !githubUrl) return;
 
-    setServerErrors({});
+    form.clearErrors();
     setAlert(undefined);
 
     startTransition(async () => {
@@ -132,10 +120,8 @@ export function MentorDetailsForm() {
         return;
       }
 
-      setServerErrors(result.fieldErrors ?? {});
-      if (result.fieldErrors) {
-        focusFirstInvalid(FIELDS, result.fieldErrors);
-      } else {
+      form.showFailure(result);
+      if (!result.fieldErrors) {
         setAlert({
           message: result.message,
           showLogin: result.reason === "unauthorized",

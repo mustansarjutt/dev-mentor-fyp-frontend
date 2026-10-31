@@ -3,7 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactCompiler: true,
   experimental: {
-    serverActions: { bodySizeLimit: "3mb" },
+    // Allow a 5 MB avatar plus multipart form metadata.
+    serverActions: { bodySizeLimit: "6mb" },
   },
 };
 

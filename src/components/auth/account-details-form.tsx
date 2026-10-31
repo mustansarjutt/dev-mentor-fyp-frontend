@@ -2,20 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useTransition, type FormEvent } from "react";
 import { FadeIn } from "@/components/motion";
 import { Button } from "@/components/button";
 import { Checkbox } from "@/components/checkbox";
-import {
-  describedBy,
-  Field,
-  FieldError,
-  focusFirstInvalid,
-} from "@/components/field";
+import { describedBy, Field, FieldError } from "@/components/field";
 import { FormAlert } from "@/components/form-alert";
 import { Icon } from "@/components/icon";
 import { PasswordInput, TextInput } from "@/components/inputs";
 import { PasswordRequirements } from "@/components/password-requirements";
+import { useForm } from "@/components/use-form";
 
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import {
@@ -89,40 +85,30 @@ export function AccountDetailsForm() {
   const registration = useRegistrationGuard("account");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [values, setValues] = useState<AccountValues>(() => ({
-    fullName: registration.fullName,
-    email: registration.email,
-    password: "",
-    confirmPassword: "",
-    acceptedTerms: false,
-  }));
-  const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [serverErrors, setServerErrors] = useState<AccountErrors>({});
-  const [formError, setFormError] = useState<string>();
-  const errors = { ...serverErrors, ...(hasSubmitted ? validate(values) : {}) };
-
-  function setValue<K extends keyof AccountValues>(
-    key: K,
-    value: AccountValues[K],
-  ) {
-    setValues((current) => ({ ...current, [key]: value }));
-    setServerErrors((current) => ({ ...current, [key]: undefined }));
-  }
+  const form = useForm<AccountValues>(
+    () => ({
+      fullName: registration.fullName,
+      email: registration.email,
+      password: "",
+      confirmPassword: "",
+      acceptedTerms: false,
+    }),
+    validate,
+    FIELDS,
+  );
+  const { values, errors, formError, setValue } = form;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setHasSubmitted(true);
-
     const { role } = registration;
-    if (focusFirstInvalid(FIELDS, validate(values)) || !role) return;
+    if (!form.validateForm() || !role) return;
 
     const details = {
       fullName: values.fullName.trim(),
       email: values.email.trim(),
       password: values.password,
     };
-    setServerErrors({});
-    setFormError(undefined);
+    form.clearErrors();
 
     startTransition(async () => {
       const result = await registerAccount({ role, ...details }).catch(
@@ -130,9 +116,7 @@ export function AccountDetailsForm() {
       );
 
       if (!result.ok) {
-        setServerErrors(result.fieldErrors ?? {});
-        setFormError(result.fieldErrors ? undefined : result.message);
-        focusFirstInvalid(FIELDS, result.fieldErrors ?? {});
+        form.showFailure(result);
         return;
       }
 

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { FadeIn } from "@/components/motion";
 import { Button } from "@/components/button";
-import { describedBy, focusFirstInvalid, Field } from "@/components/field";
+import { describedBy, Field } from "@/components/field";
 import { FormAlert } from "@/components/form-alert";
 import { Icon } from "@/components/icon";
 import { PasswordInput } from "@/components/inputs";
@@ -14,6 +14,7 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_RULES } from "@/lib/validation";
 import { saveNewPassword } from "@/lib/auth-actions";
 
 import { PasswordRequirements } from "@/components/password-requirements";
+import { useForm } from "@/components/use-form";
 
 type ResetValues = {
   newPassword: string;
@@ -50,33 +51,23 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const [isPending, startTransition] = useTransition();
   const [resetToken] = useState(token);
   const [isLinkExpired, setIsLinkExpired] = useState(false);
-  const [values, setValues] = useState<ResetValues>({
-    newPassword: "",
-    confirmPassword: "",
-  });
-  const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [serverErrors, setServerErrors] = useState<ResetErrors>({});
-  const [formError, setFormError] = useState<string>();
-  const errors = { ...serverErrors, ...(hasSubmitted ? validate(values) : {}) };
+  const form = useForm<ResetValues>(
+    { newPassword: "", confirmPassword: "" },
+    validate,
+    FIELDS,
+  );
+  const { values, errors, formError, setValue } = form;
   const isLinkUsable = Boolean(resetToken) && !isLinkExpired;
 
   useEffect(() => {
     if (token) window.history.replaceState(null, "", "/reset-password");
   }, [token]);
 
-  function setValue(key: keyof ResetValues, value: string) {
-    setValues((current) => ({ ...current, [key]: value }));
-    setServerErrors((current) => ({ ...current, [key]: undefined }));
-  }
-
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setHasSubmitted(true);
+    if (!form.validateForm() || !resetToken) return;
 
-    if (focusFirstInvalid(FIELDS, validate(values)) || !resetToken) return;
-
-    setServerErrors({});
-    setFormError(undefined);
+    form.clearErrors();
 
     startTransition(async () => {
       const result = await saveNewPassword({
@@ -89,9 +80,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           setIsLinkExpired(true);
           return;
         }
-        setServerErrors(result.fieldErrors ?? {});
-        setFormError(result.fieldErrors ? undefined : result.message);
-        focusFirstInvalid(FIELDS, result.fieldErrors ?? {});
+        form.showFailure(result);
         return;
       }
 

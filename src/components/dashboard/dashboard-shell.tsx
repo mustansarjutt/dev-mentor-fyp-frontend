@@ -66,6 +66,9 @@ export function DashboardShell({
             ) : null}
           </header>
           {children}
+          <div>
+            Your activity
+          </div>
         </main>
       </div>
 

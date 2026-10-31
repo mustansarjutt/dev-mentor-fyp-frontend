@@ -76,6 +76,20 @@ export type ResetPasswordRequest = {
   newPassword: string;
 };
 
+export type ChangePasswordRequest = {
+  currentPassword: string;
+  newPassword: string;
+};
+
+export type UpdateProfileRequest = {
+  firstName?: string;
+  lastName?: string;
+  githubUrl?: string;
+  yearsExperience?: number | null;
+  expertise?: string[];
+  bio?: string | null;
+};
+
 export type MentorApplicationRequest = {
   githubUrl: string;
   yearsExperience?: number;

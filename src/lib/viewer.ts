@@ -12,6 +12,7 @@ export type Viewer = {
   avatarUrl: string | null;
   roleLabel: string;
   badge: string | null;
+  mentorProfile: UserProfile["mentorProfile"];
 };
 
 function describeRole(user: UserProfile) {
@@ -48,6 +49,7 @@ export async function loadViewer(): Promise<Viewer> {
       `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase(),
     email: user.email,
     avatarUrl: user.avatarUrl,
+    mentorProfile: user.role === "SENIOR_MENTOR" ? user.mentorProfile : null,
     ...describeRole(user),
   };
 }

@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useTransition, type FormEvent } from "react";
 import { FadeIn } from "@/components/motion";
 import { Button } from "@/components/button";
 import { Checkbox } from "@/components/checkbox";
-import { describedBy, focusFirstInvalid, Field } from "@/components/field";
+import { describedBy, Field } from "@/components/field";
 import { FormAlert } from "@/components/form-alert";
 import { Icon } from "@/components/icon";
 import { PasswordInput, TextInput } from "@/components/inputs";
+import { useForm } from "@/components/use-form";
 
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import { EMAIL_PATTERN, PASSWORD_MAX_LENGTH } from "@/lib/validation";
@@ -45,32 +46,17 @@ function validate(values: LoginValues): LoginErrors {
 export function LoginForm() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [values, setValues] = useState<LoginValues>({
-    email: "",
-    password: "",
-    rememberMe: false,
-  });
-  const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [serverErrors, setServerErrors] = useState<LoginErrors>({});
-  const [formError, setFormError] = useState<string>();
-  const errors = { ...serverErrors, ...(hasSubmitted ? validate(values) : {}) };
-
-  function setValue<K extends keyof LoginValues>(
-    key: K,
-    value: LoginValues[K],
-  ) {
-    setValues((current) => ({ ...current, [key]: value }));
-    setServerErrors((current) => ({ ...current, [key]: undefined }));
-  }
+  const form = useForm<LoginValues>(
+    { email: "", password: "", rememberMe: false },
+    validate,
+    FIELDS,
+  );
+  const { values, errors, formError, setValue } = form;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setHasSubmitted(true);
-
-    if (focusFirstInvalid(FIELDS, validate(values))) return;
-
-    setServerErrors({});
-    setFormError(undefined);
+    if (!form.validateForm()) return;
+    form.clearErrors();
 
     startTransition(async () => {
       const result = await submitLogin({
@@ -80,9 +66,7 @@ export function LoginForm() {
       }).catch(() => CONNECTION_FAILURE);
 
       if (!result.ok) {
-        setServerErrors(result.fieldErrors ?? {});
-        setFormError(result.fieldErrors ? undefined : result.message);
-        focusFirstInvalid(FIELDS, result.fieldErrors ?? {});
+        form.showFailure(result);
         return;
       }
 
