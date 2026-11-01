@@ -2,8 +2,8 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useRef } from "react";
-import { Icon } from "@/components/icon";
-import { popoverMotion, usePopover } from "@/components/use-popover";
+import { Icon } from "@/components/common/icon";
+import { popoverMotion, usePopover } from "@/components/common/use-popover";
 import { cn } from "@/lib/cn";
 
 const TECH_OPTIONS = [

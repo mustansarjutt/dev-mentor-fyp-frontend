@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { DashboardShell } from "@/components/dashboard/dashboard-cover";
 import { loadViewer } from "@/lib/viewer";
-import { NameForm } from "@/components/dashboard/name-form";
-import { MentorProfileForm } from "@/components/dashboard/mentor-profile-form";
+import { NameForm } from "@/components/dashboard/profile-and-account/name-form";
+import { MentorProfileForm } from "@/components/dashboard/profile-and-account/mentor-profile-form";
 import { PasswordForm } from "@/components/dashboard/password-form";
 import { PhotoForm } from "@/components/dashboard/photo-form";
 

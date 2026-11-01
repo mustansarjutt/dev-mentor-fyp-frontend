@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BlueprintGrid, Logo } from "@/components/brand";
-import { Icon } from "@/components/icon";
+import { BlueprintGrid, Logo } from "@/components/common/brand";
+import { Icon } from "@/components/common/icon";
 import { cn } from "@/lib/cn";
 import type { Viewer } from "@/lib/viewer";
-import { AccountMenu } from "./account-menu";
+import { AccountMenu } from "./profile-and-account/account-menu";
 
 type NavItem = {
   label: string;
@@ -19,6 +19,12 @@ const NAV: NavItem[] = [
     shortLabel: "Home",
     href: "/dashboard",
     icon: "/icons/dashboard.svg",
+  },
+  {
+    label: "Snippets",
+    shortLabel: "Snippets",
+    href: "/dashboard/snippet",
+    icon: "/icons/code.svg",
   },
   {
     label: "Account",
@@ -37,7 +43,7 @@ type DashboardShellProps = {
   children?: ReactNode;
 };
 
-export function DashboardShell({
+export function DashboardCover({
   viewer,
   current,
   eyebrow,
@@ -45,6 +51,8 @@ export function DashboardShell({
   subtitle,
   children,
 }: DashboardShellProps) {
+  const currentItem = NAV.find((item) => item.href === current);
+
   return (
     <div className="flex flex-1">
       <Sidebar viewer={viewer} current={current} />
@@ -52,23 +60,33 @@ export function DashboardShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileTopBar viewer={viewer} />
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 pt-5 pb-28 sm:gap-6 sm:px-6 sm:pt-8 lg:px-10 lg:pt-9 lg:pb-10">
-          <header className="flex flex-col gap-1.5">
-            <p className="text-xs font-semibold tracking-[0.12em] text-brand uppercase">
-              {eyebrow}
+          <header className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
+            <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-deep/10 text-brand-deep sm:size-12">
+                <Icon
+                  src={currentItem?.icon ?? "/icons/dashboard.svg"}
+                  size={22}
+                />
+              </span>
+              <div className="flex min-w-0 flex-col gap-1.5 self-center">
+                <h1 className="font-jakarta text-2xl leading-tight font-bold tracking-tight text-navy wrap-anywhere sm:text-3xl">
+                  {title}
+                </h1>
+                {subtitle ? (
+                  <p className="text-sm leading-6 text-slate-500 wrap-anywhere">
+                    {subtitle}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+            <p className="inline-flex max-w-full items-center gap-2 self-start rounded-lg bg-brand-deep/5 px-3 py-2 text-xs font-medium text-brand-deep sm:self-center sm:text-sm">
+              {current === "/dashboard" ? (
+                <Icon src="/icons/calendar.svg" />
+              ) : null}
+              <span className="min-w-0 wrap-anywhere">{eyebrow}</span>
             </p>
-            <h1 className="font-jakarta text-2xl leading-tight font-extrabold tracking-tight text-navy text-balance sm:text-[30px]">
-              {title}
-            </h1>
-            {subtitle ? (
-              <p className="text-[14.5px] leading-5.5 text-slate-500 text-pretty">
-                {subtitle}
-              </p>
-            ) : null}
           </header>
           {children}
-          <div>
-            Your activity
-          </div>
         </main>
       </div>
 
@@ -123,8 +141,14 @@ function Sidebar({ viewer, current }: SidebarProps) {
 
 function MobileTopBar({ viewer }: { viewer: Viewer }) {
   return (
-    <header className="relative flex items-center justify-between gap-3 rounded-b-3xl bg-[linear-gradient(135deg,#0c1446,#2b5c92)] px-4 py-3 sm:px-6 lg:hidden">
-      <Logo eager className="h-9" />
+    <header className="relative z-20 flex items-center justify-between gap-3 rounded-b-xl bg-brand-deep px-4 py-4 shadow-sm sm:px-6 lg:hidden">
+      <Link
+        href="/dashboard"
+        aria-label="DevMentor dashboard"
+        className="shrink-0 rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
+      >
+        <Logo eager className="h-9 sm:h-10" />
+      </Link>
       <AccountMenu viewer={viewer} variant="compact" />
     </header>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Icon } from "@/components/icon";
+import { Icon } from "@/components/common/icon";
 import { cn } from "@/lib/cn";
 import { useRegistration, type RegistrationStep } from "./registration";
 

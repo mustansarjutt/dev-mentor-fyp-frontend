@@ -96,3 +96,43 @@ export type MentorApplicationRequest = {
   expertise?: string[];
   bio?: string;
 };
+
+export type SnippetLanguage =
+  "JAVASCRIPT" | "TYPESCRIPT" | "PYTHON" | "JAVA" | "CPP";
+
+export type SnippetStatus =
+  | "DRAFT"
+  | "PENDING_AI"
+  | "AWAITING_MENTOR"
+  | "UNDER_REVIEW"
+  | "COMPLETED"
+  | "REJECTED";
+
+export type CodeSnippet = {
+  id: string;
+  title: string;
+  description: string;
+  language: SnippetLanguage;
+  code: string;
+  status: SnippetStatus;
+  authorId: string;
+  assignedMentorId: string | null;
+  submittedAt: string | null;
+  claimedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  tags: { id: string; name: string; slug: string; source: "USER" | "AI" }[];
+};
+
+export type CreateCodeSnippetRequest = Pick<
+  CodeSnippet,
+  "title" | "description" | "language" | "code"
+> & { tagIds: string[] };
+
+export type CreateCodeSnippetResponse = MessageResponse & { data: CodeSnippet };
+
+export type CodeSnippetsResponse = {
+  data: CodeSnippet[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+};

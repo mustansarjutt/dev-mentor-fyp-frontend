@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition, type FormEvent } from "react";
-import { FadeIn } from "@/components/motion";
-import { Button } from "@/components/button";
+import { FadeIn } from "@/components/common/motion";
+import { Button } from "@/components/common/button";
 import { Checkbox } from "@/components/checkbox";
 import { describedBy, Field } from "@/components/field";
-import { FormAlert } from "@/components/form-alert";
-import { Icon } from "@/components/icon";
+import { FormAlert } from "@/components/common/form-alert";
+import { Icon } from "@/components/common/icon";
 import { PasswordInput, TextInput } from "@/components/inputs";
-import { useForm } from "@/components/use-form";
+import { useForm } from "@/components/common/use-form";
 
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import { EMAIL_PATTERN, PASSWORD_MAX_LENGTH } from "@/lib/validation";

@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { cn } from "@/lib/cn";
 import { PASSWORD_RULES } from "@/lib/validation";
-import { Icon } from "./icon";
+import { Icon } from "./common/icon";
 
 type PasswordRequirementsProps = {
   id: string;

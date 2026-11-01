@@ -2,12 +2,12 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { TechStackSelect } from "@/components/auth/tech-stack-select";
-import { buttonStyles } from "@/components/button";
+import { buttonStyles } from "@/components/common/button";
 import { describedBy, Field } from "@/components/field";
-import { FormAlert } from "@/components/form-alert";
-import { Icon } from "@/components/icon";
+import { FormAlert } from "@/components/common/form-alert";
+import { Icon } from "@/components/common/icon";
 import { TextInput } from "@/components/inputs";
-import { useForm } from "@/components/use-form";
+import { useForm } from "@/components/common/use-form";
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import type { MentorProfile } from "@/lib/api-types";
 import { saveMentorProfile } from "@/lib/profile-actions";
@@ -18,7 +18,7 @@ import {
   PROFILE_BIO_MAX_LENGTH,
   toGithubProfileUrl,
 } from "@/lib/validation";
-import { SectionCard, SectionHeader } from "./section-card";
+import { SectionCard, SectionHeader } from "../common/section-card";
 
 function toValues(profile: MentorProfile) {
   return {

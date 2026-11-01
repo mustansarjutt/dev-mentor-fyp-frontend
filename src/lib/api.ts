@@ -5,6 +5,9 @@ import type {
   ApiErrorBody,
   AuthResponse,
   ChangePasswordRequest,
+  CodeSnippetsResponse,
+  CreateCodeSnippetRequest,
+  CreateCodeSnippetResponse,
   CurrentUserResponse,
   ForgotPasswordRequest,
   LoginRequest,
@@ -212,8 +215,24 @@ export function updatePassword(body: ChangePasswordRequest) {
 }
 
 export function createMentorApplication(body: MentorApplicationRequest) {
-  return apiRequest<UserProfileResponse>(
-    "/users/me/mentor-application",
-    { method: "POST", body, authenticated: true },
+  return apiRequest<UserProfileResponse>("/users/me/mentor-application", {
+    method: "POST",
+    body,
+    authenticated: true,
+  });
+}
+
+export function createCodeSnippet(body: CreateCodeSnippetRequest) {
+  return apiRequest<CreateCodeSnippetResponse>("/code-snippet", {
+    method: "POST",
+    body,
+    authenticated: true,
+  });
+}
+
+export function getMyCodeSnippets(page: number) {
+  return apiRequest<CodeSnippetsResponse>(
+    `/code-snippet/my-snippets?page=${page}&limit=10`,
+    { authenticated: true },
   );
 }

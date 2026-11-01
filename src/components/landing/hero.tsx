@@ -4,8 +4,8 @@ import { motion, type Variants } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BlueprintGrid } from "@/components/brand";
-import { Icon } from "@/components/icon";
+import { BlueprintGrid } from "@/components/common/brand";
+import { Icon } from "@/components/common/icon";
 import { cn } from "@/lib/cn";
 
 const EASE = [0.22, 1, 0.36, 1] as const;

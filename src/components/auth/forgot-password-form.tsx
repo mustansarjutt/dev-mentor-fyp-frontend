@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
-import { FadeIn } from "@/components/motion";
-import { Button } from "@/components/button";
+import { FadeIn } from "@/components/common/motion";
+import { Button } from "@/components/common/button";
 import { describedBy, Field } from "@/components/field";
-import { FormAlert } from "@/components/form-alert";
-import { Icon } from "@/components/icon";
+import { FormAlert } from "@/components/common/form-alert";
+import { Icon } from "@/components/common/icon";
 import { TextInput } from "@/components/inputs";
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import { EMAIL_PATTERN } from "@/lib/validation";

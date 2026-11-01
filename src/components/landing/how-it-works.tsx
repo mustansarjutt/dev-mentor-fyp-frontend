@@ -1,5 +1,5 @@
-import { Reveal } from "@/components/motion";
-import { Icon } from "@/components/icon";
+import { Reveal } from "@/components/common/motion";
+import { Icon } from "@/components/common/icon";
 import { SectionHeading } from "./section-heading";
 
 const STEPS = [

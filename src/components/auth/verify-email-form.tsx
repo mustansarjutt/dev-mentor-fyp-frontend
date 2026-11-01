@@ -4,11 +4,11 @@ import { useAnimate } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { FadeIn } from "@/components/motion";
-import { Button } from "@/components/button";
+import { FadeIn } from "@/components/common/motion";
+import { Button } from "@/components/common/button";
 import { FieldError } from "@/components/field";
-import { FormAlert } from "@/components/form-alert";
-import { Icon } from "@/components/icon";
+import { FormAlert } from "@/components/common/form-alert";
+import { Icon } from "@/components/common/icon";
 import { CONNECTION_FAILURE, type ActionFailure } from "@/lib/action-result";
 import {
   OTP_LENGTH,

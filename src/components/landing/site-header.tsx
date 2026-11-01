@@ -3,7 +3,7 @@
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import Link from "next/link";
 import { useState } from "react";
-import { Logo } from "@/components/brand";
+import { Logo } from "@/components/common/brand";
 import { cn } from "@/lib/cn";
 import { NAV_LINKS } from "./nav-links";
 

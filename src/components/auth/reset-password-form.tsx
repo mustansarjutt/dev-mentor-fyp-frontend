@@ -3,18 +3,18 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
-import { FadeIn } from "@/components/motion";
-import { Button } from "@/components/button";
+import { FadeIn } from "@/components/common/motion";
+import { Button } from "@/components/common/button";
 import { describedBy, Field } from "@/components/field";
-import { FormAlert } from "@/components/form-alert";
-import { Icon } from "@/components/icon";
+import { FormAlert } from "@/components/common/form-alert";
+import { Icon } from "@/components/common/icon";
 import { PasswordInput } from "@/components/inputs";
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import { PASSWORD_MAX_LENGTH, PASSWORD_RULES } from "@/lib/validation";
 import { saveNewPassword } from "@/lib/auth-actions";
 
 import { PasswordRequirements } from "@/components/password-requirements";
-import { useForm } from "@/components/use-form";
+import { useForm } from "@/components/common/use-form";
 
 type ResetValues = {
   newPassword: string;

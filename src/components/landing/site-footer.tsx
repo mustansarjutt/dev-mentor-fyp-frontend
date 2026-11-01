@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Logo } from "@/components/brand";
+import { Logo } from "@/components/common/brand";
 import { NAV_LINKS } from "./nav-links";
 
 const CURRENT_YEAR = new Date().getFullYear();

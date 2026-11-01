@@ -53,6 +53,16 @@ Registration state is owned by the signup layout. Non-password draft values surv
 - `npm run lint`
 - `npx tsc --noEmit`
 - `npm run build`
+- `npm run test:snippets` (Node.js 22.18+; validation, pagination, and safe highlighting)
+- `npm run test:e2e` (after building; posting, editing, pagination, error recovery, and mobile layout)
+
+Browser tests start an isolated in-memory API on port 3909 and the production frontend on port 3008. They do not use the real backend or database. Install a browser with `npx playwright install chromium`, or use an installed browser by setting `PLAYWRIGHT_CHANNEL` to `chrome` or `msedge`.
+
+## Code snippets
+
+The snippets workspace at `/dashboard/snippet` lists the authenticated user's snippets, ten per page. `/dashboard/snippet/new` posts a single snippet through the existing backend. Titles are limited to 150 characters, descriptions to 500, and code to 2,000. Descriptions are required; tags are submitted as an empty selection.
+
+CodeMirror loads only in the creation form and imports language support on demand. Tab keeps its normal focus-navigation behavior; Enter applies automatic indentation. Saved snippets use server-only Shiki highlighting, with escaped plain text as a fallback. The code itself is stored as raw source. Supported languages are JavaScript, TypeScript, Python, Java, and C++.
 
 ## Backend integration status
 

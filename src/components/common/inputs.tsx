@@ -2,7 +2,7 @@
 
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { Icon } from "./icon";
+import { Icon } from "./common/icon";
 
 const controlBase =
   "w-full border bg-white outline-hidden transition placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15";

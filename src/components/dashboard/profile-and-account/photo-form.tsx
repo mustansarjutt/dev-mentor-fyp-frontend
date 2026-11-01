@@ -1,12 +1,12 @@
 "use client";
 
 import { useRef, useState, useTransition, type ChangeEvent } from "react";
-import { FormAlert } from "@/components/form-alert";
-import { Icon } from "@/components/icon";
+import { FormAlert } from "@/components/common/form-alert";
+import { Icon } from "@/components/common/icon";
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import { PHOTO_MAX_MB, PHOTO_TYPES, validatePhoto } from "@/lib/validation";
-import { buttonStyles } from "@/components/button";
-import { Avatar } from "./avatar";
+import { buttonStyles } from "@/components/common/button";
+import { Avatar } from "./profile-and-account/avatar";
 import { SectionCard, SectionHeader } from "./section-card";
 import { removePhoto, savePhoto } from "@/lib/profile-actions";
 

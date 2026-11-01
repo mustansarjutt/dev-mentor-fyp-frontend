@@ -1,4 +1,4 @@
-import { Reveal } from "@/components/motion";
+import { Reveal } from "@/components/common/motion";
 
 type SectionHeadingProps = {
   eyebrow: string;

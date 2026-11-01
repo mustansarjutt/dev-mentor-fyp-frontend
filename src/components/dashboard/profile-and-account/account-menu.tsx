@@ -4,12 +4,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useId, useRef } from "react";
 import { useFormStatus } from "react-dom";
-import { Icon } from "@/components/icon";
+import { Icon } from "@/components/common/icon";
 import {
   popoverMotion,
   popoverPanelStyles,
   usePopover,
-} from "@/components/use-popover";
+} from "@/components/common/use-popover";
 import { cn } from "@/lib/cn";
 import type { Viewer } from "@/lib/viewer";
 import { logOut } from "@/lib/auth-actions";

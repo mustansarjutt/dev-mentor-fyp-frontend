@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { FadeIn } from "@/components/motion";
-import { Button } from "@/components/button";
-import { Icon } from "@/components/icon";
+import { FadeIn } from "@/components/common/motion";
+import { Button } from "@/components/common/button";
+import { Icon } from "@/components/common/icon";
 import {
   STEP_PATHS,
   useRegistration,

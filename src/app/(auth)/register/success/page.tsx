@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FadeIn } from "@/components/motion";
-import { Icon } from "@/components/icon";
+import { FadeIn } from "@/components/common/motion";
+import { Icon } from "@/components/common/icon";
 
 export const metadata: Metadata = {
   title: "Registration successful",

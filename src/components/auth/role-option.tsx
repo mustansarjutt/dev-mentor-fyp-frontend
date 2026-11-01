@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Icon } from "@/components/icon";
+import { Icon } from "@/components/common/icon";
 import { cn } from "@/lib/cn";
 import type { Role } from "./registration";
 

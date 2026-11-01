@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { Logo } from "@/components/brand";
-import { buttonStyles } from "@/components/button";
+import { Logo } from "@/components/common/brand";
+import { buttonStyles } from "@/components/common/button";
 
 type DashboardErrorProps = {
   error: Error & { digest?: string };

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BlueprintGrid, Logo } from "@/components/brand";
+import { BlueprintGrid, Logo } from "@/components/common/brand";
 
 import { PanelCopy } from "@/components/auth/panel-copy";
 

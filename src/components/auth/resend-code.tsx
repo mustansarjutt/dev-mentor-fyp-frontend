@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { Icon } from "@/components/icon";
+import { Icon } from "@/components/common/icon";
 import { OTP_RESEND_COOLDOWN_SECONDS, OTP_TTL_SECONDS } from "./registration";
 
 const swap = {

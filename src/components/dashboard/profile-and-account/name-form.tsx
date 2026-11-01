@@ -2,14 +2,14 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { describedBy, Field } from "@/components/field";
-import { FormAlert } from "@/components/form-alert";
-import { Icon } from "@/components/icon";
+import { FormAlert } from "@/components/common/form-alert";
+import { Icon } from "@/components/common/icon";
 import { TextInput } from "@/components/inputs";
-import { useForm } from "@/components/use-form";
+import { useForm } from "@/components/common/use-form";
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import { NAME_MAX_LENGTH } from "@/lib/validation";
-import { buttonStyles } from "@/components/button";
-import { SectionCard, SectionHeader } from "./section-card";
+import { buttonStyles } from "@/components/common/button";
+import { SectionCard, SectionHeader } from "../common/section-card";
 import { saveName, type NameInput } from "@/lib/profile-actions";
 
 type NameErrors = Partial<Record<keyof NameInput, string>>;

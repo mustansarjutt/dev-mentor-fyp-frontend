@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { ProfileCard } from "@/components/dashboard/profile-and-account/profile-card";
 import { loadViewer } from "@/lib/viewer";
+import { DashboardCover } from "@/components/dashboard/common/dashboard-cover";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -16,11 +17,13 @@ export default async function DashboardPage() {
   const viewer = await loadViewer();
 
   return (
-    <DashboardShell
+    <DashboardCover
       viewer={viewer}
       current="/dashboard"
       eyebrow={todayFormat.format(new Date())}
       title={`Hello, ${viewer.firstName}`}
-    />
+    >
+      <ProfileCard viewer={viewer} />
+    </DashboardCover>
   );
 }

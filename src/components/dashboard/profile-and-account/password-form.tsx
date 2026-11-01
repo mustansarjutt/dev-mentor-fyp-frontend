@@ -2,14 +2,14 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { describedBy, Field } from "@/components/field";
-import { FormAlert } from "@/components/form-alert";
-import { Icon } from "@/components/icon";
+import { FormAlert } from "@/components/common/form-alert";
+import { Icon } from "@/components/common/icon";
 import { PasswordInput } from "@/components/inputs";
 import { PasswordRequirements } from "@/components/password-requirements";
-import { useForm } from "@/components/use-form";
+import { useForm } from "@/components/common/use-form";
 import { CONNECTION_FAILURE } from "@/lib/action-result";
 import { PASSWORD_MAX_LENGTH, PASSWORD_RULES } from "@/lib/validation";
-import { buttonStyles } from "@/components/button";
+import { buttonStyles } from "@/components/common/button";
 import { SectionCard, SectionHeader } from "./section-card";
 import { changePassword } from "@/lib/profile-actions";
 
