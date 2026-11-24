@@ -19,52 +19,6 @@ const API_ROLES: Record<
   mentor: "SENIOR_MENTOR",
 };
 
-async function postAuth(
-  path: string,
-  payload:
-    | RegisterAccountRequest
-    | VerifyOtpPayload
-    | ResendOtpPayload
-    | LoginPayload
-    | ForgotPasswordPayload
-    | ResetPasswordPayload
-    | undefined,
-  messages: { success: string; failure: string },
-  credentials?: RequestCredentials,
-): Promise<AuthRequestResult> {
-  try {
-    const response = await fetch(`${API_URL}/auth/${path}`, {
-      body: JSON.stringify(payload),
-      method: "POST",
-      credentials,
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    const data: unknown = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      return {
-        success: false,
-        status: response.status,
-        message: responseMessage(data, messages.failure),
-      };
-    }
-
-    return {
-      message: responseMessage(data, messages.success),
-      success: true,
-    };
-  } catch {
-    return {
-      message: "We couldn't reach the server. Check your connection and try again.",
-      success: false,
-      status: null,
-    };
-  }
-}
-
 export async function registerAccount(
   payload: AccountDetailPayload,
 ): Promise<RegisterAccountResult> {
@@ -76,94 +30,268 @@ export async function registerAccount(
     role: API_ROLES[payload.role],
   };
 
-  return postAuth(
-    "register",
-    request,
-    {
-      success: "An OTP has been sent to your email.",
-      failure: "Unable to register. Please try again.",
-    },
-    "include",
-  );
+  try {
+    const response = await fetch(`${API_URL}/auth/register`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(request),
+    });
+
+    const data: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(data, "Unable to register. Please try again."),
+      };
+    }
+
+    return {
+      success: true,
+      message: responseMessage(data, "An OTP has been sent to your email."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message: "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
 }
 
 export async function resendOtp(
   payload: ResendOtpPayload,
 ): Promise<AuthRequestResult> {
-  const result = await postAuth(
-    "resend-otp",
-    payload,
-    {
-      success: "A new verification code was sent. Use the latest email.",
-      failure: "We couldn't resend the code. Please try again.",
-    },
-    "include",
-  );
+  try {
+    const response = await fetch(`${API_URL}/auth/resend-otp`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
 
-  if (!result.success && result.status === 404) {
+    const data: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message:
+          response.status === 404
+            ? "Re-enter your account details to request a new code."
+            : responseMessage(
+                data,
+                "We couldn't resend the code. Please try again.",
+              ),
+      };
+    }
+
     return {
-      ...result,
-      message: "Re-enter your account details to request a new code.",
+      success: true,
+      message: responseMessage(
+        data,
+        "A new verification code was sent. Use the latest email.",
+      ),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message: "We couldn't reach the server. Check your connection and try again.",
     };
   }
-
-  return result;
 }
 
-export async function verifyOtp(payload: VerifyOtpPayload): Promise<AuthRequestResult> {
-  return postAuth(
-    "verify-otp",
-    payload,
-    {
-      success: "Email verified. Your account has been created.",
-      failure: "Unable to verify the code. Please try again.",
-    },
-    "include",
-  );
+export async function verifyOtp(
+  payload: VerifyOtpPayload,
+): Promise<AuthRequestResult> {
+  try {
+    const response = await fetch(`${API_URL}/auth/verify-otp`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const data: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to verify the code. Please try again.",
+        ),
+      };
+    }
+
+    return {
+      success: true,
+      message: responseMessage(
+        data,
+        "Email verified. Your account has been created.",
+      ),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message: "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
 }
 
 export async function login(payload: LoginPayload): Promise<AuthRequestResult> {
-  return postAuth(
-    "login",
-    { email: payload.email.trim().toLowerCase(), password: payload.password },
-    {
-      success: "Logged in successfully.",
-      failure: "Unable to log in. Please try again.",
-    },
-    "include",
-  );
+  try {
+    const response = await fetch(`${API_URL}/auth/login`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: payload.email.trim().toLowerCase(),
+        password: payload.password,
+      }),
+    });
+
+    const data: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(data, "Unable to log in. Please try again."),
+      };
+    }
+
+    return {
+      success: true,
+      message: responseMessage(data, "Logged in successfully."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message: "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
 }
 
 export async function forgotPassword(
   payload: ForgotPasswordPayload,
 ): Promise<AuthRequestResult> {
-  return postAuth(
-    "forgot-password",
-    { email: payload.email.trim().toLowerCase() },
-    {
-      success: "If an account exists for this email, a password reset link has been sent.",
-      failure: "Unable to send a reset link. Please try again.",
-    },
-  );
+  try {
+    const response = await fetch(`${API_URL}/auth/forgot-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email: payload.email.trim().toLowerCase() }),
+    });
+
+    const data: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to send a reset link. Please try again.",
+        ),
+      };
+    }
+
+    return {
+      success: true,
+      message: responseMessage(
+        data,
+        "If an account exists for this email, a password reset link has been sent.",
+      ),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message: "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
 }
 
 export async function logout(): Promise<AuthRequestResult> {
-  return postAuth(
-    "logout",
-    undefined,
-    {
-      success: "Logged out successfully.",
-      failure: "Unable to log out. Please try again.",
-    },
-    "include",
-  );
+  try {
+    const response = await fetch(`${API_URL}/auth/logout`, {
+      method: "POST",
+      credentials: "include",
+    });
+
+    const data: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(data, "Unable to log out. Please try again."),
+      };
+    }
+
+    return {
+      success: true,
+      message: responseMessage(data, "Logged out successfully."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message: "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
 }
 
 export async function resetPassword(
   payload: ResetPasswordPayload,
 ): Promise<AuthRequestResult> {
-  return postAuth("reset-password", payload, {
-    success: "Your password has been reset.",
-    failure: "Unable to reset your password. Please try again.",
-  });
+  try {
+    const response = await fetch(`${API_URL}/auth/reset-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const data: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to reset your password. Please try again.",
+        ),
+      };
+    }
+
+    return {
+      success: true,
+      message: responseMessage(data, "Your password has been reset."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message: "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
 }

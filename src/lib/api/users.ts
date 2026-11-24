@@ -7,17 +7,16 @@ import type {
 } from "@/types/api";
 import type { User } from "@/types/user";
 
-async function requestUser(
-  path: string,
-  options: RequestInit,
-  errorMessage: string,
-  successMessage = "",
-): Promise<ProfileMutationResult> {
+export async function getCurrentUser(
+  signal?: AbortSignal,
+): Promise<GetCurrentUserResult> {
   try {
-    const response = await fetch(`${API_URL}/users/me${path}`, {
-      ...options,
+    const response = await fetch(`${API_URL}/users/me`, {
+      cache: "no-store",
       credentials: "include",
+      signal,
     });
+
     const data = (await response.json().catch(() => null)) as {
       user?: User;
     } | null;
@@ -26,7 +25,10 @@ async function requestUser(
       return {
         success: false,
         status: response.status,
-        message: responseMessage(data, errorMessage),
+        message: responseMessage(
+          data,
+          "Unable to load your profile. Please try again.",
+        ),
       };
     }
 
@@ -34,14 +36,13 @@ async function requestUser(
       return {
         success: false,
         status: null,
-        message: errorMessage,
+        message: "Unable to load your profile. Please try again.",
       };
     }
 
     return {
       success: true,
       user: data.user,
-      message: responseMessage(data, successMessage),
     };
   } catch {
     return {
@@ -52,56 +53,194 @@ async function requestUser(
   }
 }
 
-export function getCurrentUser(signal?: AbortSignal): Promise<GetCurrentUserResult> {
-  return requestUser(
-    "",
-    { cache: "no-store", signal },
-    "Unable to load your profile. Please try again.",
-  );
-}
-
-export function updateProfile(payload: UpdateProfilePayload) {
-  return requestUser(
-    "",
-    {
+export async function updateProfile(
+  payload: UpdateProfilePayload,
+): Promise<ProfileMutationResult> {
+  try {
+    const response = await fetch(`${API_URL}/users/me`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify(payload),
-    },
-    "Unable to update your profile. Please try again.",
-    "Profile updated successfully.",
-  );
+    });
+
+    const data = (await response.json().catch(() => null)) as {
+      user?: User;
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to update your profile. Please try again.",
+        ),
+      };
+    }
+
+    if (!data?.user?.id) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to update your profile. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      user: data.user,
+      message: responseMessage(data, "Profile updated successfully."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message: "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
 }
 
-export function submitMentorApplication(payload: MentorApplicationPayload) {
-  return requestUser(
-    "/mentor-application",
-    {
+export async function submitMentorApplication(
+  payload: MentorApplicationPayload,
+): Promise<ProfileMutationResult> {
+  try {
+    const response = await fetch(`${API_URL}/users/me/mentor-application`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify(payload),
-    },
-    "Unable to submit your application. Please try again.",
-    "Mentor application submitted.",
-  );
+    });
+
+    const data = (await response.json().catch(() => null)) as {
+      user?: User;
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to submit your application. Please try again.",
+        ),
+      };
+    }
+
+    if (!data?.user?.id) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to submit your application. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      user: data.user,
+      message: responseMessage(data, "Mentor application submitted."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message: "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
 }
 
-export function updateAvatar(file: File) {
+export async function updateAvatar(file: File): Promise<ProfileMutationResult> {
   const body = new FormData();
   body.append("avatar", file);
-  return requestUser(
-    "/avatar",
-    { method: "PUT", body },
-    "Unable to upload your photo. Please try again.",
-    "Profile photo updated.",
-  );
+
+  try {
+    const response = await fetch(`${API_URL}/users/me/avatar`, {
+      method: "PUT",
+      credentials: "include",
+      body,
+    });
+
+    const data = (await response.json().catch(() => null)) as {
+      user?: User;
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to upload your photo. Please try again.",
+        ),
+      };
+    }
+
+    if (!data?.user?.id) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to upload your photo. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      user: data.user,
+      message: responseMessage(data, "Profile photo updated."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message: "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
 }
 
-export function removeAvatar() {
-  return requestUser(
-    "/avatar",
-    { method: "DELETE" },
-    "Unable to remove your photo. Please try again.",
-    "Profile photo removed.",
-  );
+export async function removeAvatar(): Promise<ProfileMutationResult> {
+  try {
+    const response = await fetch(`${API_URL}/users/me/avatar`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+
+    const data = (await response.json().catch(() => null)) as {
+      user?: User;
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to remove your photo. Please try again.",
+        ),
+      };
+    }
+
+    if (!data?.user?.id) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to remove your photo. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      user: data.user,
+      message: responseMessage(data, "Profile photo removed."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message: "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
 }
