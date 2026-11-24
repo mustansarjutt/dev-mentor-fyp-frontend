@@ -1,6 +1,15 @@
 import { API_URL, responseMessage } from "./common";
-import type { CreateSnippetResult, GetTagsResult } from "@/types/api";
-import type { CreateSnippetPayload, Snippet, Tag } from "@/types/snippet";
+import type {
+  CreateSnippetResult,
+  GetMySnippetsResult,
+  GetTagsResult,
+} from "@/types/api";
+import type {
+  CreateSnippetPayload,
+  PaginationMeta,
+  Snippet,
+  Tag,
+} from "@/types/snippet";
 
 function extractTags(data: unknown): Tag[] | null {
   const list = Array.isArray(data)
@@ -32,7 +41,7 @@ function extractTags(data: unknown): Tag[] | null {
 
 export async function getTags(signal?: AbortSignal): Promise<GetTagsResult> {
   try {
-    const response = await fetch(`${API_URL}/tags`, {
+    const response = await fetch(`${API_URL}/readonly/tags`, {
       cache: "no-store",
       credentials: "include",
       signal,
@@ -84,6 +93,7 @@ export async function createSnippet(
     });
 
     const data = (await response.json().catch(() => null)) as {
+      data?: Snippet;
       snippet?: Snippet;
       message?: string | string[];
     } | null;
@@ -101,8 +111,70 @@ export async function createSnippet(
 
     return {
       success: true,
-      snippet: data?.snippet,
-      message: responseMessage(data, "Snippet published successfully."),
+      snippet: data?.data ?? data?.snippet,
+      message: responseMessage(data, "Code snippet created successfully."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message: "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export async function getMySnippets(
+  params?: { page?: number; limit?: number },
+  signal?: AbortSignal,
+): Promise<GetMySnippetsResult> {
+  const searchParams = new URLSearchParams();
+  if (params?.page !== undefined) {
+    searchParams.set("page", String(params.page));
+  }
+  if (params?.limit !== undefined) {
+    searchParams.set("limit", String(params.limit));
+  }
+  const query = searchParams.toString();
+
+  try {
+    const response = await fetch(
+      `${API_URL}/code-snippet/my-snippets${query ? `?${query}` : ""}`,
+      {
+        cache: "no-store",
+        credentials: "include",
+        signal,
+      },
+    );
+
+    const data = (await response.json().catch(() => null)) as {
+      data?: Snippet[];
+      meta?: PaginationMeta;
+      message?: string | string[];
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to load your snippets. Please try again.",
+        ),
+      };
+    }
+
+    if (!Array.isArray(data?.data) || !data?.meta) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to load your snippets. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      snippets: data.data,
+      meta: data.meta,
     };
   } catch {
     return {

@@ -3,6 +3,13 @@ export interface Tag {
   name: string;
 }
 
+export type TagSource = "USER" | "AI";
+
+export interface SnippetTag extends Tag {
+  slug?: string;
+  source?: TagSource;
+}
+
 export type SnippetLanguage =
   | "javascript"
   | "typescript"
@@ -17,22 +24,43 @@ export type SnippetLanguage =
   | "css"
   | "json";
 
+export type SnippetStatus =
+  | "DRAFT"
+  | "PENDING_AI"
+  | "AWAITING_MENTOR"
+  | "UNDER_REVIEW"
+  | "COMPLETED"
+  | "REJECTED";
+
 export interface Snippet {
   id: string;
   title: string;
-  language: string;
+  language: SnippetLanguage;
   code: string;
-  description?: string | null;
-  tags?: Tag[];
-  tagIds?: string[];
-  createdAt?: string;
+  description: string;
+  status: SnippetStatus;
+  authorId: string;
+  assignedMentorId: string | null;
+  submittedAt: string | null;
+  claimedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  tags: SnippetTag[];
+}
+
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
 export interface CreateSnippetPayload {
   title: string;
   language: SnippetLanguage;
   code: string;
-  description?: string;
+  description: string;
   tagIds: string[];
 }
 

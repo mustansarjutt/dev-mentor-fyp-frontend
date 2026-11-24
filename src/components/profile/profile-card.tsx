@@ -3,13 +3,13 @@
 import Image from "next/image";
 import { useRef, useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
+import { useDashboard } from "@/components/dashboard/dashboard-shell";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { USER_ROLE_LABELS } from "@/constants/dashboard";
+import { USER_ROLE_LABELS } from "@/constants/profile";
 import { removeAvatar, updateAvatar } from "@/lib/api/users";
-import type { ProfileDetail } from "@/types/dashboard";
+import type { ProfileDetail } from "@/types/profile";
 import type { MentorProfile, User } from "@/types/user";
-import { useDashboard } from "./dashboard-shell";
 import { EditProfileDialog, MentorApplicationDialog } from "./profile-dialogs";
 
 const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];

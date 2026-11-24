@@ -1,5 +1,5 @@
 import type { Role } from "./auth";
-import type { Snippet, Tag } from "./snippet";
+import type { PaginationMeta, Snippet, Tag } from "./snippet";
 import type { User, UserRole } from "./user";
 
 export interface AccountDetailPayload {
@@ -75,4 +75,8 @@ export type GetTagsResult =
 
 export type CreateSnippetResult =
   | { success: true; message: string; snippet?: Snippet }
+  | { success: false; message: string; status: number | null };
+
+export type GetMySnippetsResult =
+  | { success: true; snippets: Snippet[]; meta: PaginationMeta }
   | { success: false; message: string; status: number | null };

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { DashboardHeader } from "@/components/dashboard/dashboard-shell";
-import { CreateSnippetForm } from "@/components/snippet/create-snippet-form";
+import { MySnippets } from "@/components/snippet/my-snippets";
 import { FadeIn } from "@/components/ui/motion";
 
 export const metadata: Metadata = {
-  title: "Snippet | DevMentor",
+  title: "Snippets | DevMentor",
 };
 
 export default function SnippetPage() {
@@ -12,9 +12,9 @@ export default function SnippetPage() {
     <FadeIn className="mx-auto w-full max-w-5xl">
       <DashboardHeader
         title="Snippets"
-        description="Manage and share your code snippets."
+        description="View your past posted code snippets and their review status."
       />
-      <CreateSnippetForm />
+      <MySnippets />
     </FadeIn>
   );
 }

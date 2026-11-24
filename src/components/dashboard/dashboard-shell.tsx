@@ -39,13 +39,15 @@ export function DashboardHeader({ title, description }: DashboardHeaderProps) {
     <header className="mb-8 lg:mb-10">
       <div className="flex items-center gap-3">
         <MobileDashboardSidebar />
-        <h1 className="font-jakarta text-3xl font-bold tracking-tight text-ink sm:text-[38px]">
+        <h1 className="min-w-0 wrap-break-word font-jakarta text-3xl font-bold tracking-tight text-ink sm:text-[38px]">
           {title}
         </h1>
       </div>
-      <p className="mt-3 text-sm leading-6 text-slate-500 sm:text-[15px]">
-        {description}
-      </p>
+      {description ? (
+        <p className="mt-3 text-sm leading-6 text-slate-500 sm:text-[15px]">
+          {description}
+        </p>
+      ) : null}
     </header>
   );
 }

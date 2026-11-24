@@ -1,25 +1,27 @@
+"use client";
+
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { toast } from "sonner";
+import { useDashboard } from "@/components/dashboard/dashboard-shell";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { TextInput } from "@/components/ui/inputs";
 import { submitMentorApplication, updateProfile } from "@/lib/api/users";
+import { validate } from "@/lib/validation/update-profile";
 import type { MentorApplicationPayload, UpdateProfilePayload } from "@/types/api";
 import type {
   ProfileDialogProps,
   ProfileDraft,
   ProfileField,
-} from "@/types/dashboard";
+} from "@/types/profile";
 import type { User } from "@/types/user";
-import { validate } from "@/lib/validation/update-profile";
-import { useDashboard } from "./dashboard-shell";
 
 function createDraft(user: User, application: boolean): ProfileDraft {
   const mentor = application ? null : user.mentorProfile;
 
-  return { 
+  return {
     firstName: user.firstName,
     lastName: user.lastName,
     githubUrl: mentor?.githubUrl ?? "",

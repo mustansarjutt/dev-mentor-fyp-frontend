@@ -1,4 +1,4 @@
-import type { ProfileErrors } from "@/types/dashboard";
+import type { ProfileErrors } from "@/types/profile";
 import type { UpdateProfilePayload } from "@/types/api";
 
 export function validate(payload: UpdateProfilePayload): ProfileErrors {

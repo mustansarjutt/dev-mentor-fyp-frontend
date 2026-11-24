@@ -1,4 +1,4 @@
-import type { SnippetLanguage } from "@/types/snippet";
+import type { SnippetLanguage, SnippetStatus } from "@/types/snippet";
 
 export const SNIPPET_LANGUAGES: ReadonlyArray<{
   value: SnippetLanguage;
@@ -33,9 +33,18 @@ export const SNIPPET_LANGUAGE_LABELS: Record<SnippetLanguage, string> = {
   json: "JSON",
 };
 
+export const SNIPPET_STATUS_LABELS: Record<SnippetStatus, string> = {
+  DRAFT: "Draft",
+  PENDING_AI: "Pending AI review",
+  AWAITING_MENTOR: "Awaiting mentor",
+  UNDER_REVIEW: "Under review",
+  COMPLETED: "Completed",
+  REJECTED: "Rejected",
+};
+
 export const SNIPPET_LIMITS = {
   titleMax: 150,
-  codeMax: 50000,
-  descriptionMax: 2000,
-  maxTags: 10,
+  codeMax: 2000,
+  descriptionMax: 500,
+  maxTags: 5,
 } as const;

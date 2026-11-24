@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useEffect,
   useId,
@@ -11,7 +13,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { useDashboard } from "@/components/dashboard/dashboard-shell";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { SelectInput, TextInput } from "@/components/ui/inputs";
@@ -42,6 +44,7 @@ const textareaClass =
 
 export function CreateSnippetForm() {
   const id = useId();
+  const router = useRouter();
   const { onUnauthorized } = useDashboard();
   const [draft, setDraft] = useState<SnippetDraft>(INITIAL_DRAFT);
   const [touched, setTouched] = useState<Partial<Record<SnippetField, boolean>>>({});
@@ -157,7 +160,7 @@ export function CreateSnippetForm() {
           title: draft.title.trim(),
           language,
           code: draft.code,
-          description: description || undefined,
+          description,
           tagIds: draft.tagIds,
         });
 
@@ -173,6 +176,7 @@ export function CreateSnippetForm() {
         toast.success(result.message);
         setDraft(INITIAL_DRAFT);
         setTouched({});
+        router.push("/dashboard/snippet");
       } finally {
         submitting.current = false;
       }
@@ -190,16 +194,24 @@ export function CreateSnippetForm() {
       aria-labelledby={`${id}-heading`}
       className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_8px_32px_-16px_rgb(17_45_78/0.15)] sm:p-8"
     >
-      <div className="border-b border-slate-100 pb-5">
-        <h2
-          id={`${id}-heading`}
-          className="font-jakarta text-xl font-bold tracking-tight text-ink sm:text-2xl"
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
+        <div>
+          <h2
+            id={`${id}-heading`}
+            className="font-jakarta text-xl font-bold tracking-tight text-ink sm:text-2xl"
+          >
+            Submit a code snippet
+          </h2>
+          <p className="mt-1.5 text-sm text-slate-500">
+            Paste your code, select its language, and attach tags so mentors and AI can review it effectively.
+          </p>
+        </div>
+        <Link
+          href="/dashboard/snippet"
+          className={buttonStyles({ variant: "outline", size: "lg" })}
         >
-          Submit a code snippet
-        </h2>
-        <p className="mt-1.5 text-sm text-slate-500">
-          Paste your code, select its language, and attach tags so mentors and AI can review it effectively.
-        </p>
+          Back to snippets
+        </Link>
       </div>
 
       <form

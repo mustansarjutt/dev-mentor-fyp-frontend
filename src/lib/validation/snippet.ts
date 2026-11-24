@@ -37,7 +37,9 @@ export function validateSnippetDraft(draft: SnippetDraft): SnippetErrors {
     errors.code = `Code can be up to ${SNIPPET_LIMITS.codeMax.toLocaleString()} characters.`;
   }
 
-  if (description.length > SNIPPET_LIMITS.descriptionMax) {
+  if (!description) {
+    errors.description = "Describe what this code does or what you want reviewed.";
+  } else if (description.length > SNIPPET_LIMITS.descriptionMax) {
     errors.description = `Description can be up to ${SNIPPET_LIMITS.descriptionMax.toLocaleString()} characters.`;
   }
 

@@ -1,15 +1,17 @@
+"use client";
+
 import { FadeIn } from "@/components/ui/motion";
-import { DashboardHeader } from "./dashboard-shell";
-import { ProfileCard } from "./profile-card";
+import { DashboardHeader, useDashboard } from "./dashboard-shell";
 
 export function Dashboard() {
+  const { user } = useDashboard();
+  const fullName = `${user.firstName} ${user.lastName}`.trim();
+
   return (
     <FadeIn className="mx-auto w-full max-w-5xl">
       <DashboardHeader
-        title="Profile"
-        description="Your profile and account details."
+        title={fullName ? `Welcome, ${fullName}` : "Welcome"}
       />
-      <ProfileCard />
     </FadeIn>
   );
 }
