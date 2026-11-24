@@ -1,0 +1,55 @@
+export type Role = "junior" | "mentor";
+
+export type RegistrationStep =
+  | "role"
+  | "account"
+  | "verify-email"
+  | "mentor-details"
+  | "success";
+
+
+export type PanelContent = { headline: string[]; description: string };
+
+export type RoleOptionProps = {
+  value: Role;
+  title: string;
+  description: string;
+  iconSrc: string;
+  checked: boolean;
+  onSelect: (role: Role) => void;
+};
+
+export type AccountDetailsValues = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  acceptedTerms: boolean;
+};
+
+export type AccountDetailsErrors = Partial<
+  Record<keyof AccountDetailsValues, string>
+>;
+
+export type StepStatus = "complete" | "current" | "upcoming";
+
+export type RegistrationStepperProps = {
+  current: RegistrationStep;
+  className?: string;
+};
+
+export type StepMarkerProps = {
+  status: StepStatus;
+  number: number;
+  animateCheck: boolean;
+};
+
+export type ResetPasswordFormProps = {
+  token: string | null;
+};
+
+export interface RegistrationState {
+  role: Role | null;
+  email: string | null;
+}

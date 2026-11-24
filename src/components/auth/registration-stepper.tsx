@@ -1,9 +1,15 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Icon } from "@/components/common/icon";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
-import { useRegistration, type RegistrationStep } from "./registration";
+import { useAppSelector } from "@/lib/hooks";
+import type {
+  RegistrationStep,
+  RegistrationStepperProps,
+  StepMarkerProps,
+  StepStatus,
+} from "@/types/auth";
 
 const STEPS: ReadonlyArray<{ id: RegistrationStep; label: string }> = [
   { id: "role", label: "Choose Role" },
@@ -11,8 +17,6 @@ const STEPS: ReadonlyArray<{ id: RegistrationStep; label: string }> = [
   { id: "verify-email", label: "Verify Email" },
   { id: "mentor-details", label: "Mentor Details" },
 ];
-
-type StepStatus = "complete" | "current" | "upcoming";
 
 const labelStyles: Record<StepStatus, string> = {
   complete: "font-semibold text-brand",
@@ -28,16 +32,11 @@ function connectorFill(index: number, activeIndex: number) {
   return 0;
 }
 
-type RegistrationStepperProps = {
-  current: RegistrationStep;
-  className?: string;
-};
-
 export function RegistrationStepper({
   current,
   className,
 }: RegistrationStepperProps) {
-  const { role } = useRegistration();
+  const role = useAppSelector((state) => state.registrationFlow.role);
   const steps =
     role === "mentor"
       ? STEPS
@@ -116,12 +115,6 @@ function Connector({
     </div>
   );
 }
-
-type StepMarkerProps = {
-  status: StepStatus;
-  number: number;
-  animateCheck: boolean;
-};
 
 function StepMarker({ status, number, animateCheck }: StepMarkerProps) {
   if (status === "complete") {

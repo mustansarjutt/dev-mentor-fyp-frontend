@@ -1,46 +1,11 @@
-import { BlueprintGrid } from "@/components/common/brand";
-import { Reveal } from "@/components/common/motion";
-import { Icon } from "@/components/common/icon";
+import { BlueprintGrid } from "@/components/ui/brand";
+import { Reveal } from "@/components/ui/motion";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
-import type { Role } from "@/components/auth/registration";
 import Link from "next/link";
 import { SectionHeading } from "./section-heading";
-
-type Path = {
-  role: Role;
-  icon: string;
-  title: string;
-  description: string;
-  points: string[];
-  cta: string;
-};
-
-const PATHS: Path[] = [
-  {
-    role: "junior",
-    icon: "/icons/code.svg",
-    title: "Junior Developer",
-    description: "Get your code reviewed by AI and experienced developers.",
-    points: [
-      "Instant AI reviews that explain every suggestion",
-      "Feedback from mentors who know your stack",
-      "A clear next step after every review",
-    ],
-    cta: "Join as a developer",
-  },
-  {
-    role: "mentor",
-    icon: "/icons/shield.svg",
-    title: "Senior Mentor",
-    description: "Guide junior developers. Requires admin verification.",
-    points: [
-      "Review code in the technologies you know best",
-      "Share your experience where it makes a difference",
-      "Build a verified mentor profile",
-    ],
-    cta: "Apply as a mentor",
-  },
-];
+import { PATHS } from "@/constants/landing";
+import type { Path } from "@/types/landing";
 
 export function PathsSection() {
   return (

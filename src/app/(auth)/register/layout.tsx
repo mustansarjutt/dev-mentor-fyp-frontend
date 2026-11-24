@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { RegistrationProvider } from "@/components/auth/registration";
+import { RegistrationGuard } from "@/components/auth/registration-guard";
 
 export default function RegistrationLayout({ children }: { children: ReactNode }) {
-  return <RegistrationProvider>{children}</RegistrationProvider>;
+  return <RegistrationGuard>{children}</RegistrationGuard>;
 }

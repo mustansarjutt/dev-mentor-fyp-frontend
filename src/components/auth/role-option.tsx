@@ -1,18 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Icon } from "@/components/common/icon";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
-import type { Role } from "./registration";
-
-type RoleOptionProps = {
-  value: Role;
-  title: string;
-  description: string;
-  iconSrc: string;
-  checked: boolean;
-  onSelect: (role: Role) => void;
-};
+import type { RoleOptionProps } from "@/types/auth";
 
 export function RoleOption({
   value,

@@ -1,27 +1,7 @@
-import { Reveal } from "@/components/common/motion";
-import { Icon } from "@/components/common/icon";
+import { Reveal } from "@/components/ui/motion";
+import { Icon } from "@/components/ui/icon";
 import { SectionHeading } from "./section-heading";
-
-const STEPS = [
-  {
-    icon: "/icons/document.svg",
-    title: "Share your code",
-    description:
-      "Submit a snippet, a file or a link to the repository you're working on. Any project, any stage.",
-  },
-  {
-    icon: "/icons/code.svg",
-    title: "Get an instant AI review",
-    description:
-      "AI flags bugs, code smells and risky patterns in seconds, and explains why each one matters.",
-  },
-  {
-    icon: "/icons/user.svg",
-    title: "Grow with a mentor",
-    description:
-      "Experienced developers look deeper into your work and help you decide what to learn next.",
-  },
-];
+import { STEPS } from "@/constants/landing";
 
 export function HowItWorks() {
   return (

@@ -3,10 +3,10 @@
 import { motion, type Variants } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { BlueprintGrid } from "@/components/common/brand";
-import { Icon } from "@/components/common/icon";
+import { BlueprintGrid } from "@/components/ui/brand";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
+import type { FloatingCardProps } from "@/types/common";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -24,6 +24,7 @@ const HIGHLIGHTS = [
   "Instant AI code reviews",
   "Admin-verified mentors",
   "Feedback you can act on",
+  "Build community",
 ];
 
 export function Hero() {
@@ -34,17 +35,6 @@ export function Hero() {
 
       <div className="mx-auto grid max-w-6xl items-center gap-16 px-4 pt-32 pb-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:px-8 lg:pt-[clamp(6.5rem,18vh,10rem)] lg:pb-28">
         <motion.div variants={stagger} initial="hidden" animate="visible">
-          <motion.p
-            variants={rise}
-            className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white/90 backdrop-blur-sm"
-          >
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-ice opacity-75" />
-              <span className="relative inline-flex size-2 rounded-full bg-ice" />
-            </span>
-            AI + mentor code reviews for developers
-          </motion.p>
-
           <h1 className="mt-6 text-[clamp(2.5rem,min(5.4vw,9vh),4.25rem)] leading-[1.02] font-extrabold tracking-[-0.03em] text-white">
             <motion.span variants={rise} className="block">
               Build Better Code
@@ -103,7 +93,6 @@ export function Hero() {
             ))}
           </motion.ul>
         </motion.div>
-
         <HeroVisual />
       </div>
     </section>
@@ -185,13 +174,6 @@ function HeroVisual() {
     </div>
   );
 }
-
-type FloatingCardProps = {
-  className: string;
-  delay: number;
-  floatDuration: number;
-  children: ReactNode;
-};
 
 function FloatingCard({
   className,

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Logo } from "@/components/common/brand";
-import { NAV_LINKS } from "./nav-links";
+import { Logo } from "@/components/ui/brand";
+import { NAV_LINKS } from "@/constants/nav";
 
 const CURRENT_YEAR = new Date().getFullYear();
 

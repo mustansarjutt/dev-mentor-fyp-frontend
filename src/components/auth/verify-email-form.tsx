@@ -1,294 +1,324 @@
 "use client";
 
-import { useAnimate } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
-import { FadeIn } from "@/components/common/motion";
-import { Button } from "@/components/common/button";
-import { FieldError } from "@/components/field";
-import { FormAlert } from "@/components/common/form-alert";
-import { Icon } from "@/components/common/icon";
-import { CONNECTION_FAILURE, type ActionFailure } from "@/lib/action-result";
 import {
-  OTP_LENGTH,
-  OTP_TTL_SECONDS,
-  SIGNUP_COMPLETE_PATHS,
-  STEP_PATHS,
-  useRegistrationGuard,
-} from "./registration";
-import {
-  registerAccount,
-  verifyEmail,
-  type RegisterAccountResult,
-} from "@/lib/registration-actions";
-import { OtpInput } from "./otp-input";
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ClipboardEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icon";
+import { FadeIn } from "@/components/ui/motion";
+import { STEP_PATHS } from "@/constants/auth";
+import { resendOtp, verifyOtp } from "@/lib/api/auth";
+import { cn } from "@/lib/cn";
+import { clearEmail } from "@/lib/features/registration-flow/registrationFlowSlics";
+import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { RegistrationStepper } from "./registration-stepper";
-import { ResendCode } from "./resend-code";
 
-const emptyCode = () => Array<string>(OTP_LENGTH).fill("");
+const CODE_LENGTH = 6;
 
-type Alert = {
-  tone: "error" | "info";
-  message: string;
-  link?: { href: string; label: string };
-};
-
-const LOGIN_LINK = { href: "/login", label: "Log in" };
-
-function maskEmail(email: string) {
-  const [name, domain] = email.split("@");
-  return name && domain ? `${name[0]}***@${domain}` : email;
+function emptyCode() {
+  return Array<string>(CODE_LENGTH).fill("");
 }
 
 export function VerifyEmailForm() {
-  const registration = useRegistrationGuard("verify-email");
   const router = useRouter();
-  const [isVerifying, startVerifying] = useTransition();
-  const [isResending, startResending] = useTransition();
-  const [code, setCode] = useState(emptyCode);
-  const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [codeError, setCodeError] = useState<string>();
-  const [alert, setAlert] = useState<Alert>();
-  const [codeScope, animateCode] = useAnimate<HTMLDivElement>();
+  const dispatch = useAppDispatch();
+  const email = useAppSelector((state) => state.registrationFlow.email);
+  const [digits, setDigits] = useState(emptyCode);
+  const [error, setError] = useState<string>();
+  const [isVerifying, startTransition] = useTransition();
+  const [isResending, setIsResending] = useState(false);
+  const [needsReentry, setNeedsReentry] = useState(false);
+  const requestInFlight = useRef(false);
+  const verificationSucceeded = useRef(false);
+  const inputs = useRef<Array<HTMLInputElement | null>>([]);
+  const isBusy = isVerifying || isResending;
 
-  const isComplete = code.every(Boolean);
-  const error =
-    hasSubmitted && !isComplete
-      ? `Enter the ${OTP_LENGTH}-digit code from your email`
-      : codeError;
+  useEffect(() => {
+    if (!email && !verificationSucceeded.current)
+      router.replace(STEP_PATHS.account);
+  }, [email, router]);
 
-  function handleCodeChange(next: string[]) {
-    setCode(next);
-    setCodeError(undefined);
+  useEffect(() => {
+    return () => {
+      if (email && verificationSucceeded.current) dispatch(clearEmail(email));
+    };
+  }, [dispatch, email]);
+
+  function focusDigit(index: number) {
+    const input = inputs.current[Math.max(0, Math.min(index, CODE_LENGTH - 1))];
+    input?.focus();
+    input?.select();
   }
 
-  function rejectCode(focusIndex: number) {
-    animateCode(
-      codeScope.current,
-      { x: [0, -8, 8, -6, 6, -3, 3, 0] },
-      { duration: 0.4 },
-    );
-    codeScope.current.querySelectorAll("input")[focusIndex]?.focus();
+  function updateDigits(index: number, value: string) {
+    const code = value.replace(/\D/g, "");
+    if (value && !code) return;
+
+    setError(undefined);
+
+    if (!code) {
+      setDigits((current) =>
+        current.map((digit, i) => (i === index ? "" : digit)),
+      );
+      focusDigit(index - 1);
+      return;
+    }
+
+    const start = code.length >= CODE_LENGTH ? 0 : index;
+    const nextDigits = code.slice(0, CODE_LENGTH - start).split("");
+    setDigits((current) => {
+      const next = [...current];
+      next.splice(start, nextDigits.length, ...nextDigits);
+      return next;
+    });
+    focusDigit(start + nextDigits.length);
   }
 
-  function handleVerifyFailure(failure: ActionFailure) {
-    switch (failure.reason) {
-      case "otp-locked":
-        registration.updateRegistration({ otpSentAt: null });
-        setCode(emptyCode());
-        setHasSubmitted(false);
-        setCodeError(failure.message);
-        rejectCode(0);
-        return;
-      case "invalid": {
-        const { otpSentAt } = registration;
-        const hasExpired =
-          otpSentAt !== null &&
-          Date.now() >= otpSentAt + OTP_TTL_SECONDS * 1000;
-        setCodeError(
-          hasExpired
-            ? "Your code has expired. Request a new one."
-            : failure.message,
-        );
-        rejectCode(0);
-        return;
-      }
-      case "conflict":
-        setAlert({ tone: "error", message: failure.message, link: LOGIN_LINK });
-        return;
-      default:
-        setAlert({ tone: "error", message: failure.message });
+  function handlePaste(event: ClipboardEvent<HTMLInputElement>, index: number) {
+    event.preventDefault();
+    const pasted = event.clipboardData.getData("text");
+    if (pasted.replace(/\D/g, "")) updateDigits(index, pasted);
+  }
+
+  function handleKeyDown(
+    event: KeyboardEvent<HTMLInputElement>,
+    index: number,
+  ) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+    if (event.key === "Backspace" || event.key === "Delete") {
+      event.preventDefault();
+      const target =
+        event.key === "Backspace" && !digits[index]
+          ? Math.max(0, index - 1)
+          : index;
+      setDigits((current) =>
+        current.map((digit, i) => (i === target ? "" : digit)),
+      );
+      setError(undefined);
+      if (event.key === "Backspace") focusDigit(index - 1);
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      focusDigit(index + (event.key === "ArrowLeft" ? -1 : 1));
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      focusDigit(event.key === "Home" ? 0 : CODE_LENGTH - 1);
     }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setHasSubmitted(true);
+    if (
+      !email ||
+      requestInFlight.current ||
+      isBusy ||
+      verificationSucceeded.current
+    )
+      return;
 
-    if (!isComplete) {
-      rejectCode(code.findIndex((digit) => !digit));
+    const otp = digits.join("");
+    if (otp.length !== CODE_LENGTH || !/^\d+$/.test(otp)) {
+      setError(`Enter the ${CODE_LENGTH}-digit code from your email.`);
+      focusDigit(digits.findIndex((digit) => !digit));
       return;
     }
 
-    setCodeError(undefined);
-    setAlert(undefined);
+    setError(undefined);
+    setNeedsReentry(false);
+    requestInFlight.current = true;
+    startTransition(async () => {
+      try {
+        const response = await verifyOtp({ email, otp });
+        if (!response.success) {
+          toast.error(response.message);
+          return;
+        }
 
-    startVerifying(async () => {
-      const result = await verifyEmail({
-        email: registration.email,
-        otp: code.join(""),
-      }).catch(() => CONNECTION_FAILURE);
+        verificationSucceeded.current = true;
+        toast.success(response.message);
 
-      if (!result.ok) {
-        handleVerifyFailure(result);
-        return;
-      }
-
-      registration.updateRegistration({
-        role: result.role,
-        password: "",
-        emailVerified: true,
-      });
-      if (result.role === "junior") registration.completeRegistration();
-      startVerifying(() =>
-        router.push(
-          result.role === "mentor"
-            ? STEP_PATHS["mentor-details"]
-            : SIGNUP_COMPLETE_PATHS.junior,
-        ),
-      );
-    });
-  }
-
-  function handleResend() {
-    const { role, fullName, email, password } = registration;
-    setCodeError(undefined);
-
-    if (!role || !password) {
-      setAlert({
-        tone: "info",
-        message:
-          "For your security, your password isn't kept after the page reloads. Re-enter your details to get a new code.",
-        link: { href: STEP_PATHS.account, label: "Re-enter details" },
-      });
-      return;
-    }
-
-    setAlert(undefined);
-    startResending(async () => {
-      const result: RegisterAccountResult = await registerAccount({
-        role,
-        fullName,
-        email,
-        password,
-      }).catch(() => CONNECTION_FAILURE);
-
-      if (!result.ok) {
-        setAlert({
-          tone: "error",
-          message: Object.values(result.fieldErrors ?? {})[0] ?? result.message,
-          link: result.reason === "conflict" ? LOGIN_LINK : undefined,
+        startTransition(() => {
+          router.replace(STEP_PATHS.success);
         });
-        return;
+      } finally {
+        requestInFlight.current = false;
       }
-
-      registration.updateRegistration({ otpSentAt: Date.now() });
-      setCode(emptyCode());
-      setHasSubmitted(false);
-      setAlert({
-        tone: "info",
-        message: "We've sent a new code to your email.",
-      });
-      codeScope.current.querySelector("input")?.focus();
     });
   }
+
+  async function handleResend() {
+    if (
+      !email ||
+      requestInFlight.current ||
+      isBusy ||
+      verificationSucceeded.current
+    )
+      return;
+
+    requestInFlight.current = true;
+    setIsResending(true);
+    setNeedsReentry(false);
+
+    try {
+      const result = await resendOtp({ email });
+
+      if (result.success) {
+        setDigits(emptyCode());
+        setError(undefined);
+        toast.success(result.message);
+      } else {
+        setNeedsReentry(result.status === 400 || result.status === 404);
+        toast.error(result.message);
+      }
+    } finally {
+      requestInFlight.current = false;
+      setIsResending(false);
+    }
+  }
+
+  if (!email) return null;
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col font-jakarta">
       <RegistrationStepper current="verify-email" />
 
-      <div
-        aria-hidden
-        className="h-10 shrink-0 lg:h-[clamp(2rem,calc(23vh-78px),158px)]"
-      />
-
-      <FadeIn className="flex flex-col gap-8 py-2">
+      <FadeIn className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-8 py-12 sm:py-16">
         <header className="flex flex-col gap-3">
-          <h1 className="text-4xl leading-10 font-extrabold tracking-tight text-navy">
+          <span className="mb-3 flex size-14 items-center justify-center rounded-2xl border border-brand/15 bg-brand/5 text-brand">
+            <Icon src="/icons/mail-outline.svg" size={28} />
+          </span>
+          <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-navy sm:text-4xl">
             Verify your email
           </h1>
-          <p className="text-base leading-6 text-slate-600">
-            We sent a {OTP_LENGTH}-digit code to{" "}
-            {registration.email ? (
-              <span className="font-semibold text-slate-800">
-                {maskEmail(registration.email)}
-              </span>
-            ) : (
-              "your email"
-            )}{" "}
-            <Link
-              href={STEP_PATHS.account}
-              className="font-medium text-brand underline decoration-1 [text-underline-position:from-font] hover:decoration-2"
-            >
-              Change email
-            </Link>
+          <p className="text-sm leading-6 text-slate-500 sm:text-base">
+            Enter the {CODE_LENGTH}-digit code we sent to your email to
+            verify your account.
           </p>
+          <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <span className="min-w-0 break-all text-sm font-semibold text-slate-700">
+              {email}
+            </span>
+            {!isBusy && (
+              <Link
+                href={STEP_PATHS.account}
+                className="shrink-0 rounded-sm text-xs font-semibold text-brand underline underline-offset-4 outline-hidden hover:text-brand-deep focus-visible:ring-4 focus-visible:ring-brand/15"
+              >
+                Change email
+              </Link>
+            )}
+          </div>
         </header>
 
         <form
           noValidate
           onSubmit={handleSubmit}
+          aria-busy={isBusy || undefined}
           className="flex flex-col gap-6"
         >
-          <fieldset className="flex flex-col pb-2">
-            <legend className="sr-only">Verification code</legend>
-            <div ref={codeScope}>
-              <OtpInput
-                value={code}
-                onChange={handleCodeChange}
-                invalid={Boolean(error)}
-                describedBy={error ? "code-error" : undefined}
-                autoFocus
-              />
+          <fieldset disabled={isBusy} className="min-w-0">
+            <legend className="mb-3 text-sm font-semibold text-navy">
+              Verification code
+            </legend>
+            <div className="grid grid-cols-6 gap-2 sm:gap-3">
+              {digits.map((digit, index) => (
+                <input
+                  key={index}
+                  ref={(input) => {
+                    inputs.current[index] = input;
+                  }}
+                  type="text"
+                  name="otp-digit"
+                  inputMode="numeric"
+                  autoComplete={index === 0 ? "one-time-code" : "off"}
+                  maxLength={CODE_LENGTH}
+                  pattern="[0-9]*"
+                  spellCheck={false}
+                  value={digit}
+                  placeholder="–"
+                  onChange={(event) =>
+                    updateDigits(index, event.currentTarget.value)
+                  }
+                  onPaste={(event) => handlePaste(event, index)}
+                  onKeyDown={(event) => handleKeyDown(event, index)}
+                  onFocus={(event) => event.currentTarget.select()}
+                  onClick={(event) => event.currentTarget.select()}
+                  aria-label={`Digit ${index + 1} of ${CODE_LENGTH}`}
+                  aria-invalid={Boolean(error) || undefined}
+                  aria-describedby={error ? "otp-hint otp-error" : "otp-hint"}
+                  className={cn(
+                    "aspect-square w-full min-w-0 rounded-xl border-2 text-center text-2xl font-semibold text-navy caret-brand shadow-xs transition outline-hidden placeholder:text-slate-300 focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10 disabled:cursor-wait disabled:opacity-60 sm:text-3xl",
+                    digit
+                      ? "border-brand/40 bg-brand/5"
+                      : "border-slate-200 bg-white hover:border-brand-light",
+                    error &&
+                      "border-rose-300 bg-rose-50 focus:border-rose-500 focus:ring-rose-500/10",
+                  )}
+                />
+              ))}
             </div>
-            <FieldError id="code-error" message={error} />
+            <p
+              id="otp-hint"
+              className="mt-3 text-xs leading-5 text-slate-500"
+            >
+              Type or paste your {CODE_LENGTH}-digit code.
+            </p>
+            <FieldError id="otp-error" message={error} />
           </fieldset>
-
-          <FormAlert tone={alert?.tone}>
-            {alert ? (
-              <>
-                {alert.message}
-                {alert.link ? (
-                  <>
-                    {" "}
-                    <Link
-                      href={alert.link.href}
-                      className="font-semibold text-brand hover:underline"
-                    >
-                      {alert.link.label}
-                    </Link>
-                  </>
-                ) : null}
-              </>
-            ) : null}
-          </FormAlert>
 
           <Button
             type="submit"
             loading={isVerifying}
             disabled={isResending}
+            loadingContent="Verifying..."
             className="gap-2 rounded-xl px-6 text-base leading-6 font-semibold"
           >
-            Verify
+            Verify email
             <Icon src="/icons/arrow-right-long.svg" size={20} />
           </Button>
 
-          <ResendCode
-            key={registration.otpSentAt ?? "none"}
-            sentAt={registration.otpSentAt}
-            isResending={isResending}
-            disabled={isVerifying}
-            onResend={handleResend}
-          />
+          <div className="flex flex-col items-center text-center">
+            <p className="text-sm leading-5 text-slate-500">
+              Didn&apos;t get the code?{" "}
+              <button
+                type="button"
+                onClick={handleResend}
+                disabled={isBusy}
+                aria-busy={isResending || undefined}
+                className="cursor-pointer rounded-sm font-semibold text-brand outline-hidden enabled:hover:underline focus-visible:ring-3 focus-visible:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-wait"
+              >
+                {isResending ? "Sending…" : "Resend code"}
+              </button>
+            </p>
+
+            {needsReentry ? (
+              <Link
+                href={STEP_PATHS.account}
+                className="mt-2 rounded-sm text-xs font-semibold text-brand underline underline-offset-4"
+              >
+                Re-enter account details
+              </Link>
+            ) : null}
+          </div>
         </form>
-      </FadeIn>
 
-      <div
-        aria-hidden
-        className="h-10 shrink-0 lg:h-[clamp(2rem,calc(29vh-99px),198px)]"
-      />
-
-      <FadeIn delay={0.1}>
-        <aside className="flex items-center gap-3.5 rounded-xl border border-blue-100/70 bg-[#f0f6fc] p-4">
-          <span
-            aria-hidden
-            className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand font-serif text-xs leading-4 font-bold text-white italic"
-          >
-            i
-          </span>
+        <aside className="flex items-start gap-3 rounded-xl border border-brand/10 bg-brand/5 p-4">
+          <Icon
+            src="/icons/mail.svg"
+            size={18}
+            className="mt-0.5 text-brand"
+          />
           <p className="text-sm leading-5 text-slate-600">
-            Check your spam folder if you don&apos;t see the code.
+            Can&apos;t find the email? Check your spam or junk folder.
           </p>
         </aside>
       </FadeIn>

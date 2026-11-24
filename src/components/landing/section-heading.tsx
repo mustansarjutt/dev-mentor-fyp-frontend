@@ -1,10 +1,5 @@
-import { Reveal } from "@/components/common/motion";
-
-type SectionHeadingProps = {
-  eyebrow: string;
-  title: string;
-  description: string;
-};
+import { Reveal } from "@/components/ui/motion";
+import type { SectionHeadingProps } from "@/types/common";
 
 export function SectionHeading({
   eyebrow,

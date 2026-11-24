@@ -2,75 +2,42 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTransition, type FormEvent } from "react";
-import { FadeIn } from "@/components/common/motion";
-import { Button } from "@/components/common/button";
-import { Checkbox } from "@/components/checkbox";
-import { describedBy, Field } from "@/components/field";
-import { FormAlert } from "@/components/common/form-alert";
-import { Icon } from "@/components/common/icon";
-import { PasswordInput, TextInput } from "@/components/inputs";
-import { useForm } from "@/components/common/use-form";
-
-import { CONNECTION_FAILURE } from "@/lib/action-result";
-import { EMAIL_PATTERN, PASSWORD_MAX_LENGTH } from "@/lib/validation";
-import { submitLogin } from "@/lib/auth-actions";
-
-const AFTER_LOGIN_PATH = "/dashboard";
-
-type LoginValues = {
-  email: string;
-  password: string;
-  rememberMe: boolean;
-};
-
-type LoginErrors = Partial<Record<"email" | "password", string>>;
-
-const FIELDS = ["email", "password"] as const;
-
-function validate(values: LoginValues): LoginErrors {
-  const errors: LoginErrors = {};
-  const email = values.email.trim();
-
-  if (!email) errors.email = "Enter your email address.";
-  else if (!EMAIL_PATTERN.test(email))
-    errors.email = "Enter a valid email address.";
-
-  if (!values.password) errors.password = "Enter your password.";
-  else if (values.password.length > PASSWORD_MAX_LENGTH)
-    errors.password = `Password can be up to ${PASSWORD_MAX_LENGTH} characters.`;
-
-  return errors;
-}
+import { useRef, useTransition, type FormEvent } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icon";
+import { PasswordInput, TextInput } from "@/components/ui/inputs";
+import { FadeIn } from "@/components/ui/motion";
+import { login } from "@/lib/api/auth";
 
 export function LoginForm() {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const form = useForm<LoginValues>(
-    { email: "", password: "", rememberMe: false },
-    validate,
-    FIELDS,
-  );
-  const { values, errors, formError, setValue } = form;
+  const [isSubmitting, startTransition] = useTransition();
+  const submitting = useRef(false);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!form.validateForm()) return;
-    form.clearErrors();
+    if (submitting.current || isSubmitting) return;
 
+    const formData = new FormData(event.currentTarget);
+    const email = formData.get("email");
+    const password = formData.get("password");
+    if (typeof email !== "string" || typeof password !== "string") return;
+
+    submitting.current = true;
     startTransition(async () => {
-      const result = await submitLogin({
-        email: values.email.trim(),
-        password: values.password,
-        rememberMe: values.rememberMe,
-      }).catch(() => CONNECTION_FAILURE);
+      try {
+        const result = await login({ email, password });
+        if (!result.success) {
+          toast.error(result.message);
+          return;
+        }
 
-      if (!result.ok) {
-        form.showFailure(result);
-        return;
+        startTransition(() => router.replace("/dashboard"));
+      } finally {
+        submitting.current = false;
       }
-
-      startTransition(() => router.push(AFTER_LOGIN_PATH));
     });
   }
 
@@ -86,11 +53,12 @@ export function LoginForm() {
       </header>
 
       <form
-        noValidate
+        method="post"
         onSubmit={handleSubmit}
+        aria-busy={isSubmitting || undefined}
         className="flex flex-col gap-5 pt-[4.5px]"
       >
-        <Field appearance="auth" id="email" label="Email" error={errors.email}>
+        <Field appearance="auth" id="email" label="Email">
           <TextInput
             id="email"
             name="email"
@@ -100,49 +68,24 @@ export function LoginForm() {
             iconSize={20}
             placeholder="Enter your email address"
             autoComplete="email"
-            value={values.email}
-            onChange={(event) => setValue("email", event.target.value)}
-            aria-invalid={errors.email ? true : undefined}
-            aria-describedby={describedBy("email", { error: errors.email })}
+            required
+            disabled={isSubmitting}
           />
         </Field>
 
-        <Field
-          appearance="auth"
-          id="password"
-          label="Password"
-          error={errors.password}
-        >
+        <Field appearance="auth" id="password" label="Password">
           <PasswordInput
             id="password"
             name="password"
             size="lg"
             placeholder="Enter your password"
             autoComplete="current-password"
-            value={values.password}
-            onChange={(event) => setValue("password", event.target.value)}
-            aria-invalid={errors.password ? true : undefined}
-            aria-describedby={describedBy("password", {
-              error: errors.password,
-            })}
+            required
+            disabled={isSubmitting}
           />
         </Field>
 
-        <div className="flex items-center justify-between gap-4 pt-0.5 pb-3">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="rememberMe"
-              name="rememberMe"
-              checked={values.rememberMe}
-              onChange={(event) => setValue("rememberMe", event.target.checked)}
-            />
-            <label
-              htmlFor="rememberMe"
-              className="text-sm leading-5 font-medium text-ink"
-            >
-              Remember me
-            </label>
-          </div>
+        <div className="flex justify-end pt-0.5 pb-3">
           <Link
             href="/forgot-password"
             className="text-sm leading-5 font-medium text-brand-strong hover:underline"
@@ -151,12 +94,11 @@ export function LoginForm() {
           </Link>
         </div>
 
-        <FormAlert>{formError}</FormAlert>
-
         <Button
           type="submit"
           variant="strong"
-          loading={isPending}
+          loading={isSubmitting}
+          loadingContent="Logging in..."
           className="gap-2 rounded-xl px-4 text-base leading-6 font-medium"
         >
           Log in
@@ -165,6 +107,7 @@ export function LoginForm() {
 
         <Button
           variant="secondary"
+          disabled={isSubmitting}
           className="gap-2.5 rounded-xl px-4.25 text-base leading-6 font-medium"
         >
           <Icon src="/icons/github.svg" size={20} className="text-slate-900" />

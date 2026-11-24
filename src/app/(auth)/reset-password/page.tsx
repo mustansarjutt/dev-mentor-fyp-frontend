@@ -8,12 +8,11 @@ export const metadata: Metadata = {
 
 export default async function ResetPasswordPage({
   searchParams,
-}: PageProps<"/reset-password">) {
+}: {
+  searchParams: Promise<{ token?: string | string[] }>;
+}) {
   const { token } = await searchParams;
+  const resetToken = typeof token === "string" && token ? token : null;
 
-  return (
-    <ResetPasswordForm
-      token={typeof token === "string" && token !== "" ? token : null}
-    />
-  );
+  return <ResetPasswordForm key={resetToken} token={resetToken} />;
 }

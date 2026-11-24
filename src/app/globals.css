@@ -1,19 +1,17 @@
 @import "tailwindcss";
 
-/* Design tokens from the Dev-Mentor Figma file. */
 @theme {
   --color-brand: #2b5c92;
   --color-brand-light: #82aad1;
   --color-brand-deep: #1b5091;
-  /* The brighter brand blue and heading ink of the login and password screens. */
+
   --color-brand-strong: #1f5c9e;
   --color-ink: #112d4e;
   --color-navy: #122254;
   --color-surface: #f7f8fa;
-  /* The blueprint grid's line colour, used as an accent on dark backgrounds. */
+
   --color-ice: #b5d7ff;
 
-  /* Pin the palette shades the design uses to their exact Figma values. */
   --color-slate-100: #f1f5f9;
   --color-slate-200: #e2e8f0;
   --color-slate-300: #cbd5e1;
@@ -40,7 +38,6 @@
   --font-jakarta: var(--font-plus-jakarta-sans);
 }
 
-/* The brand panel gradient from the onboarding screens. */
 @utility bg-brand-gradient {
   background-image: linear-gradient(
     164.41deg,
@@ -51,7 +48,6 @@
   );
 }
 
-/* Faint 24px blueprint grid drawn over the brand gradient. */
 @utility bg-blueprint {
   background-image:
     linear-gradient(
@@ -74,4 +70,8 @@
 body {
   background: var(--color-surface);
   color: var(--color-slate-800);
+}
+
+body:has(#mobile-dashboard-sidebar:modal, .profile-dialog:modal) {
+  overflow: hidden;
 }

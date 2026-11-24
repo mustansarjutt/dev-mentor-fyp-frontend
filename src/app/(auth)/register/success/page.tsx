@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FadeIn } from "@/components/common/motion";
-import { Icon } from "@/components/common/icon";
+import { FadeIn } from "@/components/ui/motion";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = {
   title: "Registration successful",
@@ -41,11 +41,7 @@ export default function RegistrationSuccessPage() {
       >
         <Icon src="/icons/dashboard.svg" size={20} />
         Go to Dashboard
-        <Icon
-          src="/icons/arrow-right.svg"
-          size={20}
-          className="ml-0.5"
-        />
+        <Icon src="/icons/arrow-right.svg" size={20} className="ml-0.5" />
       </Link>
     </FadeIn>
   );

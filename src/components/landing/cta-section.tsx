@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { BlueprintGrid } from "@/components/common/brand";
-import { Reveal } from "@/components/common/motion";
-import { Icon } from "@/components/common/icon";
+import { BlueprintGrid } from "@/components/ui/brand";
+import { Reveal } from "@/components/ui/motion";
+import { Icon } from "@/components/ui/icon";
 
 export function CtaSection() {
   return (

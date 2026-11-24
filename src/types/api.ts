@@ -1,0 +1,78 @@
+import type { Role } from "./auth";
+import type { Snippet, Tag } from "./snippet";
+import type { User, UserRole } from "./user";
+
+export interface AccountDetailPayload {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  role: Role;
+}
+
+export interface RegisterAccountRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  role: UserRole;
+}
+
+export interface VerifyOtpPayload {
+  email: string;
+  otp: string;
+}
+
+export interface ResendOtpPayload {
+  email: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface ForgotPasswordPayload {
+  email: string;
+}
+
+export interface ResetPasswordPayload {
+  token: string;
+  newPassword: string;
+}
+
+export type AuthRequestResult =
+  | { success: true; message: string }
+  | { success: false; message: string; status: number | null };
+
+export type RegisterAccountResult = AuthRequestResult;
+
+export type GetCurrentUserResult =
+  | { success: true; user: User }
+  | { success: false; message: string; status: number | null };
+
+export interface MentorApplicationPayload {
+  githubUrl: string;
+  yearsExperience?: number;
+  expertise?: string[];
+  bio?: string;
+}
+
+export interface UpdateProfilePayload {
+  firstName?: string;
+  lastName?: string;
+  githubUrl?: string;
+  yearsExperience?: number | null;
+  expertise?: string[];
+  bio?: string | null;
+}
+
+export type ProfileMutationResult = GetCurrentUserResult & { message: string };
+
+export type GetTagsResult =
+  | { success: true; tags: Tag[] }
+  | { success: false; message: string; status: number | null };
+
+export type CreateSnippetResult =
+  | { success: true; message: string; snippet?: Snippet }
+  | { success: false; message: string; status: number | null };

@@ -2,130 +2,124 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTransition, type FormEvent } from "react";
-import { FadeIn } from "@/components/common/motion";
-import { Button } from "@/components/common/button";
-import { Checkbox } from "@/components/checkbox";
-import { describedBy, Field, FieldError } from "@/components/field";
-import { FormAlert } from "@/components/common/form-alert";
-import { Icon } from "@/components/common/icon";
-import { PasswordInput, TextInput } from "@/components/inputs";
-import { PasswordRequirements } from "@/components/password-requirements";
-import { useForm } from "@/components/common/use-form";
-
-import { CONNECTION_FAILURE } from "@/lib/action-result";
-import {
-  STEP_PATHS,
-  useRegistrationGuard,
-} from "./registration";
-import {
-  EMAIL_MAX_LENGTH,
-  EMAIL_PATTERN,
-  NAME_MAX_LENGTH,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_RULES,
-  splitFullName,
-} from "@/lib/validation";
-import { registerAccount } from "@/lib/registration-actions";
+import { useRef, useState, useTransition, type FormEvent } from "react";
+import { toast } from "sonner";
+import { FadeIn } from "@/components/ui/motion";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldError } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icon";
+import { PasswordInput, TextInput } from "@/components/ui/inputs";
+import { validateAccountDetails } from "@/lib/validation/account-details";
+import type { AccountDetailsErrors, AccountDetailsValues } from "@/types/auth";
+import { setEmail } from "@/lib/features/registration-flow/registrationFlowSlics";
+import { useAppDispatch, useAppSelector } from "@/lib/hooks";
+import type { AccountDetailPayload } from "@/types/api";
+import { STEP_PATHS } from "@/constants/auth";
+import { registerAccount } from "@/lib/api/auth";
 import { RegistrationStepper } from "./registration-stepper";
 
-type AccountValues = {
-  fullName: string;
-  email: string;
-  password: string;
-  confirmPassword: string;
-  acceptedTerms: boolean;
-};
-
-type AccountErrors = Partial<Record<keyof AccountValues, string>>;
-
-const FIELDS = [
-  "fullName",
-  "email",
-  "password",
-  "confirmPassword",
-  "acceptedTerms",
-] as const satisfies ReadonlyArray<keyof AccountValues>;
-
-function validate(values: AccountValues): AccountErrors {
-  const errors: AccountErrors = {};
-  const { firstName, lastName } = splitFullName(values.fullName);
-  const email = values.email.trim();
-
-  if (!firstName) errors.fullName = "Enter your full name";
-  else if (!lastName) errors.fullName = "Enter your first and last name";
-  else if (
-    firstName.length > NAME_MAX_LENGTH ||
-    lastName.length > NAME_MAX_LENGTH
-  )
-    errors.fullName = `First and last name can be up to ${NAME_MAX_LENGTH} characters each`;
-
-  if (!email) errors.email = "Enter your email address";
-  else if (!EMAIL_PATTERN.test(email) || email.length > EMAIL_MAX_LENGTH)
-    errors.email = "Enter a valid email address";
-
-  if (!values.password) errors.password = "Create a password";
-  else if (!PASSWORD_RULES.every((rule) => rule.test(values.password)))
-    errors.password = "Password doesn't meet all the requirements";
-  else if (values.password.length > PASSWORD_MAX_LENGTH)
-    errors.password = `Password can be up to ${PASSWORD_MAX_LENGTH} characters`;
-
-  if (!values.confirmPassword) errors.confirmPassword = "Confirm your password";
-  else if (values.confirmPassword !== values.password)
-    errors.confirmPassword = "Passwords don't match";
-
-  if (!values.acceptedTerms)
-    errors.acceptedTerms =
-      "Please accept the Terms & Privacy Policy to continue";
-
-  return errors;
-}
-
 export function AccountDetailsForm() {
-  const registration = useRegistrationGuard("account");
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const form = useForm<AccountValues>(
-    () => ({
-      fullName: registration.fullName,
-      email: registration.email,
-      password: "",
-      confirmPassword: "",
-      acceptedTerms: false,
-    }),
-    validate,
-    FIELDS,
-  );
-  const { values, errors, formError, setValue } = form;
+  const [values, setValues] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    acceptedTerms: false,
+  });
+  
+  const [touched, setTouched] = useState<
+    Partial<Record<keyof AccountDetailsValues, boolean>>
+  >({});
+  const [isSubmitting, startTransition] = useTransition();
+  const submitting = useRef(false);
+  const validationErrors = validateAccountDetails(values);
+  const errors: AccountDetailsErrors = {};
+
+  const role = useAppSelector((state) => state.registrationFlow.role);
+  const dispatch = useAppDispatch();
+
+  for (const field of Object.keys(validationErrors) as Array<
+    keyof AccountDetailsValues
+  >) {
+    if (touched[field]) errors[field] = validationErrors[field];
+  }
+
+  function setValue<Field extends keyof AccountDetailsValues>(
+    field: Field,
+    value: AccountDetailsValues[Field],
+  ) {
+    setValues((current) => ({ ...current, [field]: value }));
+  }
+
+  function fieldFeedback(field: keyof AccountDetailsValues) {
+    return {
+      required: true,
+      disabled: isSubmitting,
+      onBlur: () => setTouched((current) => ({ ...current, [field]: true })),
+      "aria-invalid": errors[field] ? true : undefined,
+      "aria-describedby": errors[field] ? `${field}-error` : undefined,
+    };
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const { role } = registration;
-    if (!form.validateForm() || !role) return;
+    if (submitting.current || isSubmitting) return;
+    if (!role) {
+      router.replace(STEP_PATHS.role);
+      return;
+    }
 
-    const details = {
-      fullName: values.fullName.trim(),
-      email: values.email.trim(),
+    setTouched({
+      firstName: true,
+      lastName: true,
+      email: true,
+      password: true,
+      confirmPassword: true,
+      acceptedTerms: true,
+    });
+
+    const firstInvalid = Object.keys(validationErrors)[0];
+    if (firstInvalid) {
+      const input = event.currentTarget.elements.namedItem(firstInvalid);
+      if (input instanceof HTMLElement) input.focus();
+      return;
+    }
+
+    const payload: AccountDetailPayload = {
+      firstName: values.firstName.trim(),
+      lastName: values.lastName.trim(),
+      email: values.email.trim().toLowerCase(),
       password: values.password,
+      role,
     };
-    form.clearErrors();
 
+    submitting.current = true;
     startTransition(async () => {
-      const result = await registerAccount({ role, ...details }).catch(
-        () => CONNECTION_FAILURE,
-      );
+      try {
+        const response = await registerAccount(payload);
+        if (!response.success) {
+          toast.error(response.message);
+          return;
+        }
 
-      if (!result.ok) {
-        form.showFailure(result);
-        return;
+        toast.success(response.message);
+        dispatch(setEmail(payload.email));
+
+        startTransition(() => {
+          setValues((current) => ({
+            ...current,
+            password: "",
+            confirmPassword: "",
+          }));
+          setTouched({});
+          router.replace(STEP_PATHS["verify-email"]);
+        });
+      } finally {
+        submitting.current = false;
       }
-
-      registration.updateRegistration({
-        ...details,
-        otpSentAt: Date.now(),
-        emailVerified: false,
-      });
-      startTransition(() => router.push(STEP_PATHS["verify-email"]));
     });
   }
 
@@ -146,23 +140,48 @@ export function AccountDetailsForm() {
         <form
           noValidate
           onSubmit={handleSubmit}
+          aria-busy={isSubmitting || undefined}
           className="flex flex-col gap-5 pt-6"
         >
-          <Field id="fullName" label="Full Name" error={errors.fullName}>
-            <TextInput
-              id="fullName"
-              name="fullName"
-              icon="/icons/user.svg"
-              placeholder="Enter your full name"
-              autoComplete="name"
-              value={values.fullName}
-              onChange={(event) => setValue("fullName", event.target.value)}
-              aria-invalid={errors.fullName ? true : undefined}
-              aria-describedby={describedBy("fullName", {
-                error: errors.fullName,
-              })}
-            />
-          </Field>
+          <div className="grid grid-cols-2 gap-4">
+            <Field
+              id="firstName"
+              label="First Name"
+              error={errors.firstName}
+              className="min-w-0"
+            >
+              <TextInput
+                id="firstName"
+                name="firstName"
+                icon="/icons/user.svg"
+                placeholder="First name"
+                autoComplete="given-name"
+                maxLength={50}
+                value={values.firstName}
+                onChange={(event) => setValue("firstName", event.target.value)}
+                {...fieldFeedback("firstName")}
+              />
+            </Field>
+
+            <Field
+              id="lastName"
+              label="Last Name"
+              error={errors.lastName}
+              className="min-w-0"
+            >
+              <TextInput
+                id="lastName"
+                name="lastName"
+                icon="/icons/user.svg"
+                placeholder="Last name"
+                autoComplete="family-name"
+                maxLength={50}
+                value={values.lastName}
+                onChange={(event) => setValue("lastName", event.target.value)}
+                {...fieldFeedback("lastName")}
+              />
+            </Field>
+          </div>
 
           <Field id="email" label="Email" error={errors.email}>
             <TextInput
@@ -174,8 +193,7 @@ export function AccountDetailsForm() {
               autoComplete="email"
               value={values.email}
               onChange={(event) => setValue("email", event.target.value)}
-              aria-invalid={errors.email ? true : undefined}
-              aria-describedby={describedBy("email", { error: errors.email })}
+              {...fieldFeedback("email")}
             />
           </Field>
 
@@ -187,18 +205,7 @@ export function AccountDetailsForm() {
               autoComplete="new-password"
               value={values.password}
               onChange={(event) => setValue("password", event.target.value)}
-              aria-invalid={errors.password ? true : undefined}
-              aria-describedby={[
-                "password-requirements",
-                describedBy("password", { error: errors.password }),
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            />
-            <PasswordRequirements
-              id="password-requirements"
-              password={values.password}
-              className="mt-1.5"
+              {...fieldFeedback("password")}
             />
           </Field>
 
@@ -216,10 +223,7 @@ export function AccountDetailsForm() {
               onChange={(event) =>
                 setValue("confirmPassword", event.target.value)
               }
-              aria-invalid={errors.confirmPassword ? true : undefined}
-              aria-describedby={describedBy("confirmPassword", {
-                error: errors.confirmPassword,
-              })}
+              {...fieldFeedback("confirmPassword")}
             />
           </Field>
 
@@ -232,10 +236,7 @@ export function AccountDetailsForm() {
                 onChange={(event) =>
                   setValue("acceptedTerms", event.target.checked)
                 }
-                aria-invalid={errors.acceptedTerms ? true : undefined}
-                aria-describedby={describedBy("acceptedTerms", {
-                  error: errors.acceptedTerms,
-                })}
+                {...fieldFeedback("acceptedTerms")}
               />
               <label
                 htmlFor="acceptedTerms"
@@ -257,12 +258,11 @@ export function AccountDetailsForm() {
             />
           </div>
 
-          <FormAlert>{formError}</FormAlert>
-
           <Button
             type="submit"
-            loading={isPending}
             className="gap-2 rounded-lg px-4 text-sm leading-5 font-medium"
+            loading={isSubmitting}
+            loadingContent="Creating account..."
           >
             Create Account
             <Icon src="/icons/arrow-right-long.svg" />
@@ -280,6 +280,7 @@ export function AccountDetailsForm() {
 
           <Button
             variant="outline"
+            disabled={isSubmitting}
             className="gap-2.5 rounded-lg px-4 text-sm leading-5 font-semibold"
           >
             <Icon src="/icons/github.svg" className="text-slate-900" />

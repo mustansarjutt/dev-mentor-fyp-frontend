@@ -1,94 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useTransition, type FormEvent } from "react";
-import { FadeIn } from "@/components/common/motion";
-import { Button } from "@/components/common/button";
-import { describedBy, Field } from "@/components/field";
-import { FormAlert } from "@/components/common/form-alert";
-import { Icon } from "@/components/common/icon";
-import { TextInput } from "@/components/inputs";
-import { CONNECTION_FAILURE } from "@/lib/action-result";
-import { EMAIL_PATTERN } from "@/lib/validation";
-import {
-  requestPasswordReset,
-  type PasswordResetRequestResult,
-} from "@/lib/auth-actions";
-
-const RESEND_COOLDOWN_SECONDS = 60;
-const LINK_TTL_MINUTES = 15;
-
-function validateEmail(email: string) {
-  if (!email) return "Enter your email address.";
-  if (!EMAIL_PATTERN.test(email)) return "Enter a valid email address.";
-  return undefined;
-}
-
-type SentLink = {
-  to: string;
-  at: number;
-  isResend: boolean;
-};
-
-function sentMessage({ to, isResend }: SentLink) {
-  return isResend
-    ? `If an account exists for ${to}, we've sent a new reset link. Use the link in the most recent email.`
-    : `If an account exists for ${to}, we've sent a password reset link to it. The link expires in ${LINK_TTL_MINUTES} minutes.`;
-}
+import { useRef, useState, useTransition, type FormEvent } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icon";
+import { TextInput } from "@/components/ui/inputs";
+import { FadeIn } from "@/components/ui/motion";
+import { forgotPassword } from "@/lib/api/auth";
 
 export function ForgotPasswordForm() {
-  const [isPending, startTransition] = useTransition();
-  const [email, setEmail] = useState("");
-  const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [serverError, setServerError] = useState<string>();
-  const [formError, setFormError] = useState<string>();
-  const [sent, setSent] = useState<SentLink>();
-  const [now, setNow] = useState(Date.now);
-  const error =
-    (hasSubmitted ? validateEmail(email.trim()) : undefined) ?? serverError;
-  const resendIn = sent
-    ? Math.max(
-        0,
-        Math.ceil((sent.at + RESEND_COOLDOWN_SECONDS * 1000 - now) / 1000),
-      )
-    : 0;
-  const isCoolingDown = resendIn > 0;
-
-  useEffect(() => {
-    if (!isCoolingDown) return;
-    const interval = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(interval);
-  }, [isCoolingDown]);
+  const [hasSent, setHasSent] = useState(false);
+  const [isSubmitting, startTransition] = useTransition();
+  const submitting = useRef(false);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setHasSubmitted(true);
+    if (submitting.current || isSubmitting) return;
 
-    const trimmed = email.trim();
-    if (validateEmail(trimmed)) {
-      document.getElementById("email")?.focus();
-      return;
-    }
+    const email = new FormData(event.currentTarget).get("email");
+    if (typeof email !== "string") return;
 
-    setServerError(undefined);
-    setFormError(undefined);
-
+    submitting.current = true;
     startTransition(async () => {
-      const result: PasswordResetRequestResult = await requestPasswordReset({
-        email: trimmed,
-      }).catch(() => CONNECTION_FAILURE);
-
-      if (!result.ok) {
-        setSent(undefined);
-        setServerError(result.fieldErrors?.email);
-        setFormError(result.fieldErrors ? undefined : result.message);
-        if (result.fieldErrors) document.getElementById("email")?.focus();
-        return;
+      try {
+        const result = await forgotPassword({ email });
+        if (result.success) {
+          setHasSent(true);
+          toast.success(result.message);
+        } else {
+          toast.error(result.message);
+        }
+      } finally {
+        submitting.current = false;
       }
-
-      const sentAt = Date.now();
-      setNow(sentAt);
-      setSent({ to: trimmed, at: sentAt, isResend: sent?.to === trimmed });
     });
   }
 
@@ -103,8 +49,13 @@ export function ForgotPasswordForm() {
         </p>
       </header>
 
-      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
-        <Field appearance="auth" id="email" label="Email" error={error}>
+      <form
+        method="post"
+        onSubmit={handleSubmit}
+        aria-busy={isSubmitting || undefined}
+        className="flex flex-col gap-6"
+      >
+        <Field appearance="auth" id="email" label="Email">
           <TextInput
             id="email"
             name="email"
@@ -114,38 +65,21 @@ export function ForgotPasswordForm() {
             iconSize={20}
             placeholder="Enter your email address"
             autoComplete="email"
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              setServerError(undefined);
-              setSent(undefined);
-            }}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={describedBy("email", { error })}
+            required
+            disabled={isSubmitting}
+            onChange={() => setHasSent(false)}
           />
         </Field>
-
-        <FormAlert tone={formError ? "error" : "info"}>
-          {formError ?? (sent ? sentMessage(sent) : null)}
-        </FormAlert>
 
         <Button
           type="submit"
           variant="strong"
-          loading={isPending}
-          disabled={isCoolingDown}
+          loading={isSubmitting}
+          loadingContent="Sending reset link..."
           className="gap-2 rounded-xl text-[15px] leading-[22.5px] font-medium tracking-wide"
         >
-          {isCoolingDown ? (
-            <span>
-              Resend link in <span className="tabular-nums">{resendIn}s</span>
-            </span>
-          ) : (
-            <>
-              {sent ? "Resend Reset Link" : "Send Reset Link"}
-              <Icon src="/icons/arrow-right-long.svg" className="ml-0.5" />
-            </>
-          )}
+          {hasSent ? "Resend Reset Link" : "Send Reset Link"}
+          <Icon src="/icons/arrow-right-long.svg" className="ml-0.5" />
         </Button>
       </form>
 

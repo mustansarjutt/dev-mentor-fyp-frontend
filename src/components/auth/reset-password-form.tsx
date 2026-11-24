@@ -2,89 +2,69 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition, type FormEvent } from "react";
-import { FadeIn } from "@/components/common/motion";
-import { Button } from "@/components/common/button";
-import { describedBy, Field } from "@/components/field";
-import { FormAlert } from "@/components/common/form-alert";
-import { Icon } from "@/components/common/icon";
-import { PasswordInput } from "@/components/inputs";
-import { CONNECTION_FAILURE } from "@/lib/action-result";
-import { PASSWORD_MAX_LENGTH, PASSWORD_RULES } from "@/lib/validation";
-import { saveNewPassword } from "@/lib/auth-actions";
-
-import { PasswordRequirements } from "@/components/password-requirements";
-import { useForm } from "@/components/common/use-form";
-
-type ResetValues = {
-  newPassword: string;
-  confirmPassword: string;
-};
-
-type ResetErrors = Partial<Record<keyof ResetValues, string>>;
-
-const FIELDS = ["newPassword", "confirmPassword"] as const;
-
-function validate(values: ResetValues): ResetErrors {
-  const errors: ResetErrors = {};
-
-  if (!values.newPassword) errors.newPassword = "Create a new password.";
-  else if (!PASSWORD_RULES.every((rule) => rule.test(values.newPassword)))
-    errors.newPassword = "Password doesn't meet all the requirements.";
-  else if (values.newPassword.length > PASSWORD_MAX_LENGTH)
-    errors.newPassword = `Password can be up to ${PASSWORD_MAX_LENGTH} characters.`;
-
-  if (!values.confirmPassword)
-    errors.confirmPassword = "Confirm your new password.";
-  else if (values.confirmPassword !== values.newPassword)
-    errors.confirmPassword = "Passwords do not match.";
-
-  return errors;
-}
-
-type ResetPasswordFormProps = {
-  token: string | null;
-};
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icon";
+import { PasswordInput } from "@/components/ui/inputs";
+import { FadeIn } from "@/components/ui/motion";
+import { resetPassword } from "@/lib/api/auth";
+import type { ResetPasswordFormProps } from "@/types/auth";
 
 export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [resetToken] = useState(token);
+  const [passwordMismatch, setPasswordMismatch] = useState(false);
   const [isLinkExpired, setIsLinkExpired] = useState(false);
-  const form = useForm<ResetValues>(
-    { newPassword: "", confirmPassword: "" },
-    validate,
-    FIELDS,
-  );
-  const { values, errors, formError, setValue } = form;
-  const isLinkUsable = Boolean(resetToken) && !isLinkExpired;
+  const [isSubmitting, startTransition] = useTransition();
+  const submitting = useRef(false);
+  const isLinkUsable = Boolean(token) && !isLinkExpired;
 
   useEffect(() => {
-    if (token) window.history.replaceState(null, "", "/reset-password");
-  }, [token]);
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("token")) return;
+    url.searchParams.delete("token");
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!form.validateForm() || !resetToken) return;
+    if (!token || !isLinkUsable || submitting.current || isSubmitting) return;
 
-    form.clearErrors();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const newPassword = formData.get("newPassword");
+    const confirmPassword = formData.get("confirmPassword");
+    if (typeof newPassword !== "string" || typeof confirmPassword !== "string") return;
 
+    if (newPassword !== confirmPassword) {
+      setPasswordMismatch(true);
+      const input = form.elements.namedItem("confirmPassword");
+      if (input instanceof HTMLInputElement) input.focus();
+      return;
+    }
+
+    submitting.current = true;
     startTransition(async () => {
-      const result = await saveNewPassword({
-        token: resetToken,
-        newPassword: values.newPassword,
-      }).catch(() => CONNECTION_FAILURE);
-
-      if (!result.ok) {
-        if (result.reason === "link-expired") {
-          setIsLinkExpired(true);
+      try {
+        const result = await resetPassword({ token, newPassword });
+        if (!result.success) {
+          if (
+            result.status === 400 &&
+            result.message === "Invalid or expired password reset link"
+          ) {
+            setIsLinkExpired(true);
+          } else {
+            toast.error(result.message);
+          }
           return;
         }
-        form.showFailure(result);
-        return;
-      }
 
-      startTransition(() => router.replace("/reset-password/success"));
+        toast.success(result.message);
+        startTransition(() => router.replace("/reset-password/success"));
+      } finally {
+        submitting.current = false;
+      }
     });
   }
 
@@ -100,8 +80,12 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       </header>
 
       <form
-        noValidate
+        method="post"
         onSubmit={handleSubmit}
+        onChange={() => {
+          setPasswordMismatch(false);
+        }}
+        aria-busy={isSubmitting || undefined}
         className="flex flex-col gap-6 pt-1"
       >
         <Field
@@ -109,7 +93,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           id="newPassword"
           label="New Password"
           labelSize="md"
-          error={errors.newPassword}
+          hint="Use 8–72 characters with uppercase and lowercase letters, a number, and a special character."
         >
           <PasswordInput
             id="newPassword"
@@ -119,21 +103,10 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
             iconSize={20}
             placeholder="Enter new password"
             autoComplete="new-password"
-            value={values.newPassword}
-            onChange={(event) => setValue("newPassword", event.target.value)}
-            aria-invalid={errors.newPassword ? true : undefined}
-            aria-describedby={[
-              "newPassword-requirements",
-              describedBy("newPassword", { error: errors.newPassword }),
-            ]
-              .filter(Boolean)
-              .join(" ")}
+            aria-describedby="newPassword-hint"
+            required
+            disabled={!isLinkUsable || isSubmitting}
             className="shadow-xs"
-          />
-          <PasswordRequirements
-            layout="stacked"
-            id="newPassword-requirements"
-            password={values.newPassword}
           />
         </Field>
 
@@ -142,7 +115,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           id="confirmPassword"
           label="Confirm New Password"
           labelSize="md"
-          error={errors.confirmPassword}
+          error={passwordMismatch ? "Passwords do not match." : undefined}
           className="pb-2"
         >
           <PasswordInput
@@ -153,31 +126,20 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
             iconSize={20}
             placeholder="Confirm new password"
             autoComplete="new-password"
-            value={values.confirmPassword}
-            onChange={(event) =>
-              setValue("confirmPassword", event.target.value)
-            }
-            aria-invalid={errors.confirmPassword ? true : undefined}
-            aria-describedby={describedBy("confirmPassword", {
-              error: errors.confirmPassword,
-            })}
+            aria-invalid={passwordMismatch || undefined}
+            aria-describedby={passwordMismatch ? "confirmPassword-error" : undefined}
+            required
+            disabled={!isLinkUsable || isSubmitting}
             className="shadow-xs"
           />
         </Field>
-
-        <FormAlert>{formError}</FormAlert>
 
         <Button
           type="submit"
           variant="strong"
           disabled={!isLinkUsable}
-          loading={isPending}
-          loadingContent={
-            <>
-              <Icon src="/icons/spinner.svg" className="animate-spin" />
-              Resetting...
-            </>
-          }
+          loading={isSubmitting}
+          loadingContent="Resetting..."
           className="gap-2.5 rounded-xl px-6 text-sm leading-5 font-semibold"
         >
           Reset Password
@@ -215,7 +177,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
             />
             <div className="flex flex-col gap-px">
               <p className="text-[13px] leading-[17.88px] font-bold text-ink">
-                This reset session has expired.
+                This reset link is invalid or has expired.
               </p>
               <p className="text-xs leading-4.5 text-slate-500">
                 Please request a new link.

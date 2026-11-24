@@ -3,9 +3,9 @@
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import Link from "next/link";
 import { useState } from "react";
-import { Logo } from "@/components/common/brand";
+import { Logo } from "@/components/ui/brand";
 import { cn } from "@/lib/cn";
-import { NAV_LINKS } from "./nav-links";
+import { NAV_LINKS } from "@/constants/nav";
 
 export function SiteHeader() {
   const { scrollY } = useScroll();
@@ -36,7 +36,6 @@ export function SiteHeader() {
         >
           <Logo eager className="h-9 sm:h-10" />
         </Link>
-
         <ul className="hidden items-center gap-8 md:flex">
           {NAV_LINKS.map((link) => (
             <li key={link.href}>
@@ -49,7 +48,6 @@ export function SiteHeader() {
             </li>
           ))}
         </ul>
-
         <div className="flex items-center gap-1.5 sm:gap-3">
           <Link
             href="/login"

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
-import { MotionProvider } from "@/components/common/motion";
+import { Toaster } from "sonner";
 import "./globals.css";
+import { MotionProvider } from "@/components/ui/motion";
+import StoreProvider from "./StoreProvider";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -14,23 +16,23 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: {
-    default: "DevMentor",
-    template: "%s | DevMentor",
-  },
-  description:
-    "Get your code reviewed by AI and experienced developers, or guide the next generation as a mentor.",
+  title: "DevMentor",
+  description: "Get your code reviewed by AI and experienced developers, or guide the next generation as a mentor.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      data-scroll-behavior="smooth"
-      className={`${inter.variable} ${plusJakartaSans.variable} h-full scroll-smooth antialiased [scrollbar-color:var(--color-slate-300)_transparent] scrollbar-thin has-[dialog[open]]:overflow-hidden`}
+      className={`${inter.variable} ${plusJakartaSans.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <MotionProvider>{children}</MotionProvider>
+        <StoreProvider>
+          <MotionProvider>
+            {children}
+            <Toaster position="top-right" richColors closeButton />
+          </MotionProvider>
+        </StoreProvider>
       </body>
     </html>
   );
