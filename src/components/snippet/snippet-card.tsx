@@ -8,7 +8,11 @@ import {
   SNIPPET_STATUS_LABELS,
 } from "@/constants/snippet";
 import { cn } from "@/lib/cn";
-import type { Snippet, SnippetLanguage, SnippetStatus } from "@/types/snippet";
+import type {
+  SnippetCardProps,
+  SnippetLanguage,
+  SnippetStatus,
+} from "@/types/snippet";
 
 const STATUS_STYLES: Record<SnippetStatus, string> = {
   DRAFT: "border-slate-200 bg-slate-100 text-slate-700",
@@ -32,7 +36,11 @@ function formatSnippetDate(isoDate: string | null | undefined): string | null {
   return dateFormatter.format(parsed);
 }
 
-export function SnippetCard({ snippet }: { snippet: Snippet }) {
+export function SnippetCard({
+  snippet,
+  onDelete,
+  disableDelete = false,
+}: SnippetCardProps) {
   const [copied, setCopied] = useState(false);
   const normalizedLanguage = snippet.language.toLowerCase() as SnippetLanguage;
   const languageLabel =
@@ -78,15 +86,30 @@ export function SnippetCard({ snippet }: { snippet: Snippet }) {
             </span>
           </div>
 
-          {displayDate ? (
-            <time
-              dateTime={snippet.submittedAt ?? snippet.createdAt}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500"
+          <div className="flex items-center gap-3">
+            {displayDate ? (
+              <time
+                dateTime={snippet.submittedAt ?? snippet.createdAt}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500"
+              >
+                <Icon src="/icons/calendar.svg" size={14} />
+                {displayDate}
+              </time>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => onDelete(snippet)}
+              disabled={disableDelete}
+              aria-haspopup="dialog"
+              aria-label={`Delete snippet: ${snippet.title}`}
+              title="Delete snippet"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition outline-hidden enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-700 focus-visible:ring-3 focus-visible:ring-rose-500/25 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Icon src="/icons/calendar.svg" size={14} />
-              {displayDate}
-            </time>
-          ) : null}
+              <Icon src="/icons/trash.svg" size={14} />
+              <span>Delete</span>
+            </button>
+          </div>
         </div>
 
         <h2 className="mt-3.5 wrap-break-word font-jakarta text-lg font-bold tracking-tight text-ink sm:text-xl">

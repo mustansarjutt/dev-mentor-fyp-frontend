@@ -7,28 +7,31 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { getMySnippets } from "@/lib/api/snippets";
 import type { PaginationMeta, Snippet } from "@/types/snippet";
+import { DeleteSnippetDialog } from "./delete-snippet-dialog";
 import { SnippetCard } from "./snippet-card";
 
 const PAGE_LIMIT = 10;
 
 export function MySnippets() {
   const { onUnauthorized } = useDashboard();
-  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState({ page: 1, version: 0, silent: false });
   const [snippets, setSnippets] = useState<Snippet[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string>();
-  const [retryCount, setRetryCount] = useState(0);
+  const [snippetToDelete, setSnippetToDelete] = useState<Snippet | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadSnippets() {
-      setIsLoading(true);
-      setError(undefined);
+      if (!query.silent) {
+        setIsLoading(true);
+        setError(undefined);
+      }
 
       const result = await getMySnippets(
-        { page, limit: PAGE_LIMIT },
+        { page: query.page, limit: PAGE_LIMIT },
         controller.signal,
       );
       if (controller.signal.aborted) return;
@@ -38,19 +41,64 @@ export function MySnippets() {
           onUnauthorized();
           return;
         }
-        setError(result.message);
-        setIsLoading(false);
+        if (!query.silent) {
+          setError(result.message);
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      if (
+        result.snippets.length === 0 &&
+        result.meta.totalPages > 0 &&
+        query.page > result.meta.totalPages
+      ) {
+        setQuery((current) => ({
+          page: result.meta.totalPages,
+          version: current.version + 1,
+          silent: false,
+        }));
         return;
       }
 
       setSnippets(result.snippets);
       setMeta(result.meta);
+      setError(undefined);
       setIsLoading(false);
     }
 
     void loadSnippets();
     return () => controller.abort();
-  }, [onUnauthorized, page, retryCount]);
+  }, [onUnauthorized, query]);
+
+  function handleSnippetDeleted(deletedId: string) {
+    setSnippetToDelete(null);
+
+    if (snippets.length <= 1 && query.page > 1) {
+      setQuery((current) => ({
+        page: Math.max(1, current.page - 1),
+        version: current.version + 1,
+        silent: false,
+      }));
+      return;
+    }
+
+    setSnippets((current) => current.filter((item) => item.id !== deletedId));
+    setMeta((current) => {
+      if (!current) return current;
+      const total = Math.max(0, current.total - 1);
+      return {
+        ...current,
+        total,
+        totalPages: Math.ceil(total / current.limit),
+      };
+    });
+    setQuery((current) => ({
+      ...current,
+      version: current.version + 1,
+      silent: true,
+    }));
+  }
 
   return (
     <div className="space-y-6">
@@ -105,7 +153,13 @@ export function MySnippets() {
           <p className="mt-1.5 max-w-md text-sm text-slate-500">{error}</p>
           <Button
             variant="outline"
-            onClick={() => setRetryCount((count) => count + 1)}
+            onClick={() =>
+              setQuery((current) => ({
+                ...current,
+                version: current.version + 1,
+                silent: false,
+              }))
+            }
             className="mt-5 h-10.5 w-auto rounded-xl px-5 text-sm font-semibold"
           >
             Try again
@@ -147,7 +201,12 @@ export function MySnippets() {
             className="space-y-4"
           >
             {snippets.map((snippet) => (
-              <SnippetCard key={snippet.id} snippet={snippet} />
+              <SnippetCard
+                key={snippet.id}
+                snippet={snippet}
+                onDelete={setSnippetToDelete}
+                disableDelete={Boolean(snippetToDelete)}
+              />
             ))}
           </section>
 
@@ -158,8 +217,14 @@ export function MySnippets() {
             >
               <button
                 type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                disabled={query.page <= 1}
+                onClick={() =>
+                  setQuery((current) => ({
+                    page: Math.max(1, current.page - 1),
+                    version: current.version,
+                    silent: false,
+                  }))
+                }
                 className={buttonStyles({ variant: "outline", size: "lg" })}
               >
                 Previous
@@ -177,7 +242,11 @@ export function MySnippets() {
                 type="button"
                 disabled={meta.page >= meta.totalPages || meta.totalPages === 0}
                 onClick={() =>
-                  setPage((current) => Math.min(meta.totalPages, current + 1))
+                  setQuery((current) => ({
+                    page: Math.min(meta.totalPages, current.page + 1),
+                    version: current.version,
+                    silent: false,
+                  }))
                 }
                 className={buttonStyles({ variant: "outline", size: "lg" })}
               >
@@ -187,6 +256,14 @@ export function MySnippets() {
           ) : null}
         </>
       )}
+
+      {snippetToDelete ? (
+        <DeleteSnippetDialog
+          snippet={snippetToDelete}
+          onClose={() => setSnippetToDelete(null)}
+          onDeleted={handleSnippetDeleted}
+        />
+      ) : null}
     </div>
   );
 }

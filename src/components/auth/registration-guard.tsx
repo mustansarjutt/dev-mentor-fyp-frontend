@@ -3,12 +3,12 @@
 import { useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { STEP_PATHS } from "@/constants/auth";
-import { useAppSelector } from "@/lib/hooks";
+import { useRegistration } from "./registration-provider";
 
 export function RegistrationGuard({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const role = useAppSelector((state) => state.registrationFlow.role);
+  const { role } = useRegistration();
   const requiresRole = pathname !== STEP_PATHS.role;
   const shouldRedirect = requiresRole && !role;
 

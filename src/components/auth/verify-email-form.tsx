@@ -19,8 +19,7 @@ import { FadeIn } from "@/components/ui/motion";
 import { STEP_PATHS } from "@/constants/auth";
 import { resendOtp, verifyOtp } from "@/lib/api/auth";
 import { cn } from "@/lib/cn";
-import { clearEmail } from "@/lib/features/registration-flow/registrationFlowSlics";
-import { useAppDispatch, useAppSelector } from "@/lib/hooks";
+import { useRegistration } from "./registration-provider";
 import { RegistrationStepper } from "./registration-stepper";
 
 const CODE_LENGTH = 6;
@@ -31,8 +30,7 @@ function emptyCode() {
 
 export function VerifyEmailForm() {
   const router = useRouter();
-  const dispatch = useAppDispatch();
-  const email = useAppSelector((state) => state.registrationFlow.email);
+  const { email, clearEmail } = useRegistration();
   const [digits, setDigits] = useState(emptyCode);
   const [error, setError] = useState<string>();
   const [isVerifying, startTransition] = useTransition();
@@ -50,9 +48,9 @@ export function VerifyEmailForm() {
 
   useEffect(() => {
     return () => {
-      if (email && verificationSucceeded.current) dispatch(clearEmail(email));
+      if (email && verificationSucceeded.current) clearEmail(email);
     };
-  }, [dispatch, email]);
+  }, [clearEmail, email]);
 
   function focusDigit(index: number) {
     const input = inputs.current[Math.max(0, Math.min(index, CODE_LENGTH - 1))];

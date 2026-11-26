@@ -7,7 +7,6 @@ export type RegistrationStep =
   | "mentor-details"
   | "success";
 
-
 export type PanelContent = { headline: string[]; description: string };
 
 export type RoleOptionProps = {
@@ -53,3 +52,15 @@ export interface RegistrationState {
   role: Role | null;
   email: string | null;
 }
+
+export type RegistrationContextValue = RegistrationState & {
+  setRole: (role: Role) => void;
+  setEmail: (email: string) => void;
+  clearEmail: (email: string) => void;
+  clearState: () => void;
+};
+
+export type ResetPasswordFields = {
+  newPassword: string;
+  confirmNewPassword: string;
+};

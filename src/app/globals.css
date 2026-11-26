@@ -72,6 +72,10 @@ body {
   color: var(--color-slate-800);
 }
 
-body:has(#mobile-dashboard-sidebar:modal, .profile-dialog:modal) {
+body:has(
+  #mobile-dashboard-sidebar:modal,
+  .profile-dialog:modal,
+  .snippet-dialog:modal
+) {
   overflow: hidden;
 }

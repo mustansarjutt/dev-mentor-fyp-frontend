@@ -11,6 +11,7 @@ import { FadeIn } from "@/components/ui/motion";
 import { forgotPassword } from "@/lib/api/auth";
 
 export function ForgotPasswordForm() {
+  const [email, setEmail] = useState("");
   const [hasSent, setHasSent] = useState(false);
   const [isSubmitting, startTransition] = useTransition();
   const submitting = useRef(false);
@@ -19,13 +20,13 @@ export function ForgotPasswordForm() {
     event.preventDefault();
     if (submitting.current || isSubmitting) return;
 
-    const email = new FormData(event.currentTarget).get("email");
-    if (typeof email !== "string") return;
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) return;
 
     submitting.current = true;
     startTransition(async () => {
       try {
-        const result = await forgotPassword({ email });
+        const result = await forgotPassword({ email: trimmedEmail });
         if (result.success) {
           setHasSent(true);
           toast.success(result.message);
@@ -67,7 +68,11 @@ export function ForgotPasswordForm() {
             autoComplete="email"
             required
             disabled={isSubmitting}
-            onChange={() => setHasSent(false)}
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setHasSent(false);
+            }}
           />
         </Field>
 

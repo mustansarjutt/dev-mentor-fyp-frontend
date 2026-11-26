@@ -3,26 +3,24 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { FadeIn } from "@/components/ui/motion";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { FadeIn } from "@/components/ui/motion";
+import { ROLE_OPTIONS, STEP_PATHS } from "@/constants/auth";
 import type { Role } from "@/types/auth";
-import { STEP_PATHS, ROLE_OPTIONS } from "@/constants/auth";
+import { useRegistration } from "./registration-provider";
 import { RoleOption } from "./role-option";
-import { useAppDispatch, useAppSelector } from "@/lib/hooks";
-import { setRole } from "@/lib/features/registration-flow/registrationFlowSlics";
 
 export function ChooseRoleForm({ initialRole }: { initialRole?: Role }) {
   const router = useRouter();
   const [isNavigating, startTransition] = useTransition();
-  const currentRole = useAppSelector((state) => state.registrationFlow.role);
-  const dispatch = useAppDispatch();
+  const { role: currentRole, setRole } = useRegistration();
   const [selectedRole, setSelectedRole] = useState(
     initialRole ?? currentRole ?? "junior",
   );
 
   function handleContinue() {
-    dispatch(setRole(selectedRole));
+    setRole(selectedRole);
     startTransition(() => router.push(STEP_PATHS.account));
   }
 

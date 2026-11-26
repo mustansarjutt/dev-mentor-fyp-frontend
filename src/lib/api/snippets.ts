@@ -1,6 +1,7 @@
 import { API_URL, responseMessage } from "./common";
 import type {
   CreateSnippetResult,
+  DeleteSnippetResult,
   GetMySnippetsResult,
   GetTagsResult,
 } from "@/types/api";
@@ -175,6 +176,46 @@ export async function getMySnippets(
       success: true,
       snippets: data.data,
       meta: data.meta,
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message: "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export async function deleteSnippet(
+  snippetId: string,
+): Promise<DeleteSnippetResult> {
+  try {
+    const response = await fetch(
+      `${API_URL}/code-snippet/${encodeURIComponent(snippetId)}`,
+      {
+        method: "DELETE",
+        credentials: "include",
+      },
+    );
+
+    const data = (await response.json().catch(() => null)) as {
+      message?: string | string[];
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to delete this snippet. Please try again.",
+        ),
+      };
+    }
+
+    return {
+      success: true,
+      message: responseMessage(data, "Code snippet deleted successfully."),
     };
   } catch {
     return {

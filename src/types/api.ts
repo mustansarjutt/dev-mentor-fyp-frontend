@@ -80,3 +80,7 @@ export type CreateSnippetResult =
 export type GetMySnippetsResult =
   | { success: true; snippets: Snippet[]; meta: PaginationMeta }
   | { success: false; message: string; status: number | null };
+
+export type DeleteSnippetResult =
+  | { success: true; message: string }
+  | { success: false; message: string; status: number | null };

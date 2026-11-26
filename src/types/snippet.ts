@@ -75,3 +75,15 @@ export interface SnippetDraft {
 export type SnippetField = keyof SnippetDraft;
 
 export type SnippetErrors = Partial<Record<SnippetField, string>>;
+
+export interface SnippetCardProps {
+  snippet: Snippet;
+  onDelete: (snippet: Snippet) => void;
+  disableDelete?: boolean;
+}
+
+export interface DeleteSnippetDialogProps {
+  snippet: Snippet;
+  onClose: () => void;
+  onDeleted: (snippetId: string) => void;
+}

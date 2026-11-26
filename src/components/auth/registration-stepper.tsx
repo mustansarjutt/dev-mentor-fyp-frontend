@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
-import { useAppSelector } from "@/lib/hooks";
+import { useRegistration } from "./registration-provider";
 import type {
   RegistrationStep,
   RegistrationStepperProps,
@@ -36,7 +36,7 @@ export function RegistrationStepper({
   current,
   className,
 }: RegistrationStepperProps) {
-  const role = useAppSelector((state) => state.registrationFlow.role);
+  const { role } = useRegistration();
   const steps =
     role === "mentor"
       ? STEPS

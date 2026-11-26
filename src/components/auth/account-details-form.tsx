@@ -4,23 +4,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
-import { FadeIn } from "@/components/ui/motion";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { PasswordInput, TextInput } from "@/components/ui/inputs";
-import { validateAccountDetails } from "@/lib/validation/account-details";
-import type { AccountDetailsErrors, AccountDetailsValues } from "@/types/auth";
-import { setEmail } from "@/lib/features/registration-flow/registrationFlowSlics";
-import { useAppDispatch, useAppSelector } from "@/lib/hooks";
-import type { AccountDetailPayload } from "@/types/api";
+import { FadeIn } from "@/components/ui/motion";
 import { STEP_PATHS } from "@/constants/auth";
 import { registerAccount } from "@/lib/api/auth";
+import { validateAccountDetails } from "@/lib/validation/account-details";
+import type { AccountDetailPayload } from "@/types/api";
+import type { AccountDetailsErrors, AccountDetailsValues } from "@/types/auth";
+import { useRegistration } from "./registration-provider";
 import { RegistrationStepper } from "./registration-stepper";
 
 export function AccountDetailsForm() {
   const router = useRouter();
+  const { role, setEmail } = useRegistration();
   const [values, setValues] = useState({
     firstName: "",
     lastName: "",
@@ -29,7 +29,7 @@ export function AccountDetailsForm() {
     confirmPassword: "",
     acceptedTerms: false,
   });
-  
+
   const [touched, setTouched] = useState<
     Partial<Record<keyof AccountDetailsValues, boolean>>
   >({});
@@ -37,9 +37,6 @@ export function AccountDetailsForm() {
   const submitting = useRef(false);
   const validationErrors = validateAccountDetails(values);
   const errors: AccountDetailsErrors = {};
-
-  const role = useAppSelector((state) => state.registrationFlow.role);
-  const dispatch = useAppDispatch();
 
   for (const field of Object.keys(validationErrors) as Array<
     keyof AccountDetailsValues
@@ -106,7 +103,7 @@ export function AccountDetailsForm() {
         }
 
         toast.success(response.message);
-        dispatch(setEmail(payload.email));
+        setEmail(payload.email);
 
         startTransition(() => {
           setValues((current) => ({
