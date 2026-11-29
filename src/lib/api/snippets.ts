@@ -1,23 +1,38 @@
 import { API_URL, responseMessage } from "./common";
 import type {
+  ClaimSnippetResult,
   CreateSnippetResult,
   DeleteSnippetResult,
+  GetClaimedSnippetsParams,
+  GetClaimedSnippetsResult,
   GetMySnippetsResult,
+  GetSnippetByIdResult,
+  GetSnippetQueueParams,
+  GetSnippetQueueResult,
   GetTagsResult,
+  UnclaimSnippetResult,
 } from "@/types/api";
 import type {
   CreateSnippetPayload,
+  MentorSnippet,
   PaginationMeta,
   Snippet,
+  SnippetDetail,
   Tag,
 } from "@/types/snippet";
 
 function extractTags(data: unknown): Tag[] | null {
   const list = Array.isArray(data)
     ? data
-    : data && typeof data === "object" && "tags" in data && Array.isArray(data.tags)
+    : data &&
+        typeof data === "object" &&
+        "tags" in data &&
+        Array.isArray(data.tags)
       ? data.tags
-      : data && typeof data === "object" && "data" in data && Array.isArray(data.data)
+      : data &&
+          typeof data === "object" &&
+          "data" in data &&
+          Array.isArray(data.data)
         ? data.data
         : null;
 
@@ -54,7 +69,10 @@ export async function getTags(signal?: AbortSignal): Promise<GetTagsResult> {
       return {
         success: false,
         status: response.status,
-        message: responseMessage(data, "Unable to load tags. Please try again."),
+        message: responseMessage(
+          data,
+          "Unable to load tags. Please try again.",
+        ),
       };
     }
 
@@ -75,7 +93,8 @@ export async function getTags(signal?: AbortSignal): Promise<GetTagsResult> {
     return {
       success: false,
       status: null,
-      message: "We couldn't reach the server. Check your connection and try again.",
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
     };
   }
 }
@@ -119,7 +138,8 @@ export async function createSnippet(
     return {
       success: false,
       status: null,
-      message: "We couldn't reach the server. Check your connection and try again.",
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
     };
   }
 }
@@ -181,7 +201,8 @@ export async function getMySnippets(
     return {
       success: false,
       status: null,
-      message: "We couldn't reach the server. Check your connection and try again.",
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
     };
   }
 }
@@ -221,7 +242,300 @@ export async function deleteSnippet(
     return {
       success: false,
       status: null,
-      message: "We couldn't reach the server. Check your connection and try again.",
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export async function getSnippetQueue(
+  params?: GetSnippetQueueParams,
+  signal?: AbortSignal,
+): Promise<GetSnippetQueueResult> {
+  const searchParams = new URLSearchParams();
+  if (params?.page !== undefined) {
+    searchParams.set("page", String(params.page));
+  }
+  if (params?.limit !== undefined) {
+    searchParams.set("limit", String(params.limit));
+  }
+  const language = params?.language?.trim();
+  if (language) {
+    searchParams.set("language", language.toUpperCase());
+  }
+  const tagId = params?.tagId?.trim();
+  if (tagId) {
+    searchParams.set("tagId", tagId);
+  }
+  const query = searchParams.toString();
+
+  try {
+    const response = await fetch(
+      `${API_URL}/code-snippet/queue${query ? `?${query}` : ""}`,
+      {
+        cache: "no-store",
+        credentials: "include",
+        signal,
+      },
+    );
+
+    const data = (await response.json().catch(() => null)) as {
+      data?: MentorSnippet[];
+      meta?: PaginationMeta;
+      message?: string | string[];
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to load the review queue. Please try again.",
+        ),
+      };
+    }
+
+    if (!Array.isArray(data?.data) || !data?.meta) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to load the review queue. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      snippets: data.data,
+      meta: data.meta,
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export async function claimSnippet(
+  snippetId: string,
+): Promise<ClaimSnippetResult> {
+  try {
+    const response = await fetch(
+      `${API_URL}/code-snippet/${encodeURIComponent(snippetId)}/claim`,
+      {
+        method: "POST",
+        credentials: "include",
+      },
+    );
+
+    const data = (await response.json().catch(() => null)) as {
+      data?: MentorSnippet;
+      message?: string | string[];
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to claim this snippet. Please try again.",
+        ),
+      };
+    }
+
+    if (!data?.data?.id) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to claim this snippet. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      snippet: data.data,
+      message: responseMessage(data, "Code snippet claimed successfully."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export async function unclaimSnippet(
+  snippetId: string,
+): Promise<UnclaimSnippetResult> {
+  try {
+    const response = await fetch(
+      `${API_URL}/code-snippet/${encodeURIComponent(snippetId)}/unclaim`,
+      {
+        method: "POST",
+        credentials: "include",
+      },
+    );
+
+    const data = (await response.json().catch(() => null)) as {
+      data?: MentorSnippet;
+      message?: string | string[];
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to unclaim this snippet. Please try again.",
+        ),
+      };
+    }
+
+    if (!data?.data?.id) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to unclaim this snippet. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      snippet: data.data,
+      message: responseMessage(data, "Code snippet unclaimed successfully."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export async function getClaimedSnippets(
+  params?: GetClaimedSnippetsParams,
+  signal?: AbortSignal,
+): Promise<GetClaimedSnippetsResult> {
+  const searchParams = new URLSearchParams();
+  if (params?.page !== undefined) {
+    searchParams.set("page", String(params.page));
+  }
+  if (params?.limit !== undefined) {
+    searchParams.set("limit", String(params.limit));
+  }
+  const status = params?.status?.trim();
+  if (status) {
+    searchParams.set("status", status);
+  }
+  const query = searchParams.toString();
+
+  try {
+    const response = await fetch(
+      `${API_URL}/code-snippet/claimed${query ? `?${query}` : ""}`,
+      {
+        cache: "no-store",
+        credentials: "include",
+        signal,
+      },
+    );
+
+    const data = (await response.json().catch(() => null)) as {
+      data?: MentorSnippet[];
+      meta?: PaginationMeta;
+      message?: string | string[];
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to load your claimed snippets. Please try again.",
+        ),
+      };
+    }
+
+    if (!Array.isArray(data?.data) || !data?.meta) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to load your claimed snippets. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      snippets: data.data,
+      meta: data.meta,
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export async function getSnippetById(
+  snippetId: string,
+  signal?: AbortSignal,
+): Promise<GetSnippetByIdResult> {
+  try {
+    const response = await fetch(
+      `${API_URL}/code-snippet/${encodeURIComponent(snippetId)}`,
+      {
+        cache: "no-store",
+        credentials: "include",
+        signal,
+      },
+    );
+
+    const data = (await response.json().catch(() => null)) as {
+      data?: SnippetDetail;
+      message?: string | string[];
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to load this snippet. Please try again.",
+        ),
+      };
+    }
+
+    if (!data?.data?.id) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to load this snippet. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      snippet: data.data,
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
     };
   }
 }

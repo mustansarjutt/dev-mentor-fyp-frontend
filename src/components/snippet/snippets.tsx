@@ -5,6 +5,7 @@ import {
   useDashboard,
 } from "@/components/dashboard/dashboard-shell";
 import { FadeIn } from "@/components/ui/motion";
+import { MentorSnippets } from "./mentor-snippets";
 import { MySnippets } from "./my-snippets";
 
 export function Snippets() {
@@ -19,6 +20,7 @@ export function Snippets() {
             title="Pick snippets"
             description="Pick snippets as per your expertise and help juniors"
           />
+          <MentorSnippets />
         </>
       ) : (
         <>

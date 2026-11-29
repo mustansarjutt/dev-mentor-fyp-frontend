@@ -10,6 +10,11 @@ export interface SnippetTag extends Tag {
   source?: TagSource;
 }
 
+export interface SnippetTagItem extends Tag {
+  slug: string;
+  source: TagSource;
+}
+
 export type SnippetLanguage =
   | "javascript"
   | "typescript"
@@ -24,6 +29,8 @@ export type SnippetLanguage =
   | "css"
   | "json";
 
+export type SnippetApiLanguage = Uppercase<SnippetLanguage>;
+
 export type SnippetStatus =
   | "DRAFT"
   | "PENDING_AI"
@@ -32,10 +39,19 @@ export type SnippetStatus =
   | "COMPLETED"
   | "REJECTED";
 
+export type MentorClaimedSnippetStatus = "UNDER_REVIEW" | "COMPLETED";
+
+export interface SnippetParticipant {
+  id: string;
+  firstName: string;
+  lastName: string;
+  avatarUrl: string | null;
+}
+
 export interface Snippet {
   id: string;
   title: string;
-  language: SnippetLanguage;
+  language: SnippetLanguage | SnippetApiLanguage;
   code: string;
   description: string;
   status: SnippetStatus;
@@ -47,6 +63,16 @@ export interface Snippet {
   createdAt: string;
   updatedAt: string;
   tags: SnippetTag[];
+}
+
+export interface MentorSnippet extends Snippet {
+  language: SnippetApiLanguage;
+  tags: SnippetTagItem[];
+  author: SnippetParticipant;
+}
+
+export interface SnippetDetail extends MentorSnippet {
+  assignedMentor: SnippetParticipant | null;
 }
 
 export interface PaginationMeta {
@@ -86,4 +112,19 @@ export interface DeleteSnippetDialogProps {
   snippet: Snippet;
   onClose: () => void;
   onDeleted: (snippetId: string) => void;
+}
+
+export interface MentorSnippetCardProps {
+  snippet: MentorSnippet;
+  mode: "queue" | "claimed";
+  onClaim?: (snippet: MentorSnippet) => void;
+  onUnclaim?: (snippet: MentorSnippet) => void;
+  isClaiming?: boolean;
+  disableActions?: boolean;
+}
+
+export interface UnclaimSnippetDialogProps {
+  snippet: Pick<MentorSnippet, "id" | "title">;
+  onClose: () => void;
+  onUnclaimed: (snippet: MentorSnippet) => void;
 }

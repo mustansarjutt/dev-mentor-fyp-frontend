@@ -1,27 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/ui/icon";
 import {
   SNIPPET_LANGUAGE_LABELS,
   SNIPPET_STATUS_LABELS,
+  SNIPPET_STATUS_STYLES,
 } from "@/constants/snippet";
 import { cn } from "@/lib/cn";
-import type {
-  SnippetCardProps,
-  SnippetLanguage,
-  SnippetStatus,
-} from "@/types/snippet";
-
-const STATUS_STYLES: Record<SnippetStatus, string> = {
-  DRAFT: "border-slate-200 bg-slate-100 text-slate-700",
-  PENDING_AI: "border-sky-200/80 bg-sky-50 text-brand-strong",
-  AWAITING_MENTOR: "border-amber-200/80 bg-amber-50 text-amber-800",
-  UNDER_REVIEW: "border-indigo-200/80 bg-indigo-50 text-indigo-800",
-  COMPLETED: "border-emerald-200/80 bg-emerald-50 text-emerald-800",
-  REJECTED: "border-rose-200/80 bg-rose-50 text-rose-800",
-};
+import type { SnippetCardProps, SnippetLanguage } from "@/types/snippet";
 
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -47,7 +36,7 @@ export function SnippetCard({
     SNIPPET_LANGUAGE_LABELS[normalizedLanguage] ?? snippet.language;
   const statusLabel = SNIPPET_STATUS_LABELS[snippet.status] ?? snippet.status;
   const statusStyle =
-    STATUS_STYLES[snippet.status] ??
+    SNIPPET_STATUS_STYLES[snippet.status] ??
     "border-slate-200 bg-slate-100 text-slate-700";
   const displayDate = formatSnippetDate(
     snippet.submittedAt ?? snippet.createdAt,
@@ -97,6 +86,14 @@ export function SnippetCard({
               </time>
             ) : null}
 
+            <Link
+              href={`/dashboard/snippet/${snippet.id}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-brand-strong transition outline-hidden hover:border-sky-200 hover:bg-sky-50 focus-visible:ring-3 focus-visible:ring-brand/25"
+            >
+              <Icon src="/icons/eye.svg" size={14} />
+              <span>Details</span>
+            </Link>
+
             <button
               type="button"
               onClick={() => onDelete(snippet)}
@@ -113,7 +110,12 @@ export function SnippetCard({
         </div>
 
         <h2 className="mt-3.5 wrap-break-word font-jakarta text-lg font-bold tracking-tight text-ink sm:text-xl">
-          {snippet.title}
+          <Link
+            href={`/dashboard/snippet/${snippet.id}`}
+            className="rounded outline-hidden transition hover:text-brand-strong focus-visible:ring-3 focus-visible:ring-brand/25"
+          >
+            {snippet.title}
+          </Link>
         </h2>
 
         {snippet.description ? (

@@ -1,5 +1,14 @@
 import type { Role } from "./auth";
-import type { PaginationMeta, Snippet, Tag } from "./snippet";
+import type {
+  MentorClaimedSnippetStatus,
+  MentorSnippet,
+  PaginationMeta,
+  Snippet,
+  SnippetApiLanguage,
+  SnippetDetail,
+  SnippetLanguage,
+  Tag,
+} from "./snippet";
 import type { User, UserRole } from "./user";
 
 export interface AccountDetailPayload {
@@ -83,4 +92,37 @@ export type GetMySnippetsResult =
 
 export type DeleteSnippetResult =
   | { success: true; message: string }
+  | { success: false; message: string; status: number | null };
+
+export interface GetSnippetQueueParams {
+  page?: number;
+  limit?: number;
+  language?: SnippetLanguage | SnippetApiLanguage;
+  tagId?: string;
+}
+
+export type GetSnippetQueueResult =
+  | { success: true; snippets: MentorSnippet[]; meta: PaginationMeta }
+  | { success: false; message: string; status: number | null };
+
+export type ClaimSnippetResult =
+  | { success: true; message: string; snippet: MentorSnippet }
+  | { success: false; message: string; status: number | null };
+
+export type UnclaimSnippetResult =
+  | { success: true; message: string; snippet: MentorSnippet }
+  | { success: false; message: string; status: number | null };
+
+export interface GetClaimedSnippetsParams {
+  page?: number;
+  limit?: number;
+  status?: MentorClaimedSnippetStatus;
+}
+
+export type GetClaimedSnippetsResult =
+  | { success: true; snippets: MentorSnippet[]; meta: PaginationMeta }
+  | { success: false; message: string; status: number | null };
+
+export type GetSnippetByIdResult =
+  | { success: true; snippet: SnippetDetail }
   | { success: false; message: string; status: number | null };
