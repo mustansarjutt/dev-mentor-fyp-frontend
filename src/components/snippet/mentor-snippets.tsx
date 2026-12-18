@@ -10,15 +10,19 @@ import {
   MAX_ACTIVE_MENTOR_CLAIMS,
   MENTOR_CLAIMED_STATUS_FILTERS,
   SNIPPET_LANGUAGES,
+  TAG_FILTER_LIMIT,
 } from "@/constants/snippet";
 import {
   claimSnippet,
   getClaimedSnippets,
+  getClaimStats,
   getSnippetQueue,
   getTags,
 } from "@/lib/api/snippets";
 import { cn } from "@/lib/cn";
 import type {
+  ClaimedSnippet,
+  ClaimStats,
   MentorClaimedSnippetStatus,
   MentorSnippet,
   PaginationMeta,
@@ -26,6 +30,7 @@ import type {
   Tag,
 } from "@/types/snippet";
 import type { MentorProfile } from "@/types/user";
+import { FilterSelect } from "./filter-select";
 import { MentorSnippetCard } from "./mentor-snippet-card";
 import { UnclaimSnippetDialog } from "./unclaim-snippet-dialog";
 
@@ -33,9 +38,6 @@ const PAGE_LIMIT = 10;
 
 type MentorTab = "queue" | "claimed";
 type ClaimedStatusFilter = MentorClaimedSnippetStatus | "ALL";
-
-const filterSelectClass =
-  "h-10.5 w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white pr-9 pl-10 text-sm font-medium text-slate-700 transition outline-hidden hover:border-slate-300 focus:border-brand focus:ring-3 focus:ring-brand/15";
 
 export function MentorSnippets() {
   const id = useId();
@@ -49,8 +51,8 @@ export function MentorSnippets() {
   const [tags, setTags] = useState<Tag[]>([]);
   const [isLoadingTags, setIsLoadingTags] = useState(isApprovedMentor);
 
-  const [activeClaimCount, setActiveClaimCount] = useState<number | null>(null);
-  const [activeClaimVersion, setActiveClaimVersion] = useState(0);
+  const [claimStats, setClaimStats] = useState<ClaimStats | null>(null);
+  const [claimStatsVersion, setClaimStatsVersion] = useState(0);
 
   const [queueQuery, setQueueQuery] = useState<{
     page: number;
@@ -81,7 +83,7 @@ export function MentorSnippets() {
     version: 0,
     silent: false,
   });
-  const [claimedSnippets, setClaimedSnippets] = useState<MentorSnippet[]>([]);
+  const [claimedSnippets, setClaimedSnippets] = useState<ClaimedSnippet[]>([]);
   const [claimedMeta, setClaimedMeta] = useState<PaginationMeta | null>(null);
   const [isLoadingClaimed, setIsLoadingClaimed] = useState(true);
   const [claimedError, setClaimedError] = useState<string>();
@@ -94,11 +96,8 @@ export function MentorSnippets() {
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadActiveClaimCount() {
-      const result = await getClaimedSnippets(
-        { status: "UNDER_REVIEW", page: 1, limit: 1 },
-        controller.signal,
-      );
+    async function loadClaimStats() {
+      const result = await getClaimStats(controller.signal);
       if (controller.signal.aborted) return;
 
       if (!result.success) {
@@ -106,12 +105,12 @@ export function MentorSnippets() {
         return;
       }
 
-      setActiveClaimCount(result.meta.total);
+      setClaimStats(result.stats);
     }
 
-    void loadActiveClaimCount();
+    void loadClaimStats();
     return () => controller.abort();
-  }, [activeClaimVersion, onUnauthorized]);
+  }, [claimStatsVersion, onUnauthorized]);
 
   useEffect(() => {
     if (!isApprovedMentor) return;
@@ -120,7 +119,10 @@ export function MentorSnippets() {
 
     async function loadFilterTags() {
       setIsLoadingTags(true);
-      const result = await getTags(controller.signal);
+      const result = await getTags(
+        { limit: TAG_FILTER_LIMIT },
+        controller.signal,
+      );
       if (controller.signal.aborted) return;
 
       if (!result.success) {
@@ -248,9 +250,6 @@ export function MentorSnippets() {
 
       setClaimedSnippets(result.snippets);
       setClaimedMeta(result.meta);
-      if (claimedQuery.status === "UNDER_REVIEW") {
-        setActiveClaimCount(result.meta.total);
-      }
       setClaimedError(undefined);
       setIsLoadingClaimed(false);
     }
@@ -274,8 +273,8 @@ export function MentorSnippets() {
           return;
         }
         toast.error(result.message);
-        if (result.status === 409) {
-          setActiveClaimVersion((version) => version + 1);
+        if (result.status === 404 || result.status === 409) {
+          setClaimStatsVersion((version) => version + 1);
           setQueueQuery((current) => ({
             ...current,
             version: current.version + 1,
@@ -286,10 +285,7 @@ export function MentorSnippets() {
       }
 
       toast.success(result.message);
-      setActiveClaimCount((count) =>
-        count === null ? 1 : Math.min(MAX_ACTIVE_MENTOR_CLAIMS, count + 1),
-      );
-      setActiveClaimVersion((version) => version + 1);
+      setClaimStatsVersion((version) => version + 1);
       setClaimedQuery((current) => ({
         ...current,
         version: current.version + 1,
@@ -331,10 +327,7 @@ export function MentorSnippets() {
 
   function handleSnippetUnclaimed(unclaimed: MentorSnippet) {
     setSnippetToUnclaim(null);
-    setActiveClaimCount((count) =>
-      count === null ? null : Math.max(0, count - 1),
-    );
-    setActiveClaimVersion((version) => version + 1);
+    setClaimStatsVersion((version) => version + 1);
     setQueueQuery((current) => ({
       ...current,
       version: current.version + 1,
@@ -371,8 +364,9 @@ export function MentorSnippets() {
   }
 
   const hasQueueFilters = Boolean(queueQuery.language || queueQuery.tagId);
-  const isAtClaimLimit =
-    activeClaimCount !== null && activeClaimCount >= MAX_ACTIVE_MENTOR_CLAIMS;
+  const maxActiveClaims =
+    claimStats?.maxActiveClaims ?? MAX_ACTIVE_MENTOR_CLAIMS;
+  const isAtClaimLimit = claimStats?.remainingClaims === 0;
 
   return (
     <div className="space-y-6">
@@ -380,7 +374,7 @@ export function MentorSnippets() {
         <div
           role="tablist"
           aria-label="Mentor snippet views"
-          className="inline-flex rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xs"
+          className="inline-flex rounded-2xl border border-slate-200 bg-card p-1.5 shadow-2xs"
         >
           <button
             id={`${id}-tab-queue`}
@@ -428,7 +422,7 @@ export function MentorSnippets() {
           >
             <Icon src="/icons/shield.svg" size={16} />
             <span>My claimed</span>
-            {activeClaimCount !== null ? (
+            {claimStats ? (
               <span
                 className={cn(
                   "rounded-md px-1.5 py-0.5 text-xs font-bold",
@@ -437,26 +431,39 @@ export function MentorSnippets() {
                     : "bg-sky-50 text-brand-strong",
                 )}
               >
-                {activeClaimCount}
+                {claimStats.activeClaims}
               </span>
             ) : null}
           </button>
         </div>
 
-        <div
-          className={cn(
-            "inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold",
-            isAtClaimLimit
-              ? "border-amber-200 bg-amber-50 text-amber-800"
-              : "border-sky-200/80 bg-sky-50 text-brand-strong",
-          )}
-        >
-          <Icon src="/icons/clock.svg" size={15} />
-          <span>
-            {activeClaimCount === null
-              ? `Up to ${MAX_ACTIVE_MENTOR_CLAIMS} active reviews`
-              : `${activeClaimCount} / ${MAX_ACTIVE_MENTOR_CLAIMS} active reviews`}
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className={cn(
+              "inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold",
+              isAtClaimLimit
+                ? "border-amber-200 bg-amber-50 text-amber-800"
+                : "border-sky-200/80 bg-sky-50 text-brand-strong",
+            )}
+          >
+            <Icon src="/icons/clock.svg" size={15} />
+            <span>
+              {claimStats
+                ? `${claimStats.activeClaims} / ${maxActiveClaims} active reviews`
+                : `Up to ${maxActiveClaims} active reviews`}
+            </span>
+          </div>
+
+          {claimStats ? (
+            <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800">
+              <Icon src="/icons/check.svg" size={15} />
+              <span>
+                {claimStats.completedReviews}{" "}
+                {claimStats.completedReviews === 1 ? "review" : "reviews"}{" "}
+                completed
+              </span>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -474,99 +481,49 @@ export function MentorSnippets() {
             />
           ) : (
             <>
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+              <div className="rounded-2xl border border-slate-200 bg-card p-4 shadow-2xs sm:p-5">
                 <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                  <div>
-                    <label
-                      htmlFor={`${id}-language-filter`}
-                      className="mb-1.5 block text-xs font-semibold text-slate-600"
-                    >
-                      Language
-                    </label>
-                    <div className="relative">
-                      <Icon
-                        src="/icons/code.svg"
-                        size={16}
-                        className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
-                      />
-                      <select
-                        id={`${id}-language-filter`}
-                        value={queueQuery.language}
-                        onChange={(event) =>
-                          setQueueQuery((current) => ({
-                            ...current,
-                            page: 1,
-                            language: event.target.value as
-                              | SnippetLanguage
-                              | "",
-                            silent: false,
-                          }))
-                        }
-                        className={filterSelectClass}
-                      >
-                        <option value="">All languages</option>
-                        {SNIPPET_LANGUAGES.map((lang) => (
-                          <option key={lang.value} value={lang.value}>
-                            {lang.label}
-                          </option>
-                        ))}
-                      </select>
-                      <Icon
-                        src="/icons/chevron-down.svg"
-                        size={18}
-                        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-500"
-                      />
-                    </div>
-                  </div>
+                  <FilterSelect
+                    id={`${id}-language-filter`}
+                    label="Language"
+                    icon="/icons/code.svg"
+                    value={queueQuery.language}
+                    allLabel="All languages"
+                    options={SNIPPET_LANGUAGES}
+                    onChange={(value) =>
+                      setQueueQuery((current) => ({
+                        ...current,
+                        page: 1,
+                        language: value as SnippetLanguage | "",
+                        silent: false,
+                      }))
+                    }
+                  />
 
-                  <div>
-                    <label
-                      htmlFor={`${id}-tag-filter`}
-                      className="mb-1.5 block text-xs font-semibold text-slate-600"
-                    >
-                      Topic tag
-                    </label>
-                    <div className="relative">
-                      <Icon
-                        src="/icons/document.svg"
-                        size={16}
-                        className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
-                      />
-                      <select
-                        id={`${id}-tag-filter`}
-                        value={queueQuery.tagId}
-                        disabled={isLoadingTags && tags.length === 0}
-                        onChange={(event) =>
-                          setQueueQuery((current) => ({
-                            ...current,
-                            page: 1,
-                            tagId: event.target.value,
-                            silent: false,
-                          }))
-                        }
-                        className={cn(
-                          filterSelectClass,
-                          "disabled:cursor-not-allowed disabled:opacity-60",
-                        )}
-                      >
-                        <option value="">
-                          {isLoadingTags && tags.length === 0
-                            ? "Loading tags..."
-                            : "All tags"}
-                        </option>
-                        {tags.map((tag) => (
-                          <option key={tag.id} value={tag.id}>
-                            {tag.name}
-                          </option>
-                        ))}
-                      </select>
-                      <Icon
-                        src="/icons/chevron-down.svg"
-                        size={18}
-                        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-500"
-                      />
-                    </div>
-                  </div>
+                  <FilterSelect
+                    id={`${id}-tag-filter`}
+                    label="Topic tag"
+                    icon="/icons/document.svg"
+                    value={queueQuery.tagId}
+                    allLabel={
+                      isLoadingTags && tags.length === 0
+                        ? "Loading tags..."
+                        : "All tags"
+                    }
+                    options={tags.map((tag) => ({
+                      value: tag.id,
+                      label: tag.name,
+                    }))}
+                    disabled={isLoadingTags && tags.length === 0}
+                    onChange={(value) =>
+                      setQueueQuery((current) => ({
+                        ...current,
+                        page: 1,
+                        tagId: value,
+                        silent: false,
+                      }))
+                    }
+                  />
 
                   {hasQueueFilters ? (
                     <button
@@ -613,8 +570,8 @@ export function MentorSnippets() {
                       size={18}
                       className="shrink-0 text-amber-700"
                     />
-                    You have {MAX_ACTIVE_MENTOR_CLAIMS} active snippets under
-                    review. Complete or unclaim one before claiming another.
+                    You have {maxActiveClaims} active snippets under review.
+                    Finish or release a review before claiming another.
                   </p>
                   <button
                     type="button"
@@ -643,7 +600,7 @@ export function MentorSnippets() {
               ) : queueSnippets.length === 0 ? (
                 <section
                   aria-labelledby={`${id}-empty-queue-heading`}
-                  className="flex flex-col items-center rounded-3xl border border-slate-200 bg-white px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
+                  className="flex flex-col items-center rounded-3xl border border-slate-200 bg-card px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
                 >
                   <span className="flex size-16 items-center justify-center rounded-2xl bg-sky-50 text-brand-strong">
                     <Icon src="/icons/code.svg" size={28} />
@@ -737,7 +694,7 @@ export function MentorSnippets() {
           aria-labelledby={`${id}-tab-claimed`}
           className="space-y-6"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-card p-3.5 shadow-2xs sm:px-5">
             <div
               role="group"
               aria-label="Filter claimed snippets by status"
@@ -763,7 +720,7 @@ export function MentorSnippets() {
                       "cursor-pointer rounded-xl border px-3.5 py-2 text-xs font-semibold transition outline-hidden focus-visible:ring-3 focus-visible:ring-brand/25",
                       isSelected
                         ? "border-brand bg-sky-50 text-brand-strong"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-ink",
+                        : "border-slate-200 bg-card text-slate-600 hover:border-slate-300 hover:text-ink",
                     )}
                   >
                     {filter.label}
@@ -796,7 +753,7 @@ export function MentorSnippets() {
           ) : claimedSnippets.length === 0 ? (
             <section
               aria-labelledby={`${id}-empty-claimed-heading`}
-              className="flex flex-col items-center rounded-3xl border border-slate-200 bg-white px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
+              className="flex flex-col items-center rounded-3xl border border-slate-200 bg-card px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
             >
               <span className="flex size-16 items-center justify-center rounded-2xl bg-sky-50 text-brand-strong">
                 <Icon src="/icons/shield.svg" size={28} />
@@ -909,7 +866,7 @@ function MentorApprovalNotice({
   return (
     <section
       aria-labelledby="mentor-approval-heading"
-      className="flex flex-col items-center rounded-3xl border border-slate-200 bg-white px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
+      className="flex flex-col items-center rounded-3xl border border-slate-200 bg-card px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
     >
       <span
         className={cn(
@@ -954,7 +911,7 @@ function SnippetListSkeleton({ label }: { label: string }) {
       {[1, 2, 3].map((item) => (
         <div
           key={item}
-          className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs"
+          className="rounded-3xl border border-slate-200 bg-card p-6 shadow-2xs"
         >
           <div className="flex items-center gap-2">
             <span className="h-6 w-24 animate-pulse rounded-lg bg-slate-200/80" />
@@ -991,7 +948,7 @@ function SnippetListError({
   return (
     <section
       role="alert"
-      className="flex flex-col items-center rounded-3xl border border-rose-200 bg-white p-8 text-center shadow-2xs"
+      className="flex flex-col items-center rounded-3xl border border-rose-200 bg-card p-8 text-center shadow-2xs"
     >
       <span className="flex size-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
         <Icon src="/icons/alert-circle.svg" size={24} />
@@ -1023,7 +980,7 @@ function SnippetsPagination({
   return (
     <nav
       aria-label={label}
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-2xs"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-card px-5 py-3.5 shadow-2xs"
     >
       <button
         type="button"

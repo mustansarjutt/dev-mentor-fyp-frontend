@@ -51,13 +51,22 @@ export type ResetPasswordFormProps = {
 export interface RegistrationState {
   role: Role | null;
   email: string | null;
+  verified: boolean;
 }
 
 export type RegistrationContextValue = RegistrationState & {
   setRole: (role: Role) => void;
   setEmail: (email: string) => void;
   clearEmail: (email: string) => void;
+  markVerified: () => void;
   clearState: () => void;
+};
+
+export type MentorDetailsValues = {
+  githubUrl: string;
+  yearsExperience: string;
+  expertise: string;
+  bio: string;
 };
 
 export type ResetPasswordFields = {

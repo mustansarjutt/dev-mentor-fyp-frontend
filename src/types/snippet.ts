@@ -65,14 +65,75 @@ export interface Snippet {
   tags: SnippetTag[];
 }
 
+export interface ReviewSummary {
+  id: string;
+  verdict: ReviewVerdict;
+  createdAt: string;
+}
+
+export interface AuthorSnippet extends Snippet {
+  review: ReviewSummary | null;
+}
+
 export interface MentorSnippet extends Snippet {
   language: SnippetApiLanguage;
   tags: SnippetTagItem[];
   author: SnippetParticipant;
 }
 
+export interface ClaimedSnippet extends MentorSnippet {
+  review: ReviewSummary | null;
+  claimExpiresAt: string | null;
+}
+
 export interface SnippetDetail extends MentorSnippet {
   assignedMentor: SnippetParticipant | null;
+  review: SnippetReview | null;
+}
+
+export interface ClaimStats {
+  activeClaims: number;
+  maxActiveClaims: number;
+  remainingClaims: number;
+  completedReviews: number;
+}
+
+export type ReviewVerdict =
+  | "GOOD"
+  | "NEEDS_IMPROVEMENT"
+  | "CRITICAL_ISSUES";
+
+export type CommentSeverity =
+  | "PRAISE"
+  | "SUGGESTION"
+  | "WARNING"
+  | "ISSUE";
+
+export interface ReviewInlineComment {
+  id: string;
+  reviewId: string;
+  startLine: number;
+  endLine: number;
+  severity: CommentSeverity;
+  body: string;
+  suggestedCode: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SnippetReview {
+  id: string;
+  snippetId: string;
+  mentorId: string | null;
+  verdict: ReviewVerdict;
+  summary: string;
+  strengths: string | null;
+  improvements: string | null;
+  refactoredCode: string | null;
+  createdAt: string;
+  updatedAt: string;
+  mentor: SnippetParticipant | null;
+  inlineComments: ReviewInlineComment[];
 }
 
 export interface PaginationMeta {
@@ -88,6 +149,28 @@ export interface CreateSnippetPayload {
   code: string;
   description: string;
   tagIds: string[];
+  saveAsDraft?: boolean;
+}
+
+export type UpdateSnippetPayload = Partial<
+  Omit<CreateSnippetPayload, "saveAsDraft">
+>;
+
+export interface ReviewInlineCommentPayload {
+  startLine: number;
+  endLine: number;
+  severity?: CommentSeverity;
+  body: string;
+  suggestedCode?: string;
+}
+
+export interface SubmitSnippetReviewPayload {
+  verdict: ReviewVerdict;
+  summary: string;
+  strengths?: string;
+  improvements?: string;
+  refactoredCode?: string;
+  inlineComments?: ReviewInlineCommentPayload[];
 }
 
 export interface SnippetDraft {
@@ -102,20 +185,49 @@ export type SnippetField = keyof SnippetDraft;
 
 export type SnippetErrors = Partial<Record<SnippetField, string>>;
 
+export interface TagSelectorProps {
+  id: string;
+  tags: Tag[];
+  selectedTags: Tag[];
+  search: string;
+  isLoading: boolean;
+  loadError?: string;
+  disabled?: boolean;
+  describedBy?: string;
+  onSearchChange: (search: string) => void;
+  onToggleTag: (tagId: string) => void;
+  onClearTags: () => void;
+  onRetry: () => void;
+}
+
+export interface FilterSelectProps {
+  id: string;
+  label: string;
+  icon: string;
+  value: string;
+  allLabel: string;
+  options: ReadonlyArray<{ value: string; label: string }>;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}
+
 export interface SnippetCardProps {
-  snippet: Snippet;
-  onDelete: (snippet: Snippet) => void;
-  disableDelete?: boolean;
+  snippet: AuthorSnippet;
+  onDelete: (snippet: AuthorSnippet) => void;
+  onSubmit: (snippet: AuthorSnippet) => void;
+  isSubmitting?: boolean;
+  disableActions?: boolean;
 }
 
 export interface DeleteSnippetDialogProps {
-  snippet: Snippet;
+  snippet: Pick<Snippet, "id" | "title">;
   onClose: () => void;
   onDeleted: (snippetId: string) => void;
+  onStale: () => void;
 }
 
 export interface MentorSnippetCardProps {
-  snippet: MentorSnippet;
+  snippet: MentorSnippet & Partial<Pick<ClaimedSnippet, "review" | "claimExpiresAt">>;
   mode: "queue" | "claimed";
   onClaim?: (snippet: MentorSnippet) => void;
   onUnclaim?: (snippet: MentorSnippet) => void;
@@ -127,4 +239,57 @@ export interface UnclaimSnippetDialogProps {
   snippet: Pick<MentorSnippet, "id" | "title">;
   onClose: () => void;
   onUnclaimed: (snippet: MentorSnippet) => void;
+}
+
+export interface InlineCommentDraft {
+  clientId: string;
+  startLine: string;
+  endLine: string;
+  severity: CommentSeverity;
+  body: string;
+  suggestedCode: string;
+}
+
+export interface ReviewFormDraft {
+  verdict: ReviewVerdict | "";
+  summary: string;
+  strengths: string;
+  improvements: string;
+  refactoredCode: string;
+  inlineComments: InlineCommentDraft[];
+}
+
+export interface InlineCommentErrors {
+  lines?: string;
+  severity?: string;
+  body?: string;
+  suggestedCode?: string;
+}
+
+export interface ReviewFormErrors {
+  verdict?: string;
+  summary?: string;
+  strengths?: string;
+  improvements?: string;
+  refactoredCode?: string;
+  inlineComments?: string;
+  commentErrors: Record<string, InlineCommentErrors>;
+}
+
+export interface CodeLineSelection {
+  startLine: number;
+  endLine: number;
+}
+
+export interface CodeLineMarker {
+  startLine: number;
+  endLine: number;
+  severity: CommentSeverity;
+}
+
+export interface ClaimExpiryNoticeProps {
+  expiresAt: string;
+  canRenew: boolean;
+  isRenewing: boolean;
+  onRenew: () => void;
 }

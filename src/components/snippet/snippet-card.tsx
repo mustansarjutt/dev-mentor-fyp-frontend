@@ -5,30 +5,30 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/ui/icon";
 import {
+  REVIEW_VERDICT_LABELS,
+  REVIEW_VERDICT_STYLES,
   SNIPPET_LANGUAGE_LABELS,
   SNIPPET_STATUS_LABELS,
   SNIPPET_STATUS_STYLES,
 } from "@/constants/snippet";
 import { cn } from "@/lib/cn";
+import {
+  canEditSnippet,
+  canSubmitSnippet,
+  getSnippetLineCount,
+} from "@/lib/snippet";
 import type { SnippetCardProps, SnippetLanguage } from "@/types/snippet";
+import { formatSnippetDate } from "./mentor-snippet-card";
 
-const dateFormatter = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-
-function formatSnippetDate(isoDate: string | null | undefined): string | null {
-  if (!isoDate) return null;
-  const parsed = new Date(isoDate);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return dateFormatter.format(parsed);
-}
+const actionClass =
+  "inline-flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-brand-strong transition outline-hidden hover:border-sky-200 hover:bg-sky-50 focus-visible:ring-3 focus-visible:ring-brand/25";
 
 export function SnippetCard({
   snippet,
   onDelete,
-  disableDelete = false,
+  onSubmit,
+  isSubmitting = false,
+  disableActions = false,
 }: SnippetCardProps) {
   const [copied, setCopied] = useState(false);
   const normalizedLanguage = snippet.language.toLowerCase() as SnippetLanguage;
@@ -41,9 +41,8 @@ export function SnippetCard({
   const displayDate = formatSnippetDate(
     snippet.submittedAt ?? snippet.createdAt,
   );
-  const lineCount = snippet.code
-    ? snippet.code.split(/\r\n|\r|\n/).length
-    : 0;
+  const lineCount = snippet.code ? getSnippetLineCount(snippet.code) : 0;
+  const isEditable = canEditSnippet(snippet.status);
 
   async function handleCopyCode() {
     try {
@@ -57,7 +56,7 @@ export function SnippetCard({
   }
 
   return (
-    <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] transition hover:border-slate-300/90">
+    <article className="overflow-hidden rounded-3xl border border-slate-200 bg-card shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] transition hover:border-slate-300/90">
       <div className="p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
@@ -73,9 +72,20 @@ export function SnippetCard({
             >
               {statusLabel}
             </span>
+            {snippet.review ? (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1",
+                  REVIEW_VERDICT_STYLES[snippet.review.verdict],
+                )}
+              >
+                <Icon src="/icons/check.svg" size={13} />
+                {REVIEW_VERDICT_LABELS[snippet.review.verdict]}
+              </span>
+            ) : null}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             {displayDate ? (
               <time
                 dateTime={snippet.submittedAt ?? snippet.createdAt}
@@ -86,26 +96,53 @@ export function SnippetCard({
               </time>
             ) : null}
 
-            <Link
-              href={`/dashboard/snippet/${snippet.id}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-brand-strong transition outline-hidden hover:border-sky-200 hover:bg-sky-50 focus-visible:ring-3 focus-visible:ring-brand/25"
-            >
+            <Link href={`/dashboard/snippet/${snippet.id}`} className={actionClass}>
               <Icon src="/icons/eye.svg" size={14} />
               <span>Details</span>
             </Link>
 
-            <button
-              type="button"
-              onClick={() => onDelete(snippet)}
-              disabled={disableDelete}
-              aria-haspopup="dialog"
-              aria-label={`Delete snippet: ${snippet.title}`}
-              title="Delete snippet"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition outline-hidden enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-700 focus-visible:ring-3 focus-visible:ring-rose-500/25 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Icon src="/icons/trash.svg" size={14} />
-              <span>Delete</span>
-            </button>
+            {isEditable ? (
+              <Link
+                href={`/dashboard/snippet/${snippet.id}/edit`}
+                aria-label={`Edit snippet: ${snippet.title}`}
+                className={actionClass}
+              >
+                <Icon src="/icons/pencil.svg" size={14} />
+                <span>Edit</span>
+              </Link>
+            ) : null}
+
+            {canSubmitSnippet(snippet.status) ? (
+              <button
+                type="button"
+                onClick={() => onSubmit(snippet)}
+                disabled={disableActions}
+                aria-busy={isSubmitting || undefined}
+                aria-label={`Submit snippet for review: ${snippet.title}`}
+                className={cn(
+                  actionClass,
+                  "cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+                )}
+              >
+                <Icon src="/icons/arrow-right.svg" size={14} />
+                <span>{isSubmitting ? "Submitting..." : "Submit"}</span>
+              </button>
+            ) : null}
+
+            {isEditable ? (
+              <button
+                type="button"
+                onClick={() => onDelete(snippet)}
+                disabled={disableActions}
+                aria-haspopup="dialog"
+                aria-label={`Delete snippet: ${snippet.title}`}
+                title="Delete snippet"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition outline-hidden enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-700 focus-visible:ring-3 focus-visible:ring-rose-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Icon src="/icons/trash.svg" size={14} />
+                <span>Delete</span>
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -164,7 +201,7 @@ export function SnippetCard({
           </span>
         </summary>
 
-        <div className="border-t border-slate-200 bg-slate-900 text-slate-100">
+        <div className="scheme-light border-t border-slate-200 bg-slate-900 text-slate-100 dark:border-white/10">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-slate-950/50 px-4 py-2.5 sm:px-6">
             <span className="text-xs font-semibold text-slate-300">
               {languageLabel}

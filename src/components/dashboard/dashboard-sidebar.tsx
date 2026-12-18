@@ -6,13 +6,14 @@ import { useEffect, useRef } from "react";
 import { BlueprintGrid, Logo } from "@/components/ui/brand";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { ThemeToggle } from "@/components/ui/theme";
 import { DASHBOARD_NAV_ITEMS } from "@/constants/dashboard";
 import { cn } from "@/lib/cn";
 import { useDashboard } from "./dashboard-shell";
 
 export function DashboardSidebar() {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-68 shrink-0 flex-col overflow-hidden bg-brand-gradient text-white lg:flex lg:rounded-b-none lg:rounded-r-3xl xl:w-72">
+    <aside className="sticky top-0 hidden h-dvh w-68 shrink-0 flex-col overflow-hidden bg-brand-gradient text-white lg:flex lg:rounded-b-none lg:rounded-r-3xl xl:w-72 dark:ring-1 dark:ring-white/5">
       <SidebarContent />
     </aside>
   );
@@ -44,7 +45,7 @@ export function MobileDashboardSidebar() {
         aria-haspopup="dialog"
         aria-controls="mobile-dashboard-sidebar"
         onClick={() => drawerRef.current?.showModal()}
-        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-brand-strong shadow-sm transition outline-hidden hover:bg-sky-50 focus-visible:ring-4 focus-visible:ring-brand/25 lg:hidden"
+        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-card text-brand-strong shadow-sm transition outline-hidden hover:bg-sky-50 focus-visible:ring-4 focus-visible:ring-brand/25 lg:hidden"
       >
         <span aria-hidden className="flex flex-col gap-1">
           <span className="h-0.5 w-5 rounded-full bg-current" />
@@ -113,7 +114,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
                     className={cn(
                       "flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm transition outline-hidden focus-visible:ring-4 focus-visible:ring-white/30 sm:px-4",
                       isActive
-                        ? "bg-white font-semibold text-brand-strong shadow-sm hover:bg-sky-50"
+                        ? "bg-card font-semibold text-brand-strong shadow-sm hover:bg-sky-50 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
                         : "font-medium text-white/80 hover:bg-white/10 hover:text-white",
                     )}
                   >
@@ -126,7 +127,8 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
           </ul>
         </nav>
 
-        <div className="mt-auto border-t border-white/20 pt-4 lg:pt-6">
+        <div className="mt-auto flex gap-3 border-t border-white/20 pt-4 lg:pt-6">
+          <ThemeToggle className="size-11" />
           <Button
             variant="outline"
             onClick={onLogout}

@@ -159,7 +159,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   if (!result.success) {
     return (
       <main className="flex min-h-dvh items-center justify-center px-6">
-        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-card p-8 text-center shadow-sm">
           <Icon
             src="/icons/alert-circle.svg"
             size={32}
@@ -204,7 +204,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-dvh flex-col lg:flex-row">
         <a
           href="#dashboard-content"
-          className="sr-only z-20 rounded-lg bg-white p-3 text-brand-strong focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
+          className="sr-only z-20 rounded-lg bg-card p-3 text-brand-strong focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
         >
           Skip to content
         </a>

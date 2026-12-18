@@ -16,7 +16,7 @@ export function RoleOption({
   return (
     <label
       className={cn(
-        "relative flex cursor-pointer items-center rounded-2xl border-2 bg-white p-5 transition-colors duration-200 has-focus-visible:ring-4 has-focus-visible:ring-brand/15",
+        "relative flex cursor-pointer items-center rounded-2xl border-2 bg-card p-5 transition-colors duration-200 has-focus-visible:ring-4 has-focus-visible:ring-brand/15",
         checked ? "border-brand" : "border-slate-200 hover:border-slate-300",
       )}
     >

@@ -69,7 +69,7 @@ function getChanges(
   return changes;
 }
 
-const textareaClass = "min-h-20 w-full resize-y rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-5 text-slate-800 transition outline-hidden placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15";
+const textareaClass = "min-h-20 w-full resize-y rounded-lg border border-slate-200 bg-card px-3.5 py-2.5 text-sm leading-5 text-slate-800 transition outline-hidden placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15";
 
 export function EditProfileDialog(props: ProfileDialogProps) {
   return <ProfileDialog {...props} application={false} />;
@@ -185,7 +185,7 @@ function ProfileDialog({ onClose, onUpdated, application }: ProfileDialogProps &
         event.preventDefault();
         close();
       }}
-      className="profile-dialog fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-3xl border border-slate-200 bg-white p-5 text-slate-800 shadow-xl sm:p-7"
+      className="profile-dialog fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-3xl border border-slate-200 bg-card p-5 text-slate-800 shadow-xl sm:p-7"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id={`${id}-title`} className="font-jakarta text-xl font-bold tracking-tight text-ink sm:text-2xl">

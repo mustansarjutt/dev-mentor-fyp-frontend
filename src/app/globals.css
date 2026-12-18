@@ -1,36 +1,77 @@
 @import "tailwindcss";
 
-@theme {
-  --color-brand: #2b5c92;
-  --color-brand-light: #82aad1;
-  --color-brand-deep: #1b5091;
+@custom-variant dark (&:where(.dark, .dark *));
 
-  --color-brand-strong: #1f5c9e;
-  --color-ink: #112d4e;
-  --color-navy: #122254;
-  --color-surface: #f7f8fa;
+/*
+ * Each colour is light-dark(light, dark): it follows the color-scheme that
+ * `.dark` sets on <html>. Brand surfaces that look the same in both themes
+ * (hero, code panels...) opt back into the light values with `scheme-light`.
+ * `inline` puts light-dark() on each utility, so it resolves per element.
+ */
+@theme inline {
+  --color-brand: light-dark(#2b5c92, #7fabde);
+  --color-brand-light: light-dark(#82aad1, #5a83b6);
+  --color-brand-deep: light-dark(#1b5091, #a9c9ee);
+
+  --color-brand-strong: light-dark(#1f5c9e, #8cb6e6);
+  --color-ink: light-dark(#112d4e, #edf2f9);
+  --color-navy: light-dark(#122254, #e2e8f2);
+  --color-surface: light-dark(#f7f8fa, #0b1120);
+  --color-card: light-dark(#ffffff, #111a2e);
 
   --color-ice: #b5d7ff;
 
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1e293b;
-  --color-slate-900: #0f172a;
-  --color-sky-50: #f0f9ff;
-  --color-sky-100: #e0f2fe;
-  --color-sky-700: #0369a1;
-  --color-blue-100: #dbeafe;
+  --color-slate-50: light-dark(oklch(98.4% 0.003 247.858), #162036);
+  --color-slate-100: light-dark(#f1f5f9, #1b263d);
+  --color-slate-200: light-dark(#e2e8f0, #27334d);
+  --color-slate-300: light-dark(#cbd5e1, #36435e);
+  --color-slate-400: light-dark(#94a3b8, #6b7a94);
+  --color-slate-500: light-dark(#64748b, #94a0b6);
+  --color-slate-600: light-dark(#475569, #abb5c7);
+  --color-slate-700: light-dark(#334155, #c3cbd8);
+  --color-slate-800: light-dark(#1e293b, #dde3ec);
+  --color-slate-900: light-dark(#0f172a, #eef2f7);
+  --color-sky-50: light-dark(#f0f9ff, #13263d);
+  --color-sky-100: light-dark(#e0f2fe, #173250);
+  --color-sky-200: light-dark(oklch(90.1% 0.058 230.902), #1f4566);
+  --color-sky-700: light-dark(#0369a1, #7dd3fc);
+  --color-blue-100: light-dark(#dbeafe, #1e3354);
   --color-blue-300: #93c5fd;
   --color-green-500: #22c55e;
-  --color-emerald-200: #a7f3d0;
+  --color-emerald-50: light-dark(oklch(97.9% 0.021 166.113), #10292c);
+  --color-emerald-100: light-dark(oklch(95% 0.052 163.051), #12352f);
+  --color-emerald-200: light-dark(#a7f3d0, #1a4c45);
   --color-emerald-300: #6ee7b7;
   --color-emerald-400: #34d399;
+  --color-emerald-600: light-dark(oklch(59.6% 0.145 163.225), #34d399);
+  --color-emerald-800: light-dark(oklch(43.2% 0.095 166.913), #6ee7b7);
+  --color-emerald-900: light-dark(oklch(37.8% 0.077 168.94), #a7f3d0);
+  --color-amber-50: light-dark(oklch(98.7% 0.022 95.277), #2a2417);
+  --color-amber-100: light-dark(oklch(96.2% 0.059 95.617), #382d14);
+  --color-amber-200: light-dark(oklch(92.4% 0.12 95.746), #574521);
+  --color-amber-700: light-dark(oklch(55.5% 0.163 48.998), #fbbf24);
+  --color-amber-800: light-dark(oklch(47.3% 0.137 46.201), #fcd34d);
+  --color-amber-900: light-dark(oklch(41.4% 0.112 45.904), #fde68a);
+  --color-indigo-50: light-dark(oklch(96.2% 0.018 272.314), #1c2346);
+  --color-indigo-200: light-dark(oklch(87% 0.065 274.039), #343d6f);
+  --color-indigo-800: light-dark(oklch(39.8% 0.195 277.366), #c7d2fe);
+  --color-rose-50: light-dark(oklch(96.9% 0.015 12.422), #2c1626);
+  --color-rose-200: light-dark(oklch(89.2% 0.058 10.001), #5a2539);
+  --color-rose-300: light-dark(oklch(81% 0.117 11.638), #7a2f47);
   --color-rose-500: #f43f5e;
+  --color-rose-600: light-dark(oklch(58.6% 0.253 17.585), #fb7185);
+  --color-rose-700: light-dark(oklch(51.4% 0.222 16.935), #fda4af);
+  --color-rose-800: light-dark(oklch(45.5% 0.188 13.697), #fecdd3);
+
+  /* bg-* reads these before --color-*, so fills stay deep under white text. */
+  --background-color-brand: light-dark(#2b5c92, #3465a2);
+  --background-color-brand-strong: light-dark(#1f5c9e, #3465a2);
+  --background-color-brand-deep: light-dark(#1b5091, #2c5890);
+  --background-color-navy: light-dark(#122254, #080d24);
+  --background-color-slate-900: #0f172a;
+  --background-color-rose-600: oklch(58.6% 0.253 17.585);
+  --background-color-rose-700: oklch(51.4% 0.222 16.935);
+  --background-color-emerald-600: oklch(59.6% 0.145 163.225);
 }
 
 @theme inline {
@@ -46,6 +87,16 @@
     #6f94b9 81.97%,
     #ffffff 113.64%
   );
+
+  @variant dark {
+    background-image: linear-gradient(
+      164.41deg,
+      #050920 8.57%,
+      #0b1838 50.3%,
+      #12264f 81.97%,
+      #1a3466 113.64%
+    );
+  }
 }
 
 @utility bg-blueprint {
@@ -65,6 +116,14 @@
       rgb(181 215 255 / 0.1) 23px
     );
   background-size: 24px 24px;
+}
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
 }
 
 body {

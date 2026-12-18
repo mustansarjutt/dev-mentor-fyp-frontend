@@ -17,13 +17,20 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { SelectInput, TextInput } from "@/components/ui/inputs";
-import { SNIPPET_LANGUAGES, SNIPPET_LIMITS } from "@/constants/snippet";
-import { createSnippet, getTags } from "@/lib/api/snippets";
 import {
+  SNIPPET_LANGUAGES,
+  SNIPPET_LIMITS,
+  TAG_SEARCH_DEBOUNCE_MS,
+} from "@/constants/snippet";
+import { createSnippet, getTags, updateSnippet } from "@/lib/api/snippets";
+import {
+  buildSnippetUpdatePayload,
   isValidSnippetLanguage,
+  snippetToDraft,
   validateSnippetDraft,
 } from "@/lib/validation/snippet";
 import type {
+  SnippetDetail,
   SnippetDraft,
   SnippetField,
   Tag,
@@ -40,56 +47,94 @@ const INITIAL_DRAFT: SnippetDraft = {
 };
 
 const textareaClass =
-  "min-h-24 w-full resize-y rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-5 text-slate-800 transition outline-hidden placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15";
+  "min-h-24 w-full resize-y rounded-lg border border-slate-200 bg-card px-3.5 py-2.5 text-sm leading-5 text-slate-800 transition outline-hidden placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15";
 
-export function CreateSnippetForm() {
+export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
   const id = useId();
   const router = useRouter();
   const { onUnauthorized } = useDashboard();
-  const [draft, setDraft] = useState<SnippetDraft>(INITIAL_DRAFT);
-  const [touched, setTouched] = useState<Partial<Record<SnippetField, boolean>>>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  const [initialDraft] = useState<SnippetDraft>(() =>
+    snippet ? snippetToDraft(snippet) : INITIAL_DRAFT,
+  );
+  const [draft, setDraft] = useState<SnippetDraft>(initialDraft);
+  const [touched, setTouched] = useState<
+    Partial<Record<SnippetField, boolean>>
+  >({});
+  const [tagSearch, setTagSearch] = useState("");
   const [tags, setTags] = useState<Tag[]>([]);
+  const [knownTags, setKnownTags] = useState<Record<string, Tag>>(() =>
+    Object.fromEntries(
+      (snippet?.tags ?? []).map((tag) => [
+        tag.id,
+        { id: tag.id, name: tag.name },
+      ]),
+    ),
+  );
   const [isLoadingTags, setIsLoadingTags] = useState(true);
   const [tagsError, setTagsError] = useState<string>();
   const [tagRetryCount, setTagRetryCount] = useState(0);
   const [isSubmitting, startTransition] = useTransition();
+  const [pendingAction, setPendingAction] = useState<"save" | "draft">("save");
   const submitting = useRef(false);
 
+  const isEditing = Boolean(snippet);
+  const detailHref = snippet ? `/dashboard/snippet/${snippet.id}` : null;
   const validationErrors = validateSnippetDraft(draft);
+  const tagQuery = tagSearch.trim();
+  const selectedTags = draft.tagIds
+    .map((tagId) => knownTags[tagId])
+    .filter((tag): tag is Tag => Boolean(tag));
+  const hasChanges =
+    Object.keys(buildSnippetUpdatePayload(initialDraft, draft)).length > 0;
 
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadTags() {
-      setIsLoadingTags(true);
-      setTagsError(undefined);
-      const result = await getTags(controller.signal);
-      if (controller.signal.aborted) return;
+    const timer = window.setTimeout(
+      async () => {
+        setIsLoadingTags(true);
+        setTagsError(undefined);
+        const result = await getTags(
+          { search: tagQuery || undefined },
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
 
-      if (!result.success) {
-        if (result.status === 401) {
-          onUnauthorized();
+        if (!result.success) {
+          if (result.status === 401) {
+            onUnauthorized();
+            return;
+          }
+          setTagsError(result.message);
+          setIsLoadingTags(false);
           return;
         }
-        setTagsError(result.message);
+
+        setTags(result.tags);
+        setKnownTags((current) => ({
+          ...current,
+          ...Object.fromEntries(result.tags.map((tag) => [tag.id, tag])),
+        }));
         setIsLoadingTags(false);
-        return;
-      }
+      },
+      tagQuery ? TAG_SEARCH_DEBOUNCE_MS : 0,
+    );
 
-      setTags(result.tags);
-      setIsLoadingTags(false);
-    }
-
-    void loadTags();
-    return () => controller.abort();
-  }, [onUnauthorized, tagRetryCount]);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [onUnauthorized, tagQuery, tagRetryCount]);
 
   function fieldError(field: SnippetField) {
     return touched[field] ? validationErrors[field] : undefined;
   }
 
   function markTouched(field: SnippetField) {
-    setTouched((current) => (current[field] ? current : { ...current, [field]: true }));
+    setTouched((current) =>
+      current[field] ? current : { ...current, [field]: true },
+    );
   }
 
   function describedBy(field: SnippetField, hasHint = false) {
@@ -127,8 +172,7 @@ export function CreateSnippetForm() {
     setTouched({});
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function save(asDraft: boolean) {
     if (submitting.current || isSubmitting) return;
 
     setTouched({
@@ -142,27 +186,37 @@ export function CreateSnippetForm() {
     const firstInvalid = Object.keys(validationErrors)[0] as
       | SnippetField
       | undefined;
-    if (firstInvalid || !draft.language || !isValidSnippetLanguage(draft.language)) {
+    if (
+      firstInvalid ||
+      !draft.language ||
+      !isValidSnippetLanguage(draft.language)
+    ) {
       if (firstInvalid) {
-        const element = event.currentTarget.elements.namedItem(firstInvalid);
+        const element = formRef.current?.elements.namedItem(firstInvalid);
         if (element instanceof HTMLElement) element.focus();
       }
       return;
     }
 
     const language = draft.language;
-    const description = draft.description.trim();
 
     submitting.current = true;
+    setPendingAction(asDraft ? "draft" : "save");
     startTransition(async () => {
       try {
-        const result = await createSnippet({
-          title: draft.title.trim(),
-          language,
-          code: draft.code,
-          description,
-          tagIds: draft.tagIds,
-        });
+        const result = snippet
+          ? await updateSnippet(
+              snippet.id,
+              buildSnippetUpdatePayload(initialDraft, draft),
+            )
+          : await createSnippet({
+              title: draft.title.trim(),
+              language,
+              code: draft.code,
+              description: draft.description.trim(),
+              tagIds: draft.tagIds,
+              ...(asDraft ? { saveAsDraft: true } : {}),
+            });
 
         if (!result.success) {
           if (result.status === 401) {
@@ -170,10 +224,17 @@ export function CreateSnippetForm() {
             return;
           }
           toast.error(result.message);
+          if (detailHref && (result.status === 404 || result.status === 409)) {
+            router.push(detailHref);
+          }
           return;
         }
 
         toast.success(result.message);
+        if (detailHref) {
+          router.push(detailHref);
+          return;
+        }
         setDraft(INITIAL_DRAFT);
         setTouched({});
         router.push("/dashboard/snippet");
@@ -181,6 +242,11 @@ export function CreateSnippetForm() {
         submitting.current = false;
       }
     });
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    save(false);
   }
 
   const hasContent =
@@ -192,7 +258,7 @@ export function CreateSnippetForm() {
   return (
     <section
       aria-labelledby={`${id}-heading`}
-      className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_8px_32px_-16px_rgb(17_45_78/0.15)] sm:p-8"
+      className="overflow-hidden rounded-3xl border border-slate-200 bg-card p-5 shadow-[0_8px_32px_-16px_rgb(17_45_78/0.15)] sm:p-8"
     >
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
         <div>
@@ -200,21 +266,24 @@ export function CreateSnippetForm() {
             id={`${id}-heading`}
             className="font-jakarta text-xl font-bold tracking-tight text-ink sm:text-2xl"
           >
-            Submit a code snippet
+            {isEditing ? "Edit your code snippet" : "Submit a code snippet"}
           </h2>
           <p className="mt-1.5 text-sm text-slate-500">
-            Paste your code, select its language, and attach tags so mentors and AI can review it effectively.
+            {isEditing
+              ? "Update the code, description, or tags. Edits are allowed until a mentor claims this snippet."
+              : "Paste your code, select its language, and attach tags so mentors and AI can review it effectively."}
           </p>
         </div>
         <Link
-          href="/dashboard/snippet"
+          href={detailHref ?? "/dashboard/snippet"}
           className={buttonStyles({ variant: "outline", size: "lg" })}
         >
-          Back to snippets
+          {isEditing ? "Back to snippet" : "Back to snippets"}
         </Link>
       </div>
 
       <form
+        ref={formRef}
         noValidate
         onSubmit={handleSubmit}
         aria-busy={isSubmitting || undefined}
@@ -238,7 +307,10 @@ export function CreateSnippetForm() {
                 required
                 value={draft.title}
                 onChange={(event) =>
-                  setDraft((current) => ({ ...current, title: event.target.value }))
+                  setDraft((current) => ({
+                    ...current,
+                    title: event.target.value,
+                  }))
                 }
                 onBlur={() => markTouched("title")}
                 aria-invalid={fieldError("title") ? true : undefined}
@@ -282,9 +354,7 @@ export function CreateSnippetForm() {
               disabled={isSubmitting}
               invalid={Boolean(fieldError("code"))}
               describedBy={describedBy("code", true)}
-              onChange={(code) =>
-                setDraft((current) => ({ ...current, code }))
-              }
+              onChange={(code) => setDraft((current) => ({ ...current, code }))}
               onBlur={() => markTouched("code")}
             />
           </Field>
@@ -320,15 +390,19 @@ export function CreateSnippetForm() {
             id={`${id}-tagIds`}
             label="Tags"
             labelSize="md"
-            hint="Choose one or more admin-curated tags that best match your snippet."
+            hint={`Search and choose up to ${SNIPPET_LIMITS.maxTags} admin-curated tags that best match your snippet.`}
             error={fieldError("tagIds")}
           >
             <TagSelector
+              id={`${id}-tagIds`}
               tags={tags}
-              selectedTagIds={draft.tagIds}
+              selectedTags={selectedTags}
+              search={tagSearch}
               isLoading={isLoadingTags}
               loadError={tagsError}
               disabled={isSubmitting}
+              describedBy={describedBy("tagIds", true)}
+              onSearchChange={setTagSearch}
               onToggleTag={handleToggleTag}
               onClearTags={() =>
                 setDraft((current) => ({ ...current, tagIds: [] }))
@@ -339,23 +413,65 @@ export function CreateSnippetForm() {
         </fieldset>
 
         <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
-          <Button
-            variant="outline"
-            disabled={isSubmitting || !hasContent}
-            onClick={handleReset}
-            className="h-11 rounded-xl px-5 text-sm font-semibold sm:w-auto"
-          >
-            Reset form
-          </Button>
-          <Button
-            type="submit"
-            loading={isSubmitting}
-            loadingContent="Publishing snippet..."
-            className="h-11 gap-2 rounded-xl px-6 text-sm font-semibold sm:w-auto"
-          >
-            Post snippet
-            <Icon src="/icons/arrow-right-long.svg" size={18} />
-          </Button>
+          {isEditing && detailHref ? (
+            <>
+              <Link
+                href={detailHref}
+                aria-disabled={isSubmitting || undefined}
+                className={buttonStyles({
+                  variant: "outline",
+                  size: "xl",
+                  className: isSubmitting
+                    ? "pointer-events-none opacity-60"
+                    : undefined,
+                })}
+              >
+                Cancel
+              </Link>
+              <Button
+                type="submit"
+                disabled={!hasChanges}
+                loading={isSubmitting}
+                loadingContent="Saving changes..."
+                className="h-11 gap-2 rounded-xl px-6 text-sm font-semibold sm:w-auto"
+              >
+                Save changes
+                <Icon src="/icons/check.svg" size={16} />
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                disabled={isSubmitting || !hasContent}
+                onClick={handleReset}
+                className="h-11 rounded-xl px-5 text-sm font-semibold sm:w-auto"
+              >
+                Reset form
+              </Button>
+              <Button
+                variant="outline"
+                disabled={isSubmitting && pendingAction !== "draft"}
+                loading={isSubmitting && pendingAction === "draft"}
+                loadingContent="Saving draft..."
+                onClick={() => save(true)}
+                className="h-11 gap-2 rounded-xl px-5 text-sm font-semibold sm:w-auto"
+              >
+                <Icon src="/icons/document.svg" size={16} />
+                Save as draft
+              </Button>
+              <Button
+                type="submit"
+                disabled={isSubmitting && pendingAction !== "save"}
+                loading={isSubmitting && pendingAction === "save"}
+                loadingContent="Publishing snippet..."
+                className="h-11 gap-2 rounded-xl px-6 text-sm font-semibold sm:w-auto"
+              >
+                Post snippet
+                <Icon src="/icons/arrow-right-long.svg" size={18} />
+              </Button>
+            </>
+          )}
         </div>
       </form>
     </section>

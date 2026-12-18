@@ -56,7 +56,7 @@ export function Hero() {
           <motion.div variants={rise} className="mt-9 flex flex-wrap gap-3">
             <Link
               href="/register"
-              className="group inline-flex h-13.5 items-center gap-2 rounded-xl bg-white px-7 text-[15px] font-semibold text-navy shadow-[0_12px_30px_-12px_rgb(12_20_70/0.7)] transition outline-hidden hover:-translate-y-0.5 hover:bg-sky-50 focus-visible:ring-4 focus-visible:ring-white/40"
+              className="group inline-flex h-13.5 items-center gap-2 rounded-xl scheme-light bg-white px-7 text-[15px] font-semibold text-navy shadow-[0_12px_30px_-12px_rgb(12_20_70/0.7)] transition outline-hidden hover:-translate-y-0.5 hover:bg-sky-50 focus-visible:ring-4 focus-visible:ring-white/40"
             >
               Get started
               <Icon
@@ -197,7 +197,7 @@ function FloatingCard({
           repeat: Infinity,
           delay,
         }}
-        className="flex items-center gap-3 rounded-2xl border border-white/70 bg-white/95 p-3 pr-4 shadow-[0_20px_40px_-16px_rgb(12_20_70/0.5)] backdrop-blur"
+        className="flex items-center gap-3 rounded-2xl border border-white/70 bg-white/95 p-3 pr-4 shadow-[0_20px_40px_-16px_rgb(12_20_70/0.5)] backdrop-blur dark:border-white/10 dark:bg-card/90"
       >
         {children}
       </motion.div>

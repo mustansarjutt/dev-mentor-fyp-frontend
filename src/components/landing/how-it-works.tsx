@@ -19,7 +19,7 @@ export function HowItWorks() {
         {STEPS.map((step, index) => (
           <li key={step.title}>
             <Reveal delay={index * 0.12} className="h-full">
-              <div className="group h-full rounded-2xl border-2 border-slate-200 bg-white p-7 transition duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_24px_48px_-28px_rgb(18_34_84/0.45)]">
+              <div className="group h-full rounded-2xl border-2 border-slate-200 bg-card p-7 transition duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_24px_48px_-28px_rgb(18_34_84/0.45)]">
                 <div className="flex items-start justify-between">
                   <span className="flex size-13 items-center justify-center rounded-2xl bg-brand/10 transition-colors duration-300 group-hover:bg-brand">
                     <Icon

@@ -70,7 +70,7 @@ export function UnclaimSnippetDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) close();
       }}
-      className="snippet-dialog fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-slate-200 bg-white p-5 text-slate-800 shadow-xl backdrop:bg-slate-900/50 sm:p-7"
+      className="snippet-dialog fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-slate-200 bg-card p-5 text-slate-800 shadow-xl backdrop:bg-slate-900/50 sm:p-7"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3.5">

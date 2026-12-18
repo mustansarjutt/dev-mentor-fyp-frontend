@@ -181,7 +181,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           aria-hidden
           className="absolute inset-x-0 top-1/2 h-px bg-slate-200"
         />
-        <span className="relative bg-white px-3 text-xs leading-4 font-medium tracking-wider text-slate-400 uppercase">
+        <span className="relative bg-card px-3 text-xs leading-4 font-medium tracking-wider text-slate-400 uppercase">
           Or
         </span>
       </div>
@@ -197,7 +197,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       {isLinkUsable ? null : (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-blue-100 bg-[rgba(240,246,254,0.7)] px-4.25 pt-5.25 pb-4.25"
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-blue-100 bg-[rgba(240,246,254,0.7)] dark:bg-sky-50/70 px-4.25 pt-5.25 pb-4.25"
         >
           <div className="flex items-start gap-3">
             <Icon

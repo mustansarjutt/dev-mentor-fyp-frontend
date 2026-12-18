@@ -6,7 +6,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 export function SiteFooter() {
   return (
-    <footer className="bg-navy">
+    <footer className="bg-navy dark:border-t dark:border-white/10">
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-14 sm:px-6 md:flex-row md:items-start md:justify-between lg:px-8">
         <div>
           <Logo eager className="h-10" />

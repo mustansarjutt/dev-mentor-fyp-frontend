@@ -8,7 +8,7 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
       <input
         type="checkbox"
         className={cn(
-          "peer size-4 cursor-pointer appearance-none rounded-sm border border-slate-300 bg-white transition-colors outline-hidden checked:border-brand checked:bg-brand focus-visible:ring-3 focus-visible:ring-brand/20 aria-invalid:border-rose-500 aria-invalid:focus-visible:ring-rose-500/20",
+          "peer size-4 cursor-pointer appearance-none rounded-sm border border-slate-300 bg-card transition-colors outline-hidden checked:border-brand checked:bg-brand focus-visible:ring-3 focus-visible:ring-brand/20 aria-invalid:border-rose-500 aria-invalid:focus-visible:ring-rose-500/20",
           className,
         )}
         {...props}

@@ -12,7 +12,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <main className="flex flex-1 flex-col items-center px-4 py-8 sm:px-10 lg:px-12 lg:py-[clamp(2.5rem,6.8vh,70px)] xl:px-20">
         <div className="flex w-full max-w-164 flex-1 flex-col">{children}</div>
       </main>
-      <div className="pointer-events-none fixed -top-0.5 -right-5 hidden h-[calc(100dvh+4px)] w-9.25 lg:block">
+      <div className="pointer-events-none fixed -top-0.5 -right-5 hidden h-[calc(100dvh+4px)] w-9.25 lg:block dark:opacity-40">
         <Image src="/images/auth-edge-ellipse.svg" alt="" fill />
       </div>
     </div>
@@ -51,7 +51,7 @@ function BrandPanel() {
 
 function MobileBrandBar() {
   return (
-    <header className="flex items-center rounded-b-3xl bg-[linear-gradient(135deg,#0c1446,#2b5c92)] px-4 py-3 sm:px-10 lg:hidden">
+    <header className="flex items-center rounded-b-3xl bg-[linear-gradient(135deg,#0c1446,#2b5c92)] px-4 py-3 dark:bg-[linear-gradient(135deg,#050920,#12264f)] sm:px-10 lg:hidden">
       <Link href="/" aria-label="DevMentor home">
         <Logo className="h-10" />
       </Link>

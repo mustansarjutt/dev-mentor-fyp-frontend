@@ -11,5 +11,5 @@ export default async function SnippetDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <SnippetDetailView snippetId={id} />;
+  return <SnippetDetailView key={id} snippetId={id} />;
 }

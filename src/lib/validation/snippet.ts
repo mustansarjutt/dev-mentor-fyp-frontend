@@ -1,8 +1,10 @@
 import { SNIPPET_LANGUAGES, SNIPPET_LIMITS } from "@/constants/snippet";
 import type {
+  SnippetDetail,
   SnippetDraft,
   SnippetErrors,
   SnippetLanguage,
+  UpdateSnippetPayload,
 } from "@/types/snippet";
 
 const VALID_LANGUAGES = new Set<string>(
@@ -48,4 +50,41 @@ export function validateSnippetDraft(draft: SnippetDraft): SnippetErrors {
   }
 
   return errors;
+}
+
+export function snippetToDraft(snippet: SnippetDetail): SnippetDraft {
+  const language = snippet.language.toLowerCase();
+
+  return {
+    title: snippet.title,
+    language: isValidSnippetLanguage(language) ? language : "",
+    code: snippet.code,
+    description: snippet.description,
+    tagIds: snippet.tags
+      .filter((tag) => tag.source !== "AI")
+      .map((tag) => tag.id),
+  };
+}
+
+export function buildSnippetUpdatePayload(
+  initial: SnippetDraft,
+  draft: SnippetDraft,
+): UpdateSnippetPayload {
+  const payload: UpdateSnippetPayload = {};
+  const title = draft.title.trim();
+  const description = draft.description.trim();
+
+  if (title !== initial.title) payload.title = title;
+  if (draft.language && draft.language !== initial.language) {
+    payload.language = draft.language;
+  }
+  if (draft.code !== initial.code) payload.code = draft.code;
+  if (description !== initial.description) payload.description = description;
+
+  const sameTags =
+    draft.tagIds.length === initial.tagIds.length &&
+    draft.tagIds.every((tagId) => initial.tagIds.includes(tagId));
+  if (!sameTags) payload.tagIds = draft.tagIds;
+
+  return payload;
 }

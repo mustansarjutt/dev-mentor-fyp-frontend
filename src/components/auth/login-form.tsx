@@ -47,7 +47,7 @@ export function LoginForm() {
         <h1 className="text-[38px] leading-9 font-bold tracking-tight text-ink">
           Log in
         </h1>
-        <p className="text-[15px] leading-[22.5px] text-[#596780]">
+        <p className="text-[15px] leading-[22.5px] text-[#596780] dark:text-slate-500">
           Welcome back! Please login to your account.
         </p>
       </header>

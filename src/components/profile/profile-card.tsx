@@ -91,9 +91,9 @@ export function ProfileCard() {
   return (
     <section
       aria-labelledby="profile-heading"
-      className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_8px_32px_-16px_rgb(17_45_78/0.15)]"
+      className="overflow-hidden rounded-3xl border border-slate-200 bg-card shadow-[0_8px_32px_-16px_rgb(17_45_78/0.15)]"
     >
-      <div className="relative h-24 bg-[linear-gradient(110deg,#0c1446,#2b5c92,#82aad1)] sm:h-32">
+      <div className="relative h-24 bg-[linear-gradient(110deg,#0c1446,#2b5c92,#82aad1)] sm:h-32 dark:bg-[linear-gradient(110deg,#050920,#12264f,#2a4f80)]">
         <button
           type="button"
           aria-label="Edit profile"
@@ -101,14 +101,14 @@ export function ProfileCard() {
           title="Edit profile"
           disabled={Boolean(avatarAction)}
           onClick={() => setDialog("edit")}
-          className="absolute top-4 right-4 inline-flex size-11 cursor-pointer items-center justify-center rounded-xl border border-white/30 bg-white/90 text-brand-strong shadow-sm transition outline-hidden enabled:hover:bg-white focus-visible:ring-4 focus-visible:ring-white/60 disabled:opacity-60 sm:right-6"
+          className="absolute top-4 right-4 inline-flex size-11 cursor-pointer items-center justify-center rounded-xl border border-white/30 bg-white/90 text-brand-strong shadow-sm transition outline-hidden enabled:hover:bg-white focus-visible:ring-4 focus-visible:ring-white/60 disabled:opacity-60 sm:right-6 dark:border-white/15 dark:bg-white/10 dark:text-white dark:enabled:hover:bg-white/20"
         >
           <Icon src="/icons/pencil.svg" size={20} />
         </button>
       </div>
       <div className="px-5 pb-6 sm:px-8 sm:pb-8">
         <div className="-mt-10 flex flex-col items-start gap-4 sm:-mt-12 sm:flex-row sm:items-end sm:gap-5">
-          <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-sky-50 text-3xl font-bold text-brand-strong shadow-sm sm:size-28 sm:text-4xl">
+          <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-card bg-sky-50 text-3xl font-bold text-brand-strong shadow-sm sm:size-28 sm:text-4xl">
             {user.avatarUrl && user.avatarUrl !== failedAvatar ? (
               <Image
                 src={user.avatarUrl}

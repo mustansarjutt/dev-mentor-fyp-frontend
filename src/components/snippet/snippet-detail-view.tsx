@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   DashboardHeader,
@@ -11,27 +12,76 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { FadeIn } from "@/components/ui/motion";
 import {
+  REVIEW_LIMITS,
   SNIPPET_LANGUAGE_LABELS,
   SNIPPET_STATUS_LABELS,
   SNIPPET_STATUS_STYLES,
 } from "@/constants/snippet";
-import { claimSnippet, getSnippetById } from "@/lib/api/snippets";
+import {
+  claimSnippet,
+  getSnippetById,
+  submitSnippet,
+} from "@/lib/api/snippets";
 import { cn } from "@/lib/cn";
+import {
+  canEditSnippet,
+  canSubmitSnippet,
+  getClaimExpiresAt,
+  getSnippetLineCount,
+} from "@/lib/snippet";
+import {
+  clearReviewDraft,
+  loadSavedReviewDraft,
+  parseStrictLineNumber,
+  saveReviewDraft,
+} from "@/lib/validation/snippet-review";
 import type {
+  CodeLineMarker,
+  CodeLineSelection,
   MentorSnippet,
+  ReviewFormDraft,
   SnippetDetail,
   SnippetLanguage,
+  SnippetReview,
 } from "@/types/snippet";
+import { ClaimExpiryNotice } from "./claim-expiry";
+import { DeleteSnippetDialog } from "./delete-snippet-dialog";
 import {
   formatSnippetDate,
   SnippetParticipantBadge,
 } from "./mentor-snippet-card";
+import { SnippetCodeViewer } from "./snippet-code-viewer";
+import { SnippetReviewForm } from "./snippet-review-form";
+import { SnippetReviewSummary } from "./snippet-review-summary";
 import { UnclaimSnippetDialog } from "./unclaim-snippet-dialog";
 
+function createEmptyReviewDraft(): ReviewFormDraft {
+  return {
+    verdict: "",
+    summary: "",
+    strengths: "",
+    improvements: "",
+    refactoredCode: "",
+    inlineComments: [],
+  };
+}
+
+function createClientCommentId(): string {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID();
+  }
+  return `comment-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
 export function SnippetDetailView({ snippetId }: { snippetId: string }) {
+  const router = useRouter();
   const { user, onUnauthorized } = useDashboard();
   const isMentor = user.role === "SENIOR_MENTOR";
-  const isApprovedMentor = user.mentorProfile?.approvalStatus === "APPROVED";
+  const approvalStatus = user.mentorProfile?.approvalStatus ?? null;
+  const isApprovedMentor = approvalStatus === "APPROVED";
 
   const [query, setQuery] = useState({ version: 0, silent: false });
   const [snippet, setSnippet] = useState<SnippetDetail | null>(null);
@@ -40,10 +90,20 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
     message: string;
     status: number | null;
   } | null>(null);
-  const [copied, setCopied] = useState(false);
   const [isClaiming, setIsClaiming] = useState(false);
   const claimingRef = useRef(false);
   const [showUnclaimDialog, setShowUnclaimDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isSubmittingDraft, setIsSubmittingDraft] = useState(false);
+  const submittingDraftRef = useRef(false);
+
+  const [reviewDraft, setReviewDraft] = useState<ReviewFormDraft>(
+    () => loadSavedReviewDraft(snippetId) ?? createEmptyReviewDraft(),
+  );
+  const [selectedRange, setSelectedRange] = useState<CodeLineSelection | null>(
+    null,
+  );
+  const [focusCommentId, setFocusCommentId] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -78,17 +138,33 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
     return () => controller.abort();
   }, [onUnauthorized, query, snippetId]);
 
-  async function handleCopyCode() {
-    if (!snippet) return;
-    try {
-      await navigator.clipboard.writeText(snippet.code);
-      setCopied(true);
-      toast.success("Code copied to clipboard.");
-      window.setTimeout(() => setCopied(false), 2500);
-    } catch {
-      toast.error("Unable to copy code. Select and copy it manually.");
-    }
-  }
+  const isAssignedToCurrentMentor =
+    Boolean(snippet) &&
+    isMentor &&
+    snippet?.status === "UNDER_REVIEW" &&
+    snippet.assignedMentorId === user.id &&
+    snippet.authorId !== user.id;
+
+  const review = snippet?.review ?? null;
+  const canSubmitReview = isAssignedToCurrentMentor && isApprovedMentor;
+  const needsApprovalToReview = isAssignedToCurrentMentor && !isApprovedMentor;
+  const claimExpiresAt = snippet ? getClaimExpiresAt(snippet) : null;
+
+  useEffect(() => {
+    if (!canSubmitReview) return;
+    saveReviewDraft(snippetId, reviewDraft);
+  }, [canSubmitReview, reviewDraft, snippetId]);
+
+  const handleRefreshSnippet = useCallback(() => {
+    setQuery((current) => ({
+      version: current.version + 1,
+      silent: true,
+    }));
+  }, []);
+
+  const handleFocusHandled = useCallback(() => {
+    setFocusCommentId(null);
+  }, []);
 
   async function handleClaim() {
     if (!snippet || claimingRef.current) return;
@@ -106,10 +182,7 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
         }
         toast.error(result.message);
         if (result.status === 409) {
-          setQuery((current) => ({
-            version: current.version + 1,
-            silent: true,
-          }));
+          handleRefreshSnippet();
         }
         return;
       }
@@ -123,11 +196,9 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
           lastName: user.lastName,
           avatarUrl: user.avatarUrl,
         },
+        review: null,
       });
-      setQuery((current) => ({
-        version: current.version + 1,
-        silent: true,
-      }));
+      handleRefreshSnippet();
     } finally {
       claimingRef.current = false;
       setIsClaiming(false);
@@ -136,10 +207,110 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
 
   function handleUnclaimed(unclaimed: MentorSnippet) {
     setShowUnclaimDialog(false);
+    setSelectedRange(null);
+    setReviewDraft(createEmptyReviewDraft());
+    clearReviewDraft(snippetId);
     setSnippet({
       ...unclaimed,
       assignedMentor: null,
+      review: null,
     });
+  }
+
+  async function handleSubmitDraft() {
+    if (!snippet || submittingDraftRef.current) return;
+
+    submittingDraftRef.current = true;
+    setIsSubmittingDraft(true);
+
+    try {
+      const result = await submitSnippet(snippet.id);
+
+      if (!result.success) {
+        if (result.status === 401) {
+          onUnauthorized();
+          return;
+        }
+        toast.error(result.message);
+        if (result.status === 409) {
+          handleRefreshSnippet();
+        }
+        return;
+      }
+
+      toast.success(result.message);
+      setSnippet((current) =>
+        current
+          ? {
+              ...current,
+              status: result.snippet.status,
+              submittedAt: result.snippet.submittedAt,
+            }
+          : current,
+      );
+      handleRefreshSnippet();
+    } finally {
+      submittingDraftRef.current = false;
+      setIsSubmittingDraft(false);
+    }
+  }
+
+  function handleAddInlineComment(range?: CodeLineSelection) {
+    if (!snippet) return;
+    if (reviewDraft.inlineComments.length >= REVIEW_LIMITS.maxInlineComments) {
+      toast.error(
+        `You can add at most ${REVIEW_LIMITS.maxInlineComments} inline comments.`,
+      );
+      return;
+    }
+
+    const totalLines = getSnippetLineCount(snippet.code);
+    const start = range
+      ? Math.min(Math.max(1, range.startLine), totalLines)
+      : 1;
+    const end = range
+      ? Math.min(Math.max(start, range.endLine), totalLines)
+      : start;
+    const clientId = createClientCommentId();
+
+    setReviewDraft((current) => ({
+      ...current,
+      inlineComments: [
+        ...current.inlineComments,
+        {
+          clientId,
+          startLine: String(start),
+          endLine: String(end),
+          severity: "SUGGESTION",
+          body: "",
+          suggestedCode: "",
+        },
+      ],
+    }));
+    setSelectedRange(null);
+    setFocusCommentId(clientId);
+  }
+
+  function handleResetDraft() {
+    clearReviewDraft(snippetId);
+    setSelectedRange(null);
+    setReviewDraft(createEmptyReviewDraft());
+  }
+
+  function handleReviewSubmitted(submittedReview: SnippetReview) {
+    setSelectedRange(null);
+    setReviewDraft(createEmptyReviewDraft());
+    setSnippet((current) =>
+      current
+        ? {
+            ...current,
+            status: "COMPLETED",
+            completedAt: submittedReview.createdAt,
+            review: submittedReview,
+          }
+        : current,
+    );
+    handleRefreshSnippet();
   }
 
   const normalizedLanguage = snippet
@@ -149,22 +320,33 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
     snippet && normalizedLanguage
       ? (SNIPPET_LANGUAGE_LABELS[normalizedLanguage] ?? snippet.language)
       : "";
-  const statusLabel = snippet
-    ? (SNIPPET_STATUS_LABELS[snippet.status] ?? snippet.status)
-    : "";
-  const statusStyle = snippet
-    ? (SNIPPET_STATUS_STYLES[snippet.status] ??
-      "border-slate-200 bg-slate-100 text-slate-700")
-    : "";
-  const lineCount = snippet?.code ? snippet.code.split(/\r\n|\r|\n/).length : 0;
-
   const canClaim =
     Boolean(snippet) &&
     isMentor &&
     isApprovedMentor &&
-    snippet?.status === "AWAITING_MENTOR" &&
-    snippet.assignedMentorId === null &&
+    (snippet?.status === "AWAITING_MENTOR" ||
+      snippet?.status === "UNDER_REVIEW") &&
+    snippet.assignedMentorId !== user.id &&
     snippet.authorId !== user.id;
+  const isReopened = canClaim && snippet?.status === "UNDER_REVIEW";
+
+  const statusLabel = !snippet
+    ? ""
+    : isReopened
+      ? "Available again"
+      : (SNIPPET_STATUS_LABELS[snippet.status] ?? snippet.status);
+  const statusStyle = !snippet
+    ? ""
+    : isReopened
+      ? SNIPPET_STATUS_STYLES.AWAITING_MENTOR
+      : (SNIPPET_STATUS_STYLES[snippet.status] ??
+        "border-slate-200 bg-slate-100 text-slate-700");
+
+  const isAuthor = snippet?.authorId === user.id;
+  const canEdit = Boolean(snippet && isAuthor && canEditSnippet(snippet.status));
+  const canSubmitDraft = Boolean(
+    snippet && isAuthor && canSubmitSnippet(snippet.status),
+  );
 
   const canUnclaim =
     Boolean(snippet) &&
@@ -177,6 +359,40 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
   );
   const claimedDate = formatSnippetDate(snippet?.claimedAt);
   const completedDate = formatSnippetDate(snippet?.completedAt);
+
+  const codeMarkers = useMemo<CodeLineMarker[]>(() => {
+    if (review) {
+      return review.inlineComments.map((comment) => ({
+        startLine: comment.startLine,
+        endLine: comment.endLine,
+        severity: comment.severity,
+      }));
+    }
+
+    if (!canSubmitReview || !snippet) return [];
+
+    const totalLines = getSnippetLineCount(snippet.code);
+    const markers: CodeLineMarker[] = [];
+
+    for (const comment of reviewDraft.inlineComments) {
+      const startLine = parseStrictLineNumber(comment.startLine);
+      const endLine = parseStrictLineNumber(comment.endLine);
+      if (
+        startLine !== null &&
+        endLine !== null &&
+        endLine >= startLine &&
+        endLine <= totalLines
+      ) {
+        markers.push({
+          startLine,
+          endLine,
+          severity: comment.severity,
+        });
+      }
+    }
+
+    return markers;
+  }, [canSubmitReview, review, reviewDraft.inlineComments, snippet]);
 
   return (
     <FadeIn className="mx-auto w-full max-w-5xl">
@@ -198,7 +414,7 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
         title="Snippet details"
         description={
           isMentor
-            ? "Inspect the full code submission, review status, and claim actions."
+            ? "Inspect the full code submission, annotate specific lines, and submit your mentor review."
             : "Inspect your code submission, review progress, and assigned mentor."
         }
       />
@@ -207,7 +423,7 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
         <div
           role="status"
           aria-label="Loading snippet details"
-          className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs sm:p-8"
+          className="overflow-hidden rounded-3xl border border-slate-200 bg-card p-6 shadow-2xs sm:p-8"
         >
           <div className="flex items-center gap-2">
             <span className="h-6 w-24 animate-pulse rounded-lg bg-slate-200/80" />
@@ -225,7 +441,7 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
       ) : error || !snippet ? (
         <section
           role="alert"
-          className="flex flex-col items-center rounded-3xl border border-rose-200 bg-white px-6 py-12 text-center shadow-2xs"
+          className="flex flex-col items-center rounded-3xl border border-rose-200 bg-card px-6 py-12 text-center shadow-2xs"
         >
           <span className="flex size-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
             <Icon src="/icons/alert-circle.svg" size={26} />
@@ -272,175 +488,330 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
           </div>
         </section>
       ) : (
-        <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)]">
-          <div className="p-5 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1 text-brand-strong">
-                  <Icon src="/icons/code.svg" size={14} />
-                  {languageLabel}
-                </span>
-                <span
-                  className={cn(
-                    "inline-flex items-center rounded-lg border px-2.5 py-1",
-                    statusStyle,
-                  )}
+        <>
+          <article className="overflow-hidden rounded-3xl border border-slate-200 bg-card shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)]">
+            <div className="p-5 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1 text-brand-strong">
+                    <Icon src="/icons/code.svg" size={14} />
+                    {languageLabel}
+                  </span>
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded-lg border px-2.5 py-1",
+                      statusStyle,
+                    )}
+                  >
+                    {statusLabel}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {canSubmitDraft ? (
+                    <Button
+                      variant="primary"
+                      loading={isSubmittingDraft}
+                      loadingContent="Submitting..."
+                      onClick={() => void handleSubmitDraft()}
+                      className="h-10.5 w-auto gap-2 rounded-[10px] px-4.5 text-sm font-semibold"
+                    >
+                      <Icon src="/icons/arrow-right.svg" size={16} />
+                      Submit for review
+                    </Button>
+                  ) : null}
+
+                  {canEdit ? (
+                    <Link
+                      href={`/dashboard/snippet/${snippet.id}/edit`}
+                      className={buttonStyles({ variant: "outline", size: "lg" })}
+                    >
+                      <Icon src="/icons/pencil.svg" size={16} />
+                      Edit
+                    </Link>
+                  ) : null}
+
+                  {canEdit ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowDeleteDialog(true)}
+                      disabled={isSubmittingDraft}
+                      aria-haspopup="dialog"
+                      className="inline-flex h-10.5 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-slate-200 bg-card px-4 text-sm font-semibold text-slate-700 shadow-[0_1px_1px_rgb(0_0_0/0.05)] transition outline-hidden enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-700 focus-visible:ring-4 focus-visible:ring-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <Icon src="/icons/trash.svg" size={16} />
+                      Delete
+                    </button>
+                  ) : null}
+
+                  {canClaim ? (
+                    <Button
+                      variant="primary"
+                      loading={isClaiming}
+                      loadingContent="Claiming..."
+                      onClick={() => void handleClaim()}
+                      className="h-10.5 w-auto gap-2 rounded-[10px] px-4.5 text-sm font-semibold"
+                    >
+                      <Icon src="/icons/shield.svg" size={16} />
+                      Claim snippet
+                    </Button>
+                  ) : null}
+
+                  {canSubmitReview ? (
+                    <a
+                      href="#review-workspace"
+                      className={buttonStyles({ variant: "primary", size: "lg" })}
+                    >
+                      <Icon src="/icons/pencil.svg" size={16} />
+                      Write review
+                    </a>
+                  ) : null}
+
+                  {canUnclaim ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowUnclaimDialog(true)}
+                      aria-haspopup="dialog"
+                      className="inline-flex h-10.5 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-slate-200 bg-card px-4 text-sm font-semibold text-slate-700 shadow-[0_1px_1px_rgb(0_0_0/0.05)] transition outline-hidden enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-700 focus-visible:ring-4 focus-visible:ring-rose-500/20"
+                    >
+                      <Icon src="/icons/close.svg" size={16} />
+                      Unclaim
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              <h2 className="mt-4 wrap-break-word font-jakarta text-2xl font-bold tracking-tight text-ink sm:text-[26px]">
+                {snippet.title}
+              </h2>
+
+              {snippet.description ? (
+                <p className="mt-3 wrap-break-word whitespace-pre-wrap text-sm leading-6 text-slate-600 sm:text-[15px]">
+                  {snippet.description}
+                </p>
+              ) : null}
+
+              {snippet.tags && snippet.tags.length > 0 ? (
+                <ul
+                  aria-label="Snippet tags"
+                  className="mt-5 flex flex-wrap items-center gap-2"
                 >
-                  {statusLabel}
-                </span>
-              </div>
+                  {snippet.tags.map((tag) => (
+                    <li
+                      key={`${tag.id}-${tag.source ?? "USER"}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700"
+                    >
+                      <span>{tag.name}</span>
+                      {tag.source === "AI" ? (
+                        <span className="rounded bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-brand-strong uppercase">
+                          AI
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                {canClaim ? (
-                  <Button
-                    variant="primary"
-                    loading={isClaiming}
-                    loadingContent="Claiming..."
-                    onClick={() => void handleClaim()}
-                    className="h-10.5 w-auto gap-2 rounded-[10px] px-4.5 text-sm font-semibold"
-                  >
-                    <Icon src="/icons/shield.svg" size={16} />
-                    Claim snippet
-                  </Button>
-                ) : null}
-
-                {canUnclaim ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowUnclaimDialog(true)}
-                    aria-haspopup="dialog"
-                    className="inline-flex h-10.5 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-[0_1px_1px_rgb(0_0_0/0.05)] transition outline-hidden enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-700 focus-visible:ring-4 focus-visible:ring-rose-500/20"
-                  >
-                    <Icon src="/icons/close.svg" size={16} />
-                    Unclaim
-                  </button>
-                ) : null}
-              </div>
-            </div>
-
-            <h2 className="mt-4 wrap-break-word font-jakarta text-2xl font-bold tracking-tight text-ink sm:text-[26px]">
-              {snippet.title}
-            </h2>
-
-            {snippet.description ? (
-              <p className="mt-3 wrap-break-word whitespace-pre-wrap text-sm leading-6 text-slate-600 sm:text-[15px]">
-                {snippet.description}
-              </p>
-            ) : null}
-
-            {snippet.tags && snippet.tags.length > 0 ? (
-              <ul
-                aria-label="Snippet tags"
-                className="mt-5 flex flex-wrap items-center gap-2"
-              >
-                {snippet.tags.map((tag) => (
-                  <li
-                    key={`${tag.id}-${tag.source ?? "USER"}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700"
-                  >
-                    <span>{tag.name}</span>
-                    {tag.source === "AI" ? (
-                      <span className="rounded bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-brand-strong uppercase">
-                        AI
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-
-            <div className="mt-6 grid gap-4 border-t border-slate-100 pt-6 sm:grid-cols-2">
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-                <SnippetParticipantBadge
-                  participant={snippet.author}
-                  label="Submitted by"
-                  size="md"
-                />
-              </div>
-
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-                {snippet.assignedMentor ? (
+              <div className="mt-6 grid gap-4 border-t border-slate-100 pt-6 sm:grid-cols-2">
+                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
                   <SnippetParticipantBadge
-                    participant={snippet.assignedMentor}
-                    label="Assigned mentor"
+                    participant={snippet.author}
+                    label="Submitted by"
                     size="md"
                   />
-                ) : (
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-400">
-                      <Icon src="/icons/shield.svg" size={18} />
-                    </span>
-                    <div>
-                      <p className="text-[11px] font-medium text-slate-500">
-                        Assigned mentor
-                      </p>
-                      <p className="text-sm font-semibold text-slate-600">
-                        Unassigned
-                      </p>
+                </div>
+
+                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+                  {snippet.assignedMentor ? (
+                    <SnippetParticipantBadge
+                      participant={snippet.assignedMentor}
+                      label="Assigned mentor"
+                      size="md"
+                    />
+                  ) : (
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-card text-slate-400">
+                        <Icon src="/icons/shield.svg" size={18} />
+                      </span>
+                      <div>
+                        <p className="text-[11px] font-medium text-slate-500">
+                          Assigned mentor
+                        </p>
+                        <p className="text-sm font-semibold text-slate-600">
+                          Unassigned
+                        </p>
+                      </div>
                     </div>
+                  )}
+                </div>
+              </div>
+
+              <dl className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-500">
+                {submittedDate ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <Icon src="/icons/calendar.svg" size={14} />
+                    <dt className="sr-only">Submitted</dt>
+                    <dd>Submitted {submittedDate}</dd>
                   </div>
-                )}
-              </div>
+                ) : null}
+                {claimedDate ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <Icon src="/icons/clock.svg" size={14} />
+                    <dt className="sr-only">Claimed</dt>
+                    <dd>Claimed {claimedDate}</dd>
+                  </div>
+                ) : null}
+                {completedDate ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <Icon src="/icons/check.svg" size={14} />
+                    <dt className="sr-only">Completed</dt>
+                    <dd>Completed {completedDate}</dd>
+                  </div>
+                ) : null}
+              </dl>
             </div>
 
-            <dl className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-500">
-              {submittedDate ? (
-                <div className="inline-flex items-center gap-1.5">
-                  <Icon src="/icons/calendar.svg" size={14} />
-                  <dt className="sr-only">Submitted</dt>
-                  <dd>Submitted {submittedDate}</dd>
-                </div>
-              ) : null}
-              {claimedDate ? (
-                <div className="inline-flex items-center gap-1.5">
-                  <Icon src="/icons/clock.svg" size={14} />
-                  <dt className="sr-only">Claimed</dt>
-                  <dd>Claimed {claimedDate}</dd>
-                </div>
-              ) : null}
-              {completedDate ? (
-                <div className="inline-flex items-center gap-1.5">
-                  <Icon src="/icons/check.svg" size={14} />
-                  <dt className="sr-only">Completed</dt>
-                  <dd>Completed {completedDate}</dd>
-                </div>
-              ) : null}
-            </dl>
-          </div>
+            <SnippetCodeViewer
+              code={snippet.code}
+              languageLabel={languageLabel}
+              selectable={canSubmitReview}
+              selectedRange={canSubmitReview ? selectedRange : null}
+              markers={codeMarkers}
+              canAddComment={
+                reviewDraft.inlineComments.length <
+                REVIEW_LIMITS.maxInlineComments
+              }
+              onSelectRange={setSelectedRange}
+              onAddCommentForRange={handleAddInlineComment}
+            />
+          </article>
 
-          <section
-            aria-label="Submitted source code"
-            className="border-t border-slate-200 bg-slate-900 text-slate-100"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-slate-950/50 px-5 py-3 sm:px-8">
-              <div className="flex items-center gap-3 text-xs">
-                <span className="font-semibold text-slate-200">
-                  {languageLabel}
+          {isAssignedToCurrentMentor && claimExpiresAt ? (
+            <ClaimExpiryNotice
+              expiresAt={claimExpiresAt}
+              canRenew={isApprovedMentor}
+              isRenewing={isClaiming}
+              onRenew={() => void handleClaim()}
+            />
+          ) : null}
+
+          {review ? (
+            <SnippetReviewSummary review={review} languageLabel={languageLabel} />
+          ) : canSubmitReview ? (
+            <SnippetReviewForm
+              snippet={snippet}
+              draft={reviewDraft}
+              focusCommentId={focusCommentId}
+              selectedRange={selectedRange}
+              onDraftChange={setReviewDraft}
+              onResetDraft={handleResetDraft}
+              onFocusHandled={handleFocusHandled}
+              onAddInlineComment={handleAddInlineComment}
+              onReviewSubmitted={handleReviewSubmitted}
+              onRefreshSnippet={handleRefreshSnippet}
+            />
+          ) : needsApprovalToReview ? (
+            <section
+              role="status"
+              className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-amber-200 bg-amber-50/70 p-5 sm:p-6"
+            >
+              <div className="flex items-start gap-3.5">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
+                  <Icon src="/icons/alert-circle.svg" size={20} />
                 </span>
-                <span className="text-slate-400">
-                  {lineCount} {lineCount === 1 ? "line" : "lines"} ·{" "}
-                  {snippet.code.length.toLocaleString()} chars
-                </span>
+                <div>
+                  <h2 className="font-jakarta text-base font-bold text-ink">
+                    {approvalStatus === "REJECTED"
+                      ? "Mentor application rejected"
+                      : approvalStatus === "PENDING"
+                        ? "Mentor profile pending approval"
+                        : "Mentor application required"}
+                  </h2>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">
+                    {approvalStatus === "REJECTED"
+                      ? "Your mentor application was rejected, so submitting reviews is currently disabled."
+                      : approvalStatus === "PENDING"
+                        ? "Your mentor profile must be approved before you can submit reviews."
+                        : "Submit your mentor application before submitting reviews."}
+                  </p>
+                </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => void handleCopyCode()}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-100 transition outline-hidden hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-sky-400/40"
+              <Link
+                href="/dashboard/profile"
+                className={buttonStyles({ variant: "primary", size: "lg" })}
               >
-                <Icon
-                  src={copied ? "/icons/check.svg" : "/icons/document.svg"}
-                  size={13}
-                />
-                {copied ? "Copied" : "Copy code"}
-              </button>
-            </div>
-            <pre className="max-h-144 overflow-auto p-5 font-mono text-xs leading-6 text-slate-100 sm:p-8 sm:text-sm">
-              <code>{snippet.code}</code>
-            </pre>
-          </section>
-        </article>
+                Open profile
+              </Link>
+            </section>
+          ) : canClaim ? (
+            <section className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-card p-5 shadow-2xs sm:p-6">
+              <div className="flex items-start gap-3.5">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-brand-strong">
+                  <Icon src="/icons/shield.svg" size={20} />
+                </span>
+                <div>
+                  <h2 className="font-jakarta text-base font-bold text-ink">
+                    Ready to review this snippet?
+                  </h2>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">
+                    Claim this snippet to unlock line-by-line inline commenting
+                    and the mentor review submission form.
+                  </p>
+                </div>
+              </div>
+              <Button
+                variant="primary"
+                loading={isClaiming}
+                loadingContent="Claiming..."
+                onClick={() => void handleClaim()}
+                className="h-10.5 w-auto gap-2 rounded-[10px] px-4.5 text-sm font-semibold"
+              >
+                <Icon src="/icons/shield.svg" size={16} />
+                Claim snippet
+              </Button>
+            </section>
+          ) : snippet.status === "COMPLETED" ? (
+            <section
+              role="status"
+              className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-emerald-200/80 bg-emerald-50/50 p-5 sm:p-6"
+            >
+              <div className="flex items-start gap-3.5">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800">
+                  <Icon src="/icons/check.svg" size={20} />
+                </span>
+                <div>
+                  <h2 className="font-jakarta text-base font-bold text-ink">
+                    Mentor review completed
+                  </h2>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">
+                    This snippet has already been reviewed
+                    {completedDate ? ` on ${completedDate}` : ""}. No further
+                    review submissions can be made.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/dashboard/snippet"
+                className={buttonStyles({ variant: "outline", size: "lg" })}
+              >
+                Back to snippets
+              </Link>
+            </section>
+          ) : null}
+        </>
       )}
+
+      {showDeleteDialog && snippet ? (
+        <DeleteSnippetDialog
+          snippet={snippet}
+          onClose={() => setShowDeleteDialog(false)}
+          onDeleted={() => router.push("/dashboard/snippet")}
+          onStale={() => {
+            setShowDeleteDialog(false);
+            handleRefreshSnippet();
+          }}
+        />
+      ) : null}
 
       {showUnclaimDialog && snippet ? (
         <UnclaimSnippetDialog

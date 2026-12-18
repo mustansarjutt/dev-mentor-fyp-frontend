@@ -7,16 +7,20 @@ import { toast } from "sonner";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import {
+  REVIEW_VERDICT_LABELS,
+  REVIEW_VERDICT_STYLES,
   SNIPPET_LANGUAGE_LABELS,
   SNIPPET_STATUS_LABELS,
   SNIPPET_STATUS_STYLES,
 } from "@/constants/snippet";
 import { cn } from "@/lib/cn";
+import { getSnippetLineCount } from "@/lib/snippet";
 import type {
   MentorSnippetCardProps,
   SnippetLanguage,
   SnippetParticipant,
 } from "@/types/snippet";
+import { ClaimExpiryBadge } from "./claim-expiry";
 
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -101,10 +105,14 @@ export function MentorSnippetCard({
   const normalizedLanguage = snippet.language.toLowerCase() as SnippetLanguage;
   const languageLabel =
     SNIPPET_LANGUAGE_LABELS[normalizedLanguage] ?? snippet.language;
-  const statusLabel = SNIPPET_STATUS_LABELS[snippet.status] ?? snippet.status;
-  const statusStyle =
-    SNIPPET_STATUS_STYLES[snippet.status] ??
-    "border-slate-200 bg-slate-100 text-slate-700";
+  const isReopened = mode === "queue" && snippet.status === "UNDER_REVIEW";
+  const statusLabel = isReopened
+    ? "Available again"
+    : (SNIPPET_STATUS_LABELS[snippet.status] ?? snippet.status);
+  const statusStyle = isReopened
+    ? SNIPPET_STATUS_STYLES.AWAITING_MENTOR
+    : (SNIPPET_STATUS_STYLES[snippet.status] ??
+      "border-slate-200 bg-slate-100 text-slate-700");
 
   const timestampInfo =
     mode === "claimed" && snippet.status === "COMPLETED" && snippet.completedAt
@@ -127,7 +135,7 @@ export function MentorSnippetCard({
             ),
           };
 
-  const lineCount = snippet.code ? snippet.code.split(/\r\n|\r|\n/).length : 0;
+  const lineCount = snippet.code ? getSnippetLineCount(snippet.code) : 0;
 
   async function handleCopyCode() {
     try {
@@ -141,7 +149,7 @@ export function MentorSnippetCard({
   }
 
   return (
-    <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] transition hover:border-slate-300/90">
+    <article className="overflow-hidden rounded-3xl border border-slate-200 bg-card shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] transition hover:border-slate-300/90">
       <div className="p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
@@ -157,6 +165,22 @@ export function MentorSnippetCard({
             >
               {statusLabel}
             </span>
+            {snippet.review ? (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1",
+                  REVIEW_VERDICT_STYLES[snippet.review.verdict],
+                )}
+              >
+                <Icon src="/icons/check.svg" size={13} />
+                {REVIEW_VERDICT_LABELS[snippet.review.verdict]}
+              </span>
+            ) : null}
+            {mode === "claimed" &&
+            snippet.status === "UNDER_REVIEW" &&
+            snippet.claimExpiresAt ? (
+              <ClaimExpiryBadge expiresAt={snippet.claimExpiresAt} />
+            ) : null}
           </div>
 
           {timestampInfo.formatted ? (
@@ -220,13 +244,23 @@ export function MentorSnippetCard({
           />
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              href={`/dashboard/snippet/${snippet.id}`}
-              className={buttonStyles({ variant: "outline", size: "lg" })}
-            >
-              <Icon src="/icons/eye.svg" size={16} />
-              View details
-            </Link>
+            {mode === "claimed" && snippet.status === "UNDER_REVIEW" ? (
+              <Link
+                href={`/dashboard/snippet/${snippet.id}#review-workspace`}
+                className={buttonStyles({ variant: "primary", size: "lg" })}
+              >
+                <Icon src="/icons/pencil.svg" size={16} />
+                Write review
+              </Link>
+            ) : (
+              <Link
+                href={`/dashboard/snippet/${snippet.id}`}
+                className={buttonStyles({ variant: "outline", size: "lg" })}
+              >
+                <Icon src="/icons/eye.svg" size={16} />
+                View details
+              </Link>
+            )}
 
             {mode === "queue" && onClaim ? (
               <Button
@@ -250,7 +284,7 @@ export function MentorSnippetCard({
                 onClick={() => onUnclaim(snippet)}
                 disabled={disableActions}
                 aria-haspopup="dialog"
-                className="inline-flex h-10.5 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-[0_1px_1px_rgb(0_0_0/0.05)] transition outline-hidden enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-700 focus-visible:ring-4 focus-visible:ring-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-10.5 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-slate-200 bg-card px-4 text-sm font-semibold text-slate-700 shadow-[0_1px_1px_rgb(0_0_0/0.05)] transition outline-hidden enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-700 focus-visible:ring-4 focus-visible:ring-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Icon src="/icons/close.svg" size={16} />
                 Unclaim
@@ -278,7 +312,7 @@ export function MentorSnippetCard({
           </span>
         </summary>
 
-        <div className="border-t border-slate-200 bg-slate-900 text-slate-100">
+        <div className="scheme-light border-t border-slate-200 bg-slate-900 text-slate-100 dark:border-white/10">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-slate-950/50 px-4 py-2.5 sm:px-6">
             <span className="text-xs font-semibold text-slate-300">
               {languageLabel}

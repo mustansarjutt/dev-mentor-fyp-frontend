@@ -90,7 +90,7 @@ export function ForgotPasswordForm() {
 
       <Link
         href="/login"
-        className="flex w-fit items-center gap-2 pt-1 pb-[4.75px] text-[15px] leading-[22.5px] font-semibold text-[#1d5cb6] hover:underline"
+        className="flex w-fit items-center gap-2 pt-1 pb-[4.75px] text-[15px] leading-[22.5px] font-semibold text-[#1d5cb6] dark:text-brand-strong hover:underline"
       >
         <Icon src="/icons/arrow-right-long.svg" className="rotate-180" />
         Back to login

@@ -5,21 +5,45 @@ import type {
   DeleteSnippetResult,
   GetClaimedSnippetsParams,
   GetClaimedSnippetsResult,
+  GetClaimStatsResult,
+  GetMySnippetsParams,
   GetMySnippetsResult,
   GetSnippetByIdResult,
   GetSnippetQueueParams,
   GetSnippetQueueResult,
+  GetTagsParams,
   GetTagsResult,
+  SnippetMutationResult,
+  SubmitSnippetReviewResult,
   UnclaimSnippetResult,
 } from "@/types/api";
 import type {
+  AuthorSnippet,
+  ClaimedSnippet,
+  ClaimStats,
   CreateSnippetPayload,
   MentorSnippet,
   PaginationMeta,
   Snippet,
   SnippetDetail,
+  SnippetReview,
+  SubmitSnippetReviewPayload,
   Tag,
+  UpdateSnippetPayload,
 } from "@/types/snippet";
+
+function buildQuery(
+  params: Record<string, string | number | undefined>,
+): string {
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") {
+      searchParams.set(key, String(value));
+    }
+  }
+  const query = searchParams.toString();
+  return query ? `?${query}` : "";
+}
 
 function extractTags(data: unknown): Tag[] | null {
   const list = Array.isArray(data)
@@ -55,9 +79,17 @@ function extractTags(data: unknown): Tag[] | null {
     .filter((tag) => Boolean(tag.id && tag.name));
 }
 
-export async function getTags(signal?: AbortSignal): Promise<GetTagsResult> {
+export async function getTags(
+  params?: GetTagsParams,
+  signal?: AbortSignal,
+): Promise<GetTagsResult> {
+  const query = buildQuery({
+    search: params?.search?.trim(),
+    limit: params?.limit,
+  });
+
   try {
-    const response = await fetch(`${API_URL}/readonly/tags`, {
+    const response = await fetch(`${API_URL}/readonly/tags${query}`, {
       cache: "no-store",
       credentials: "include",
       signal,
@@ -124,7 +156,9 @@ export async function createSnippet(
         status: response.status,
         message: responseMessage(
           data,
-          "Unable to publish your snippet. Please try again.",
+          payload.saveAsDraft
+            ? "Unable to save your draft. Please try again."
+            : "Unable to publish your snippet. Please try again.",
         ),
       };
     }
@@ -132,7 +166,12 @@ export async function createSnippet(
     return {
       success: true,
       snippet: data?.data ?? data?.snippet,
-      message: responseMessage(data, "Code snippet created successfully."),
+      message: responseMessage(
+        data,
+        payload.saveAsDraft
+          ? "Code snippet saved as draft."
+          : "Code snippet created successfully.",
+      ),
     };
   } catch {
     return {
@@ -145,21 +184,19 @@ export async function createSnippet(
 }
 
 export async function getMySnippets(
-  params?: { page?: number; limit?: number },
+  params?: GetMySnippetsParams,
   signal?: AbortSignal,
 ): Promise<GetMySnippetsResult> {
-  const searchParams = new URLSearchParams();
-  if (params?.page !== undefined) {
-    searchParams.set("page", String(params.page));
-  }
-  if (params?.limit !== undefined) {
-    searchParams.set("limit", String(params.limit));
-  }
-  const query = searchParams.toString();
+  const query = buildQuery({
+    page: params?.page,
+    limit: params?.limit,
+    status: params?.status,
+    language: params?.language?.toUpperCase(),
+  });
 
   try {
     const response = await fetch(
-      `${API_URL}/code-snippet/my-snippets${query ? `?${query}` : ""}`,
+      `${API_URL}/code-snippet/my-snippets${query}`,
       {
         cache: "no-store",
         credentials: "include",
@@ -168,7 +205,7 @@ export async function getMySnippets(
     );
 
     const data = (await response.json().catch(() => null)) as {
-      data?: Snippet[];
+      data?: AuthorSnippet[];
       meta?: PaginationMeta;
       message?: string | string[];
     } | null;
@@ -248,30 +285,127 @@ export async function deleteSnippet(
   }
 }
 
+export async function updateSnippet(
+  snippetId: string,
+  payload: UpdateSnippetPayload,
+): Promise<SnippetMutationResult> {
+  try {
+    const response = await fetch(
+      `${API_URL}/code-snippet/${encodeURIComponent(snippetId)}`,
+      {
+        method: "PATCH",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+
+    const data = (await response.json().catch(() => null)) as {
+      data?: AuthorSnippet;
+      message?: string | string[];
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to update this snippet. Please try again.",
+        ),
+      };
+    }
+
+    if (!data?.data?.id) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to update this snippet. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      snippet: data.data,
+      message: responseMessage(data, "Code snippet updated successfully."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export async function submitSnippet(
+  snippetId: string,
+): Promise<SnippetMutationResult> {
+  try {
+    const response = await fetch(
+      `${API_URL}/code-snippet/${encodeURIComponent(snippetId)}/submit`,
+      {
+        method: "POST",
+        credentials: "include",
+      },
+    );
+
+    const data = (await response.json().catch(() => null)) as {
+      data?: AuthorSnippet;
+      message?: string | string[];
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to submit this snippet. Please try again.",
+        ),
+      };
+    }
+
+    if (!data?.data?.id) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to submit this snippet. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      snippet: data.data,
+      message: responseMessage(data, "Code snippet submitted successfully."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
 export async function getSnippetQueue(
   params?: GetSnippetQueueParams,
   signal?: AbortSignal,
 ): Promise<GetSnippetQueueResult> {
-  const searchParams = new URLSearchParams();
-  if (params?.page !== undefined) {
-    searchParams.set("page", String(params.page));
-  }
-  if (params?.limit !== undefined) {
-    searchParams.set("limit", String(params.limit));
-  }
-  const language = params?.language?.trim();
-  if (language) {
-    searchParams.set("language", language.toUpperCase());
-  }
-  const tagId = params?.tagId?.trim();
-  if (tagId) {
-    searchParams.set("tagId", tagId);
-  }
-  const query = searchParams.toString();
+  const query = buildQuery({
+    page: params?.page,
+    limit: params?.limit,
+    language: params?.language?.toUpperCase(),
+    tagId: params?.tagId,
+  });
 
   try {
     const response = await fetch(
-      `${API_URL}/code-snippet/queue${query ? `?${query}` : ""}`,
+      `${API_URL}/code-snippet/queue${query}`,
       {
         cache: "no-store",
         credentials: "include",
@@ -332,7 +466,7 @@ export async function claimSnippet(
     );
 
     const data = (await response.json().catch(() => null)) as {
-      data?: MentorSnippet;
+      data?: MentorSnippet & Pick<ClaimedSnippet, "claimExpiresAt">;
       message?: string | string[];
     } | null;
 
@@ -425,22 +559,15 @@ export async function getClaimedSnippets(
   params?: GetClaimedSnippetsParams,
   signal?: AbortSignal,
 ): Promise<GetClaimedSnippetsResult> {
-  const searchParams = new URLSearchParams();
-  if (params?.page !== undefined) {
-    searchParams.set("page", String(params.page));
-  }
-  if (params?.limit !== undefined) {
-    searchParams.set("limit", String(params.limit));
-  }
-  const status = params?.status?.trim();
-  if (status) {
-    searchParams.set("status", status);
-  }
-  const query = searchParams.toString();
+  const query = buildQuery({
+    page: params?.page,
+    limit: params?.limit,
+    status: params?.status,
+  });
 
   try {
     const response = await fetch(
-      `${API_URL}/code-snippet/claimed${query ? `?${query}` : ""}`,
+      `${API_URL}/code-snippet/claimed${query}`,
       {
         cache: "no-store",
         credentials: "include",
@@ -449,7 +576,7 @@ export async function getClaimedSnippets(
     );
 
     const data = (await response.json().catch(() => null)) as {
-      data?: MentorSnippet[];
+      data?: ClaimedSnippet[];
       meta?: PaginationMeta;
       message?: string | string[];
     } | null;
@@ -477,6 +604,54 @@ export async function getClaimedSnippets(
       success: true,
       snippets: data.data,
       meta: data.meta,
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export async function getClaimStats(
+  signal?: AbortSignal,
+): Promise<GetClaimStatsResult> {
+  try {
+    const response = await fetch(`${API_URL}/code-snippet/claimed/stats`, {
+      cache: "no-store",
+      credentials: "include",
+      signal,
+    });
+
+    const data = (await response.json().catch(() => null)) as {
+      data?: ClaimStats;
+      message?: string | string[];
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to load your claim stats. Please try again.",
+        ),
+      };
+    }
+
+    if (typeof data?.data?.remainingClaims !== "number") {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to load your claim stats. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      stats: data.data,
     };
   } catch {
     return {
@@ -529,6 +704,65 @@ export async function getSnippetById(
     return {
       success: true,
       snippet: data.data,
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export async function submitSnippetReview(
+  snippetId: string,
+  payload: SubmitSnippetReviewPayload,
+): Promise<SubmitSnippetReviewResult> {
+  try {
+    const response = await fetch(
+      `${API_URL}/code-snippet/${encodeURIComponent(snippetId)}/review`,
+      {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+
+    const data = (await response.json().catch(() => null)) as {
+      data?: SnippetReview;
+      message?: string | string[];
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to submit your review. Please try again.",
+        ),
+      };
+    }
+
+    if (!data?.data?.id) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to submit your review. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      review: data.data,
+      message: responseMessage(
+        data,
+        "Code snippet review submitted successfully.",
+      ),
     };
   } catch {
     return {

@@ -11,10 +11,15 @@ import { php } from "@codemirror/lang-php";
 import { python } from "@codemirror/lang-python";
 import { rust } from "@codemirror/lang-rust";
 import { sql } from "@codemirror/lang-sql";
-import CodeMirror, { type Extension } from "@uiw/react-codemirror";
+import CodeMirror, {
+  EditorView,
+  oneDark,
+  type Extension,
+} from "@uiw/react-codemirror";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/ui/icon";
+import { useTheme } from "@/components/ui/theme";
 import { SNIPPET_LANGUAGE_LABELS } from "@/constants/snippet";
 import { cn } from "@/lib/cn";
 import type { SnippetLanguage } from "@/types/snippet";
@@ -23,6 +28,7 @@ interface CodeEditorProps {
   id: string;
   value: string;
   language: SnippetLanguage | "";
+  height?: string;
   disabled?: boolean;
   invalid?: boolean;
   describedBy?: string;
@@ -30,6 +36,23 @@ interface CodeEditorProps {
   onChange: (value: string) => void;
   onBlur?: () => void;
 }
+
+const darkEditorTheme: Extension = [
+  EditorView.theme(
+    {
+      "&": { backgroundColor: "transparent" },
+      ".cm-gutters": {
+        backgroundColor: "#162036",
+        color: "#6b7a94",
+        borderRight: "1px solid #27334d",
+      },
+      ".cm-activeLineGutter": { backgroundColor: "#1b263d" },
+      ".cm-activeLine": { backgroundColor: "rgb(255 255 255 / 0.03)" },
+    },
+    { dark: true },
+  ),
+  oneDark,
+];
 
 function getLanguageExtension(language: SnippetLanguage | ""): Extension[] {
   switch (language) {
@@ -66,6 +89,7 @@ export function CodeEditor({
   id,
   value,
   language,
+  height = "320px",
   disabled = false,
   invalid = false,
   describedBy,
@@ -74,6 +98,7 @@ export function CodeEditor({
   onBlur,
 }: CodeEditorProps) {
   const extensions = useMemo(() => getLanguageExtension(language), [language]);
+  const isDark = useTheme() === "dark";
   const lineCount = value ? value.split(/\r\n|\r|\n/).length : 0;
   const languageLabel = language
     ? SNIPPET_LANGUAGE_LABELS[language]
@@ -97,7 +122,7 @@ export function CodeEditor({
     <div
       data-invalid={invalid || undefined}
       className={cn(
-        "overflow-hidden rounded-xl border border-slate-200 bg-white transition focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/15",
+        "overflow-hidden rounded-xl border border-slate-200 bg-card transition focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/15",
         invalid &&
           "border-rose-500 focus-within:border-rose-500 focus-within:ring-rose-500/15",
         disabled && "opacity-60",
@@ -105,7 +130,7 @@ export function CodeEditor({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100/70 px-3.5 py-2">
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-brand-strong shadow-2xs">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-card px-2.5 py-1 text-xs font-semibold text-brand-strong shadow-2xs">
             <Icon src="/icons/code.svg" size={14} />
             {languageLabel}
           </span>
@@ -120,7 +145,7 @@ export function CodeEditor({
             type="button"
             disabled={disabled}
             onClick={() => void handlePasteFromClipboard()}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition outline-hidden enabled:hover:border-brand-light enabled:hover:text-brand-strong focus-visible:ring-3 focus-visible:ring-brand/20 disabled:cursor-not-allowed"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-card px-2.5 py-1 text-xs font-semibold text-slate-700 transition outline-hidden enabled:hover:border-brand-light enabled:hover:text-brand-strong focus-visible:ring-3 focus-visible:ring-brand/20 disabled:cursor-not-allowed"
           >
             <Icon src="/icons/document.svg" size={13} />
             Paste
@@ -130,7 +155,7 @@ export function CodeEditor({
               type="button"
               disabled={disabled}
               onClick={() => onChange("")}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition outline-hidden enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-700 focus-visible:ring-3 focus-visible:ring-brand/20 disabled:cursor-not-allowed"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-card px-2.5 py-1 text-xs font-semibold text-slate-600 transition outline-hidden enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-700 focus-visible:ring-3 focus-visible:ring-brand/20 disabled:cursor-not-allowed"
             >
               <Icon src="/icons/close.svg" size={13} />
               Clear
@@ -142,7 +167,8 @@ export function CodeEditor({
       <CodeMirror
         id={id}
         value={value}
-        height="320px"
+        height={height}
+        theme={isDark ? darkEditorTheme : "light"}
         editable={!disabled}
         placeholder={placeholder}
         extensions={extensions}

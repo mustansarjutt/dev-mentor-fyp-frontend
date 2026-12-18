@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
-import { Toaster } from "sonner";
 import "./globals.css";
 import { MotionProvider } from "@/components/ui/motion";
+import { ThemeProvider } from "@/components/ui/theme";
+import { THEME_SCRIPT } from "@/constants/theme";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -25,11 +26,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${inter.variable} ${plusJakartaSans.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <MotionProvider>
-          {children}
-          <Toaster position="top-right" richColors closeButton />
+          <ThemeProvider>{children}</ThemeProvider>
         </MotionProvider>
       </body>
     </html>

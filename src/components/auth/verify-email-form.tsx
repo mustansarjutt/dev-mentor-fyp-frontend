@@ -30,7 +30,7 @@ function emptyCode() {
 
 export function VerifyEmailForm() {
   const router = useRouter();
-  const { email, clearEmail } = useRegistration();
+  const { role, email, clearEmail, markVerified } = useRegistration();
   const [digits, setDigits] = useState(emptyCode);
   const [error, setError] = useState<string>();
   const [isVerifying, startTransition] = useTransition();
@@ -143,10 +143,15 @@ export function VerifyEmailForm() {
         }
 
         verificationSucceeded.current = true;
+        markVerified();
         toast.success(response.message);
 
         startTransition(() => {
-          router.replace(STEP_PATHS.success);
+          router.replace(
+            role === "mentor"
+              ? STEP_PATHS["mentor-details"]
+              : STEP_PATHS.success,
+          );
         });
       } finally {
         requestInFlight.current = false;
@@ -202,7 +207,7 @@ export function VerifyEmailForm() {
             Enter the {CODE_LENGTH}-digit code we sent to your email to
             verify your account.
           </p>
-          <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+          <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-card px-4 py-3">
             <span className="min-w-0 break-all text-sm font-semibold text-slate-700">
               {email}
             </span>
@@ -254,10 +259,10 @@ export function VerifyEmailForm() {
                   aria-invalid={Boolean(error) || undefined}
                   aria-describedby={error ? "otp-hint otp-error" : "otp-hint"}
                   className={cn(
-                    "aspect-square w-full min-w-0 rounded-xl border-2 text-center text-2xl font-semibold text-navy caret-brand shadow-xs transition outline-hidden placeholder:text-slate-300 focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10 disabled:cursor-wait disabled:opacity-60 sm:text-3xl",
+                    "aspect-square w-full min-w-0 rounded-xl border-2 text-center text-2xl font-semibold text-navy caret-brand shadow-xs transition outline-hidden placeholder:text-slate-300 focus:border-brand focus:bg-card focus:ring-4 focus:ring-brand/10 disabled:cursor-wait disabled:opacity-60 sm:text-3xl",
                     digit
                       ? "border-brand/40 bg-brand/5"
-                      : "border-slate-200 bg-white hover:border-brand-light",
+                      : "border-slate-200 bg-card hover:border-brand-light",
                     error &&
                       "border-rose-300 bg-rose-50 focus:border-rose-500 focus:ring-rose-500/10",
                   )}

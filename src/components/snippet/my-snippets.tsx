@@ -1,25 +1,44 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { toast } from "sonner";
 import { useDashboard } from "@/components/dashboard/dashboard-shell";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { getMySnippets } from "@/lib/api/snippets";
-import type { PaginationMeta, Snippet } from "@/types/snippet";
+import { SNIPPET_LANGUAGES, SNIPPET_STATUS_OPTIONS } from "@/constants/snippet";
+import { getMySnippets, submitSnippet } from "@/lib/api/snippets";
+import type {
+  AuthorSnippet,
+  PaginationMeta,
+  SnippetLanguage,
+  SnippetStatus,
+} from "@/types/snippet";
 import { DeleteSnippetDialog } from "./delete-snippet-dialog";
+import { FilterSelect } from "./filter-select";
 import { SnippetCard } from "./snippet-card";
 
 const PAGE_LIMIT = 10;
 
 export function MySnippets() {
+  const id = useId();
   const { onUnauthorized } = useDashboard();
-  const [query, setQuery] = useState({ page: 1, version: 0, silent: false });
-  const [snippets, setSnippets] = useState<Snippet[]>([]);
+  const [query, setQuery] = useState<{
+    page: number;
+    status: SnippetStatus | "";
+    language: SnippetLanguage | "";
+    version: number;
+    silent: boolean;
+  }>({ page: 1, status: "", language: "", version: 0, silent: false });
+  const [snippets, setSnippets] = useState<AuthorSnippet[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string>();
-  const [snippetToDelete, setSnippetToDelete] = useState<Snippet | null>(null);
+  const [snippetToDelete, setSnippetToDelete] = useState<AuthorSnippet | null>(
+    null,
+  );
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -31,7 +50,12 @@ export function MySnippets() {
       }
 
       const result = await getMySnippets(
-        { page: query.page, limit: PAGE_LIMIT },
+        {
+          page: query.page,
+          limit: PAGE_LIMIT,
+          status: query.status || undefined,
+          language: query.language || undefined,
+        },
         controller.signal,
       );
       if (controller.signal.aborted) return;
@@ -54,6 +78,7 @@ export function MySnippets() {
         query.page > result.meta.totalPages
       ) {
         setQuery((current) => ({
+          ...current,
           page: result.meta.totalPages,
           version: current.version + 1,
           silent: false,
@@ -71,11 +96,20 @@ export function MySnippets() {
     return () => controller.abort();
   }, [onUnauthorized, query]);
 
+  function refreshSnippets() {
+    setQuery((current) => ({
+      ...current,
+      version: current.version + 1,
+      silent: true,
+    }));
+  }
+
   function handleSnippetDeleted(deletedId: string) {
     setSnippetToDelete(null);
 
     if (snippets.length <= 1 && query.page > 1) {
       setQuery((current) => ({
+        ...current,
         page: Math.max(1, current.page - 1),
         version: current.version + 1,
         silent: false,
@@ -93,19 +127,62 @@ export function MySnippets() {
         totalPages: Math.ceil(total / current.limit),
       };
     });
+    refreshSnippets();
+  }
+
+  function updateFilters(
+    filters: Partial<Pick<typeof query, "status" | "language">>,
+  ) {
     setQuery((current) => ({
       ...current,
-      version: current.version + 1,
-      silent: true,
+      ...filters,
+      page: 1,
+      silent: false,
     }));
   }
+
+  async function handleSubmitDraft(snippet: AuthorSnippet) {
+    if (submittingRef.current) return;
+
+    submittingRef.current = true;
+    setSubmittingId(snippet.id);
+
+    try {
+      const result = await submitSnippet(snippet.id);
+
+      if (!result.success) {
+        if (result.status === 401) {
+          onUnauthorized();
+          return;
+        }
+        toast.error(result.message);
+        if (result.status === 404 || result.status === 409) {
+          refreshSnippets();
+        }
+        return;
+      }
+
+      toast.success(result.message);
+      setSnippets((current) =>
+        current.map((item) =>
+          item.id === result.snippet.id ? result.snippet : item,
+        ),
+      );
+      refreshSnippets();
+    } finally {
+      submittingRef.current = false;
+      setSubmittingId(null);
+    }
+  }
+
+  const hasFilters = Boolean(query.status || query.language);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm font-medium text-slate-500">
           {meta
-            ? `${meta.total} ${meta.total === 1 ? "snippet" : "snippets"} posted`
+            ? `${meta.total} ${meta.total === 1 ? "snippet" : "snippets"} ${hasFilters ? "found" : "posted"}`
             : "Your posted code snippets"}
         </p>
 
@@ -118,6 +195,47 @@ export function MySnippets() {
         </Link>
       </div>
 
+      <div className="rounded-2xl border border-slate-200 bg-card p-4 shadow-2xs sm:p-5">
+        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <FilterSelect
+            id={`${id}-status-filter`}
+            label="Status"
+            icon="/icons/clock.svg"
+            value={query.status}
+            allLabel="All statuses"
+            options={SNIPPET_STATUS_OPTIONS}
+            onChange={(value) =>
+              updateFilters({ status: value as SnippetStatus | "" })
+            }
+          />
+          <FilterSelect
+            id={`${id}-language-filter`}
+            label="Language"
+            icon="/icons/code.svg"
+            value={query.language}
+            allLabel="All languages"
+            options={SNIPPET_LANGUAGES}
+            onChange={(value) =>
+              updateFilters({ language: value as SnippetLanguage | "" })
+            }
+          />
+          {hasFilters ? (
+            <button
+              type="button"
+              onClick={() => updateFilters({ status: "", language: "" })}
+              className={buttonStyles({
+                variant: "outline",
+                size: "lg",
+                className: "w-full sm:w-auto",
+              })}
+            >
+              <Icon src="/icons/close.svg" size={16} />
+              Clear filters
+            </button>
+          ) : null}
+        </div>
+      </div>
+
       {isLoading ? (
         <div
           role="status"
@@ -127,7 +245,7 @@ export function MySnippets() {
           {[1, 2, 3].map((item) => (
             <div
               key={item}
-              className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs"
+              className="rounded-3xl border border-slate-200 bg-card p-6 shadow-2xs"
             >
               <div className="flex items-center gap-2">
                 <span className="h-6 w-24 animate-pulse rounded-lg bg-slate-200/80" />
@@ -142,7 +260,7 @@ export function MySnippets() {
       ) : error ? (
         <section
           role="alert"
-          className="flex flex-col items-center rounded-3xl border border-rose-200 bg-white p-8 text-center shadow-2xs"
+          className="flex flex-col items-center rounded-3xl border border-rose-200 bg-card p-8 text-center shadow-2xs"
         >
           <span className="flex size-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
             <Icon src="/icons/alert-circle.svg" size={24} />
@@ -165,10 +283,35 @@ export function MySnippets() {
             Try again
           </Button>
         </section>
+      ) : snippets.length === 0 && hasFilters ? (
+        <section
+          aria-labelledby="empty-filtered-snippets-heading"
+          className="flex flex-col items-center rounded-3xl border border-slate-200 bg-card px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
+        >
+          <span className="flex size-16 items-center justify-center rounded-2xl bg-sky-50 text-brand-strong">
+            <Icon src="/icons/code.svg" size={28} />
+          </span>
+          <h2
+            id="empty-filtered-snippets-heading"
+            className="mt-5 font-jakarta text-xl font-bold tracking-tight text-ink"
+          >
+            No snippets match these filters
+          </h2>
+          <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
+            Try switching or clearing the status and language filters to see more of your snippets.
+          </p>
+          <Button
+            variant="outline"
+            onClick={() => updateFilters({ status: "", language: "" })}
+            className="mt-6 h-11 w-auto rounded-xl px-5 text-sm font-semibold"
+          >
+            Clear filters
+          </Button>
+        </section>
       ) : snippets.length === 0 ? (
         <section
           aria-labelledby="empty-snippets-heading"
-          className="flex flex-col items-center rounded-3xl border border-slate-200 bg-white px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
+          className="flex flex-col items-center rounded-3xl border border-slate-200 bg-card px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
         >
           <span className="flex size-16 items-center justify-center rounded-2xl bg-sky-50 text-brand-strong">
             <Icon src="/icons/code.svg" size={28} />
@@ -205,7 +348,9 @@ export function MySnippets() {
                 key={snippet.id}
                 snippet={snippet}
                 onDelete={setSnippetToDelete}
-                disableDelete={Boolean(snippetToDelete)}
+                onSubmit={(item) => void handleSubmitDraft(item)}
+                isSubmitting={submittingId === snippet.id}
+                disableActions={Boolean(snippetToDelete || submittingId)}
               />
             ))}
           </section>
@@ -213,15 +358,15 @@ export function MySnippets() {
           {meta && meta.totalPages > 1 ? (
             <nav
               aria-label="Snippets pagination"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-2xs"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-card px-5 py-3.5 shadow-2xs"
             >
               <button
                 type="button"
                 disabled={query.page <= 1}
                 onClick={() =>
                   setQuery((current) => ({
+                    ...current,
                     page: Math.max(1, current.page - 1),
-                    version: current.version,
                     silent: false,
                   }))
                 }
@@ -243,8 +388,8 @@ export function MySnippets() {
                 disabled={meta.page >= meta.totalPages || meta.totalPages === 0}
                 onClick={() =>
                   setQuery((current) => ({
+                    ...current,
                     page: Math.min(meta.totalPages, current.page + 1),
-                    version: current.version,
                     silent: false,
                   }))
                 }
@@ -262,6 +407,10 @@ export function MySnippets() {
           snippet={snippetToDelete}
           onClose={() => setSnippetToDelete(null)}
           onDeleted={handleSnippetDeleted}
+          onStale={() => {
+            setSnippetToDelete(null);
+            refreshSnippets();
+          }}
         />
       ) : null}
     </div>

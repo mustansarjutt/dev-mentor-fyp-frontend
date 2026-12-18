@@ -11,7 +11,7 @@ export default function RegistrationSuccessPage() {
   return (
     <FadeIn className="mx-auto my-auto flex w-full flex-col items-center text-center font-jakarta">
       <div aria-hidden className="relative mb-8">
-        <div className="flex size-36 items-center justify-center rounded-full bg-[#e5faf0]">
+        <div className="flex size-36 items-center justify-center rounded-full bg-[#e5faf0] dark:bg-emerald-50">
           <div className="flex size-24 items-center justify-center rounded-full bg-green-500 shadow-xs">
             <Icon
               src="/icons/check-bold.svg"
@@ -29,10 +29,10 @@ export default function RegistrationSuccessPage() {
         <span className="absolute top-34.5 left-28.5 size-3.5 rounded-full bg-emerald-300 opacity-80" />
       </div>
 
-      <h1 className="text-[32px] leading-10 font-extrabold tracking-tight text-[#0b1a30] sm:text-[42px] sm:leading-[52.5px]">
+      <h1 className="text-[32px] leading-10 font-extrabold tracking-tight text-[#0b1a30] dark:text-ink sm:text-[42px] sm:leading-[52.5px]">
         Registration Successful
       </h1>
-      <p className="mt-4 text-[19px] leading-6 font-medium text-[#4b5e76]">
+      <p className="mt-4 text-[19px] leading-6 font-medium text-[#4b5e76] dark:text-slate-500">
         Welcome to the platform!
       </p>
       <Link

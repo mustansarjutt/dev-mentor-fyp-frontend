@@ -12,6 +12,8 @@ export type IconProps = {
   className?: string;
 };
 
+export type Theme = "light" | "dark";
+
 export type FloatingCardProps = {
   className: string;
   delay: number;

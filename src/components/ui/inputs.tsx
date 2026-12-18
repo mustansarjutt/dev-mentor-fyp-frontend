@@ -11,7 +11,7 @@ import type {
 import { Icon } from "./icon";
 
 const controlBase =
-  "w-full border bg-white outline-hidden transition placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15";
+  "w-full border bg-card outline-hidden transition placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15";
 
 const controlSizes: Record<ControlSize, string> = {
   md: "h-[42px] rounded-lg border-slate-200 text-sm leading-5",

@@ -11,7 +11,7 @@ export function PathsSection() {
   return (
     <section
       id="paths"
-      className="scroll-mt-20 bg-white px-4 py-24 sm:px-6 lg:px-8 lg:py-28"
+      className="scroll-mt-20 bg-card px-4 py-24 sm:px-6 lg:px-8 lg:py-28"
     >
       <SectionHeading
         eyebrow="Who it's for"
@@ -36,8 +36,8 @@ function PathCard({ path, featured }: { path: Path; featured: boolean }) {
       className={cn(
         "relative isolate flex h-full flex-col overflow-hidden rounded-3xl p-8 transition duration-300 hover:-translate-y-1 sm:p-10",
         featured
-          ? "bg-[linear-gradient(160deg,#0c1446,#2b5c92)] text-white shadow-[0_30px_60px_-30px_rgb(12_20_70/0.7)]"
-          : "border-2 border-slate-200 bg-surface hover:border-brand/40 hover:shadow-[0_24px_48px_-28px_rgb(18_34_84/0.45)]",
+          ? "bg-[linear-gradient(160deg,#0c1446,#2b5c92)] text-white shadow-[0_30px_60px_-30px_rgb(12_20_70/0.7)] dark:bg-[linear-gradient(160deg,#0a1336,#1d4170)] dark:ring-1 dark:ring-white/10"
+          : "border-2 border-slate-200 bg-surface hover:border-brand/40 dark:bg-slate-50 hover:shadow-[0_24px_48px_-28px_rgb(18_34_84/0.45)]",
       )}
     >
       {featured ? (
@@ -108,7 +108,7 @@ function PathCard({ path, featured }: { path: Path; featured: boolean }) {
         className={cn(
           "group mt-8 inline-flex h-13.5 items-center justify-center gap-2 rounded-xl px-6 text-[15px] font-semibold transition outline-hidden focus-visible:ring-4",
           featured
-            ? "bg-white text-navy hover:bg-sky-50 focus-visible:ring-white/40"
+            ? "scheme-light bg-white text-navy hover:bg-sky-50 focus-visible:ring-white/40"
             : "bg-brand text-white hover:brightness-110 focus-visible:ring-brand/25",
         )}
       >

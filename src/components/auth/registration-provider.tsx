@@ -16,6 +16,7 @@ import type {
 const INITIAL_STATE: RegistrationState = {
   role: null,
   email: null,
+  verified: false,
 };
 
 const RegistrationContext = createContext<RegistrationContextValue | null>(
@@ -36,7 +37,7 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<RegistrationState>(INITIAL_STATE);
 
   const setRole = useCallback((role: Role) => {
-    setState({ role, email: null });
+    setState({ role, email: null, verified: false });
   }, []);
 
   const setEmail = useCallback((email: string) => {
@@ -49,6 +50,10 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const markVerified = useCallback(() => {
+    setState((current) => ({ ...current, verified: true }));
+  }, []);
+
   const clearState = useCallback(() => {
     setState(INITIAL_STATE);
   }, []);
@@ -58,9 +63,11 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
       value={{
         role: state.role,
         email: state.email,
+        verified: state.verified,
         setRole,
         setEmail,
         clearEmail,
+        markVerified,
         clearState,
       }}
     >

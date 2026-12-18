@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DashboardHeader } from "@/components/dashboard/dashboard-shell";
-import { CreateSnippetForm } from "@/components/snippet/create-snippet-form";
+import { SnippetForm } from "@/components/snippet/snippet-form";
 import { FadeIn } from "@/components/ui/motion";
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ export default function NewSnippetPage() {
         title="Post a snippet"
         description="Share your code and describe what you would like reviewed."
       />
-      <CreateSnippetForm />
+      <SnippetForm />
     </FadeIn>
   );
 }

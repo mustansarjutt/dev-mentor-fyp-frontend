@@ -4,6 +4,7 @@ import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "@/components/ui/brand";
+import { ThemeToggle } from "@/components/ui/theme";
 import { cn } from "@/lib/cn";
 import { NAV_LINKS } from "@/constants/nav";
 
@@ -49,6 +50,7 @@ export function SiteHeader() {
           ))}
         </ul>
         <div className="flex items-center gap-1.5 sm:gap-3">
+          <ThemeToggle className="size-10" />
           <Link
             href="/login"
             className="rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white transition-colors outline-hidden hover:bg-white/10 focus-visible:ring-4 focus-visible:ring-white/30 sm:px-4"
@@ -57,7 +59,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/register"
-            className="rounded-xl bg-white px-3.5 py-2.5 text-sm font-semibold text-navy shadow-sm transition outline-hidden hover:bg-sky-50 focus-visible:ring-4 focus-visible:ring-white/40 sm:px-4"
+            className="rounded-xl scheme-light bg-white px-3.5 py-2.5 text-sm font-semibold text-navy shadow-sm transition outline-hidden hover:bg-sky-50 focus-visible:ring-4 focus-visible:ring-white/40 sm:px-4"
           >
             Register
           </Link>
