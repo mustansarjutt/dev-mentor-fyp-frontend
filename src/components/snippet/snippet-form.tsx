@@ -16,7 +16,7 @@ import { useDashboard } from "@/components/dashboard/dashboard-shell";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
-import { SelectInput, TextInput } from "@/components/ui/inputs";
+import { GH_CONTROL, SelectInput, TextInput } from "@/components/ui/inputs";
 import {
   SNIPPET_LANGUAGES,
   SNIPPET_LIMITS,
@@ -46,8 +46,7 @@ const INITIAL_DRAFT: SnippetDraft = {
   tagIds: [],
 };
 
-const textareaClass =
-  "min-h-24 w-full resize-y rounded-lg border border-slate-200 bg-card px-3.5 py-2.5 text-sm leading-5 text-slate-800 transition outline-hidden placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15";
+const textareaClass = `${GH_CONTROL} min-h-24 resize-y px-3 py-2 leading-5`;
 
 export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
   const id = useId();
@@ -258,17 +257,14 @@ export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
   return (
     <section
       aria-labelledby={`${id}-heading`}
-      className="overflow-hidden rounded-3xl border border-slate-200 bg-card p-5 shadow-[0_8px_32px_-16px_rgb(17_45_78/0.15)] sm:p-8"
+      className="overflow-hidden rounded-lg border border-gh-border bg-gh-canvas p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-gh-border pb-5">
         <div>
-          <h2
-            id={`${id}-heading`}
-            className="font-jakarta text-xl font-bold tracking-tight text-ink sm:text-2xl"
-          >
+          <h2 id={`${id}-heading`} className="text-xl font-semibold text-gh-fg">
             {isEditing ? "Edit your code snippet" : "Submit a code snippet"}
           </h2>
-          <p className="mt-1.5 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-gh-muted">
             {isEditing
               ? "Update the code, description, or tags. Edits are allowed until a mentor claims this snippet."
               : "Paste your code, select its language, and attach tags so mentors and AI can review it effectively."}
@@ -276,7 +272,7 @@ export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
         </div>
         <Link
           href={detailHref ?? "/dashboard/snippet"}
-          className={buttonStyles({ variant: "outline", size: "lg" })}
+          className={buttonStyles()}
         >
           {isEditing ? "Back to snippet" : "Back to snippets"}
         </Link>
@@ -412,15 +408,13 @@ export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
           </Field>
         </fieldset>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 border-t border-gh-border pt-5 sm:flex-row sm:justify-end">
           {isEditing && detailHref ? (
             <>
               <Link
                 href={detailHref}
                 aria-disabled={isSubmitting || undefined}
                 className={buttonStyles({
-                  variant: "outline",
-                  size: "xl",
                   className: isSubmitting
                     ? "pointer-events-none opacity-60"
                     : undefined,
@@ -433,10 +427,9 @@ export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
                 disabled={!hasChanges}
                 loading={isSubmitting}
                 loadingContent="Saving changes..."
-                className="h-11 gap-2 rounded-xl px-6 text-sm font-semibold sm:w-auto"
               >
                 Save changes
-                <Icon src="/icons/check.svg" size={16} />
+                <Icon src="/icons/check.svg" />
               </Button>
             </>
           ) : (
@@ -445,7 +438,6 @@ export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
                 variant="outline"
                 disabled={isSubmitting || !hasContent}
                 onClick={handleReset}
-                className="h-11 rounded-xl px-5 text-sm font-semibold sm:w-auto"
               >
                 Reset form
               </Button>
@@ -455,9 +447,8 @@ export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
                 loading={isSubmitting && pendingAction === "draft"}
                 loadingContent="Saving draft..."
                 onClick={() => save(true)}
-                className="h-11 gap-2 rounded-xl px-5 text-sm font-semibold sm:w-auto"
               >
-                <Icon src="/icons/document.svg" size={16} />
+                <Icon src="/icons/document.svg" />
                 Save as draft
               </Button>
               <Button
@@ -465,10 +456,9 @@ export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
                 disabled={isSubmitting && pendingAction !== "save"}
                 loading={isSubmitting && pendingAction === "save"}
                 loadingContent="Publishing snippet..."
-                className="h-11 gap-2 rounded-xl px-6 text-sm font-semibold sm:w-auto"
               >
                 Post snippet
-                <Icon src="/icons/arrow-right-long.svg" size={18} />
+                <Icon src="/icons/arrow-right-long.svg" />
               </Button>
             </>
           )}

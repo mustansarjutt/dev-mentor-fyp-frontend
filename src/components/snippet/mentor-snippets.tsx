@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDashboard } from "@/components/dashboard/dashboard-shell";
+import { Blankslate, Flash } from "@/components/dashboard/dashboard-ui";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { GH_COUNTER, GH_LABEL, GH_TONES } from "@/constants/common";
 import {
   MAX_ACTIVE_MENTOR_CLAIMS,
   MENTOR_CLAIMED_STATUS_FILTERS,
@@ -32,12 +34,22 @@ import type {
 import type { MentorProfile } from "@/types/user";
 import { FilterSelect } from "./filter-select";
 import { MentorSnippetCard } from "./mentor-snippet-card";
+import { CLEAR_FILTERS_CLASS, SnippetList, SnippetRowsSkeleton } from "./snippet-ui";
 import { UnclaimSnippetDialog } from "./unclaim-snippet-dialog";
 
 const PAGE_LIMIT = 10;
 
 type MentorTab = "queue" | "claimed";
 type ClaimedStatusFilter = MentorClaimedSnippetStatus | "ALL";
+
+function tabClassName(isActive: boolean) {
+  return cn(
+    "inline-flex cursor-pointer items-center gap-2 border-b-2 px-2 pt-1 pb-2.5 text-sm transition-colors outline-hidden focus-visible:rounded-md focus-visible:ring-3 focus-visible:ring-gh-accent/30",
+    isActive
+      ? "border-[#fd8c73] font-semibold text-gh-fg"
+      : "border-transparent text-gh-muted hover:border-gh-border hover:text-gh-fg",
+  );
+}
 
 export function MentorSnippets() {
   const id = useId();
@@ -364,17 +376,27 @@ export function MentorSnippets() {
   }
 
   const hasQueueFilters = Boolean(queueQuery.language || queueQuery.tagId);
+
+  function clearQueueFilters() {
+    setQueueQuery((current) => ({
+      ...current,
+      page: 1,
+      language: "",
+      tagId: "",
+      silent: false,
+    }));
+  }
   const maxActiveClaims =
     claimStats?.maxActiveClaims ?? MAX_ACTIVE_MENTOR_CLAIMS;
   const isAtClaimLimit = claimStats?.remainingClaims === 0;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-col-reverse gap-3 border-b border-gh-border sm:flex-row sm:items-end sm:justify-between">
         <div
           role="tablist"
           aria-label="Mentor snippet views"
-          className="inline-flex rounded-2xl border border-slate-200 bg-card p-1.5 shadow-2xs"
+          className="-mb-px flex gap-2"
         >
           <button
             id={`${id}-tab-queue`}
@@ -383,26 +405,15 @@ export function MentorSnippets() {
             aria-selected={activeTab === "queue"}
             aria-controls={`${id}-panel-queue`}
             onClick={() => setActiveTab("queue")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition outline-hidden focus-visible:ring-3 focus-visible:ring-brand/25",
-              activeTab === "queue"
-                ? "bg-brand text-white shadow-2xs"
-                : "text-slate-600 hover:bg-slate-50 hover:text-ink",
-            )}
+            className={tabClassName(activeTab === "queue")}
           >
-            <Icon src="/icons/code.svg" size={16} />
+            <Icon
+              src="/icons/code.svg"
+              className={activeTab === "queue" ? "text-gh-fg" : "text-gh-muted"}
+            />
             <span>Review queue</span>
             {isApprovedMentor && queueMeta ? (
-              <span
-                className={cn(
-                  "rounded-md px-1.5 py-0.5 text-xs font-bold",
-                  activeTab === "queue"
-                    ? "bg-white/20 text-white"
-                    : "bg-slate-100 text-slate-600",
-                )}
-              >
-                {queueMeta.total}
-              </span>
+              <span className={GH_COUNTER}>{queueMeta.total}</span>
             ) : null}
           </button>
 
@@ -413,56 +424,41 @@ export function MentorSnippets() {
             aria-selected={activeTab === "claimed"}
             aria-controls={`${id}-panel-claimed`}
             onClick={() => setActiveTab("claimed")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition outline-hidden focus-visible:ring-3 focus-visible:ring-brand/25",
-              activeTab === "claimed"
-                ? "bg-brand text-white shadow-2xs"
-                : "text-slate-600 hover:bg-slate-50 hover:text-ink",
-            )}
+            className={tabClassName(activeTab === "claimed")}
           >
-            <Icon src="/icons/shield.svg" size={16} />
+            <Icon
+              src="/icons/shield.svg"
+              className={
+                activeTab === "claimed" ? "text-gh-fg" : "text-gh-muted"
+              }
+            />
             <span>My claimed</span>
             {claimStats ? (
-              <span
-                className={cn(
-                  "rounded-md px-1.5 py-0.5 text-xs font-bold",
-                  activeTab === "claimed"
-                    ? "bg-white/20 text-white"
-                    : "bg-sky-50 text-brand-strong",
-                )}
-              >
-                {claimStats.activeClaims}
-              </span>
+              <span className={GH_COUNTER}>{claimStats.activeClaims}</span>
             ) : null}
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div
+        <div className="flex flex-wrap items-center gap-2 sm:pb-2.5">
+          <span
             className={cn(
-              "inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold",
-              isAtClaimLimit
-                ? "border-amber-200 bg-amber-50 text-amber-800"
-                : "border-sky-200/80 bg-sky-50 text-brand-strong",
+              GH_LABEL,
+              isAtClaimLimit ? GH_TONES.attention : GH_TONES.accent,
             )}
           >
-            <Icon src="/icons/clock.svg" size={15} />
-            <span>
-              {claimStats
-                ? `${claimStats.activeClaims} / ${maxActiveClaims} active reviews`
-                : `Up to ${maxActiveClaims} active reviews`}
-            </span>
-          </div>
+            <Icon src="/icons/clock.svg" size={14} />
+            {claimStats
+              ? `${claimStats.activeClaims} / ${maxActiveClaims} active reviews`
+              : `Up to ${maxActiveClaims} active reviews`}
+          </span>
 
           {claimStats ? (
-            <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800">
-              <Icon src="/icons/check.svg" size={15} />
-              <span>
-                {claimStats.completedReviews}{" "}
-                {claimStats.completedReviews === 1 ? "review" : "reviews"}{" "}
-                completed
-              </span>
-            </div>
+            <span className={cn(GH_LABEL, GH_TONES.success)}>
+              <Icon src="/icons/check.svg" size={14} />
+              {claimStats.completedReviews}{" "}
+              {claimStats.completedReviews === 1 ? "review" : "reviews"}{" "}
+              completed
+            </span>
           ) : null}
         </div>
       </div>
@@ -481,209 +477,174 @@ export function MentorSnippets() {
             />
           ) : (
             <>
-              <div className="rounded-2xl border border-slate-200 bg-card p-4 shadow-2xs sm:p-5">
-                <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                  <FilterSelect
-                    id={`${id}-language-filter`}
-                    label="Language"
-                    icon="/icons/code.svg"
-                    value={queueQuery.language}
-                    allLabel="All languages"
-                    options={SNIPPET_LANGUAGES}
-                    onChange={(value) =>
-                      setQueueQuery((current) => ({
-                        ...current,
-                        page: 1,
-                        language: value as SnippetLanguage | "",
-                        silent: false,
-                      }))
-                    }
-                  />
-
-                  <FilterSelect
-                    id={`${id}-tag-filter`}
-                    label="Topic tag"
-                    icon="/icons/document.svg"
-                    value={queueQuery.tagId}
-                    allLabel={
-                      isLoadingTags && tags.length === 0
-                        ? "Loading tags..."
-                        : "All tags"
-                    }
-                    options={tags.map((tag) => ({
-                      value: tag.id,
-                      label: tag.name,
-                    }))}
-                    disabled={isLoadingTags && tags.length === 0}
-                    onChange={(value) =>
-                      setQueueQuery((current) => ({
-                        ...current,
-                        page: 1,
-                        tagId: value,
-                        silent: false,
-                      }))
-                    }
-                  />
-
-                  {hasQueueFilters ? (
+              {isAtClaimLimit ? (
+                <Flash
+                  tone="attention"
+                  icon="/icons/alert-circle.svg"
+                  role="status"
+                  action={
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => setActiveTab("claimed")}
+                      className={buttonStyles({ size: "sm" })}
+                    >
+                      View claimed
+                    </button>
+                  }
+                >
+                  You have {maxActiveClaims} active snippets under review.
+                  Finish or release a review before claiming another.
+                </Flash>
+              ) : null}
+
+              <SnippetList
+                title={
+                  queueMeta
+                    ? `${queueMeta.total} awaiting review · oldest first`
+                    : "Awaiting review · oldest first"
+                }
+                controls={
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                    {hasQueueFilters ? (
+                      <button
+                        type="button"
+                        onClick={clearQueueFilters}
+                        className={CLEAR_FILTERS_CLASS}
+                      >
+                        <Icon src="/icons/close.svg" size={14} />
+                        Clear filters
+                      </button>
+                    ) : null}
+                    <FilterSelect
+                      id={`${id}-language-filter`}
+                      label="Language"
+                      icon="/icons/code.svg"
+                      value={queueQuery.language}
+                      allLabel="All languages"
+                      options={SNIPPET_LANGUAGES}
+                      onChange={(value) =>
                         setQueueQuery((current) => ({
                           ...current,
                           page: 1,
-                          language: "",
-                          tagId: "",
+                          language: value as SnippetLanguage | "",
                           silent: false,
                         }))
                       }
-                      className={buttonStyles({
-                        variant: "outline",
-                        size: "lg",
-                        className: "w-full sm:w-auto",
-                      })}
-                    >
-                      <Icon src="/icons/close.svg" size={16} />
-                      Clear filters
-                    </button>
-                  ) : null}
-                </div>
-
-                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs font-medium text-slate-500">
-                  <p>
-                    {queueMeta
-                      ? `${queueMeta.total} ${queueMeta.total === 1 ? "snippet" : "snippets"} awaiting review`
-                      : "Snippets awaiting mentor review"}
-                  </p>
-                  <p>Ordered oldest first (FIFO)</p>
-                </div>
-              </div>
-
-              {isAtClaimLimit ? (
-                <div
-                  role="status"
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/75 px-4 py-3.5 text-sm text-amber-900"
-                >
-                  <p className="flex items-center gap-2.5 font-medium">
-                    <Icon
-                      src="/icons/alert-circle.svg"
-                      size={18}
-                      className="shrink-0 text-amber-700"
                     />
-                    You have {maxActiveClaims} active snippets under review.
-                    Finish or release a review before claiming another.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("claimed")}
-                    className="cursor-pointer rounded-lg font-semibold text-amber-900 underline underline-offset-2 outline-hidden hover:text-amber-700 focus-visible:ring-3 focus-visible:ring-amber-500/30"
+                    <FilterSelect
+                      id={`${id}-tag-filter`}
+                      label="Topic tag"
+                      icon="/icons/document.svg"
+                      value={queueQuery.tagId}
+                      allLabel={
+                        isLoadingTags && tags.length === 0
+                          ? "Loading tags..."
+                          : "All tags"
+                      }
+                      options={tags.map((tag) => ({
+                        value: tag.id,
+                        label: tag.name,
+                      }))}
+                      disabled={isLoadingTags && tags.length === 0}
+                      onChange={(value) =>
+                        setQueueQuery((current) => ({
+                          ...current,
+                          page: 1,
+                          tagId: value,
+                          silent: false,
+                        }))
+                      }
+                    />
+                  </div>
+                }
+              >
+                {isLoadingQueue ? (
+                  <SnippetRowsSkeleton label="Loading review queue" />
+                ) : queueError ? (
+                  <SnippetListError
+                    title="Unable to load review queue"
+                    message={queueError}
+                    onRetry={() =>
+                      setQueueQuery((current) => ({
+                        ...current,
+                        version: current.version + 1,
+                        silent: false,
+                      }))
+                    }
+                  />
+                ) : queueSnippets.length === 0 ? (
+                  <Blankslate
+                    inset
+                    titleId={`${id}-empty-queue-heading`}
+                    icon={hasQueueFilters ? "/icons/search.svg" : "/icons/code.svg"}
+                    title={
+                      hasQueueFilters
+                        ? "No queued snippets match these filters"
+                        : "The review queue is clear"
+                    }
+                    description={
+                      hasQueueFilters
+                        ? "Try switching or clearing the language and tag filters to see more snippets awaiting review."
+                        : "All submitted snippets have been picked up. Check back soon as juniors post new code for review."
+                    }
                   >
-                    View claimed
-                  </button>
-                </div>
-              ) : null}
+                    {hasQueueFilters ? (
+                      <Button variant="outline" onClick={clearQueueFilters}>
+                        Clear filters
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          setQueueQuery((current) => ({
+                            ...current,
+                            version: current.version + 1,
+                            silent: false,
+                          }))
+                        }
+                      >
+                        Refresh queue
+                      </Button>
+                    )}
+                  </Blankslate>
+                ) : (
+                  <ul
+                    aria-label="Snippets awaiting mentor review"
+                    className="divide-y divide-gh-border"
+                  >
+                    {queueSnippets.map((snippet) => (
+                      <li key={snippet.id}>
+                        <MentorSnippetCard
+                          snippet={snippet}
+                          mode="queue"
+                          onClaim={(item) => void handleClaimSnippet(item)}
+                          isClaiming={claimingId === snippet.id}
+                          disableActions={Boolean(claimingId) || isAtClaimLimit}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </SnippetList>
 
-              {isLoadingQueue ? (
-                <SnippetListSkeleton label="Loading review queue" />
-              ) : queueError ? (
-                <SnippetListError
-                  title="Unable to load review queue"
-                  message={queueError}
-                  onRetry={() =>
+              {!isLoadingQueue &&
+              !queueError &&
+              queueSnippets.length > 0 &&
+              queueMeta &&
+              queueMeta.totalPages > 1 ? (
+                <SnippetsPagination
+                  label="Review queue pagination"
+                  meta={queueMeta}
+                  currentPage={queueQuery.page}
+                  onPageChange={(page) =>
                     setQueueQuery((current) => ({
                       ...current,
-                      version: current.version + 1,
+                      page,
                       silent: false,
                     }))
                   }
                 />
-              ) : queueSnippets.length === 0 ? (
-                <section
-                  aria-labelledby={`${id}-empty-queue-heading`}
-                  className="flex flex-col items-center rounded-3xl border border-slate-200 bg-card px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
-                >
-                  <span className="flex size-16 items-center justify-center rounded-2xl bg-sky-50 text-brand-strong">
-                    <Icon src="/icons/code.svg" size={28} />
-                  </span>
-                  <h2
-                    id={`${id}-empty-queue-heading`}
-                    className="mt-5 font-jakarta text-xl font-bold tracking-tight text-ink"
-                  >
-                    {hasQueueFilters
-                      ? "No queued snippets match these filters"
-                      : "The review queue is clear"}
-                  </h2>
-                  <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
-                    {hasQueueFilters
-                      ? "Try switching or clearing the language and tag filters to see more snippets awaiting review."
-                      : "All submitted snippets have been picked up. Check back soon as juniors post new code for review."}
-                  </p>
-                  {hasQueueFilters ? (
-                    <Button
-                      variant="outline"
-                      onClick={() =>
-                        setQueueQuery((current) => ({
-                          ...current,
-                          page: 1,
-                          language: "",
-                          tagId: "",
-                          silent: false,
-                        }))
-                      }
-                      className="mt-6 h-11 w-auto rounded-xl px-5 text-sm font-semibold"
-                    >
-                      Clear filters
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      onClick={() =>
-                        setQueueQuery((current) => ({
-                          ...current,
-                          version: current.version + 1,
-                          silent: false,
-                        }))
-                      }
-                      className="mt-6 h-11 w-auto rounded-xl px-5 text-sm font-semibold"
-                    >
-                      Refresh queue
-                    </Button>
-                  )}
-                </section>
-              ) : (
-                <>
-                  <section
-                    aria-label="Snippets awaiting mentor review"
-                    className="space-y-4"
-                  >
-                    {queueSnippets.map((snippet) => (
-                      <MentorSnippetCard
-                        key={snippet.id}
-                        snippet={snippet}
-                        mode="queue"
-                        onClaim={(item) => void handleClaimSnippet(item)}
-                        isClaiming={claimingId === snippet.id}
-                        disableActions={Boolean(claimingId) || isAtClaimLimit}
-                      />
-                    ))}
-                  </section>
-
-                  {queueMeta && queueMeta.totalPages > 1 ? (
-                    <SnippetsPagination
-                      label="Review queue pagination"
-                      meta={queueMeta}
-                      currentPage={queueQuery.page}
-                      onPageChange={(page) =>
-                        setQueueQuery((current) => ({
-                          ...current,
-                          page,
-                          silent: false,
-                        }))
-                      }
-                    />
-                  ) : null}
-                </>
-              )}
+              ) : null}
             </>
           )}
         </div>
@@ -694,126 +655,126 @@ export function MentorSnippets() {
           aria-labelledby={`${id}-tab-claimed`}
           className="space-y-6"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-card p-3.5 shadow-2xs sm:px-5">
-            <div
-              role="group"
-              aria-label="Filter claimed snippets by status"
-              className="flex flex-wrap items-center gap-2"
-            >
-              {MENTOR_CLAIMED_STATUS_FILTERS.map((filter) => {
-                const isSelected = claimedQuery.status === filter.value;
+          <SnippetList
+            title={
+              <div
+                role="group"
+                aria-label="Filter claimed snippets by status"
+                className="flex flex-wrap items-center gap-x-4 gap-y-1"
+              >
+                {MENTOR_CLAIMED_STATUS_FILTERS.map((filter) => {
+                  const isSelected = claimedQuery.status === filter.value;
 
-                return (
-                  <button
-                    key={filter.value}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() =>
-                      setClaimedQuery((current) => ({
-                        ...current,
-                        page: 1,
-                        status: filter.value,
-                        silent: false,
-                      }))
-                    }
-                    className={cn(
-                      "cursor-pointer rounded-xl border px-3.5 py-2 text-xs font-semibold transition outline-hidden focus-visible:ring-3 focus-visible:ring-brand/25",
-                      isSelected
-                        ? "border-brand bg-sky-50 text-brand-strong"
-                        : "border-slate-200 bg-card text-slate-600 hover:border-slate-300 hover:text-ink",
-                    )}
-                  >
-                    {filter.label}
-                  </button>
-                );
-              })}
-            </div>
+                  return (
+                    <button
+                      key={filter.value}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() =>
+                        setClaimedQuery((current) => ({
+                          ...current,
+                          page: 1,
+                          status: filter.value,
+                          silent: false,
+                        }))
+                      }
+                      className={cn(
+                        "cursor-pointer rounded-md text-sm transition-colors outline-hidden focus-visible:ring-3 focus-visible:ring-gh-accent/30",
+                        isSelected
+                          ? "font-semibold text-gh-fg"
+                          : "font-normal text-gh-muted hover:text-gh-fg",
+                      )}
+                    >
+                      {filter.label}
+                    </button>
+                  );
+                })}
+              </div>
+            }
+            controls={
+              <p className="text-xs text-gh-muted">
+                {claimedMeta
+                  ? `${claimedMeta.total} ${claimedMeta.total === 1 ? "snippet" : "snippets"} · most recently claimed`
+                  : "Snippets assigned to you"}
+              </p>
+            }
+          >
+            {isLoadingClaimed ? (
+              <SnippetRowsSkeleton label="Loading your claimed snippets" />
+            ) : claimedError ? (
+              <SnippetListError
+                title="Unable to load claimed snippets"
+                message={claimedError}
+                onRetry={() =>
+                  setClaimedQuery((current) => ({
+                    ...current,
+                    version: current.version + 1,
+                    silent: false,
+                  }))
+                }
+              />
+            ) : claimedSnippets.length === 0 ? (
+              <Blankslate
+                inset
+                titleId={`${id}-empty-claimed-heading`}
+                icon="/icons/shield.svg"
+                title={
+                  claimedQuery.status === "COMPLETED"
+                    ? "No completed reviews yet"
+                    : claimedQuery.status === "UNDER_REVIEW"
+                      ? "No snippets currently under review"
+                      : "You haven't claimed any snippets yet"
+                }
+                description={
+                  claimedQuery.status === "COMPLETED"
+                    ? "Snippets you finish reviewing will appear here for future reference."
+                    : "Browse the review queue to claim a snippet matching your expertise and help a junior developer."
+                }
+              >
+                {isApprovedMentor && claimedQuery.status !== "COMPLETED" ? (
+                  <Button onClick={() => setActiveTab("queue")}>
+                    <Icon src="/icons/code.svg" />
+                    Browse review queue
+                  </Button>
+                ) : null}
+              </Blankslate>
+            ) : (
+              <ul
+                aria-label="Your claimed snippets"
+                className="divide-y divide-gh-border"
+              >
+                {claimedSnippets.map((snippet) => (
+                  <li key={snippet.id}>
+                    <MentorSnippetCard
+                      snippet={snippet}
+                      mode="claimed"
+                      onUnclaim={setSnippetToUnclaim}
+                      disableActions={Boolean(snippetToUnclaim)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SnippetList>
 
-            <p className="text-xs font-medium text-slate-500">
-              {claimedMeta
-                ? `${claimedMeta.total} ${claimedMeta.total === 1 ? "snippet" : "snippets"} · most recently claimed`
-                : "Snippets assigned to you"}
-            </p>
-          </div>
-
-          {isLoadingClaimed ? (
-            <SnippetListSkeleton label="Loading your claimed snippets" />
-          ) : claimedError ? (
-            <SnippetListError
-              title="Unable to load claimed snippets"
-              message={claimedError}
-              onRetry={() =>
+          {!isLoadingClaimed &&
+          !claimedError &&
+          claimedSnippets.length > 0 &&
+          claimedMeta &&
+          claimedMeta.totalPages > 1 ? (
+            <SnippetsPagination
+              label="Claimed snippets pagination"
+              meta={claimedMeta}
+              currentPage={claimedQuery.page}
+              onPageChange={(page) =>
                 setClaimedQuery((current) => ({
                   ...current,
-                  version: current.version + 1,
+                  page,
                   silent: false,
                 }))
               }
             />
-          ) : claimedSnippets.length === 0 ? (
-            <section
-              aria-labelledby={`${id}-empty-claimed-heading`}
-              className="flex flex-col items-center rounded-3xl border border-slate-200 bg-card px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
-            >
-              <span className="flex size-16 items-center justify-center rounded-2xl bg-sky-50 text-brand-strong">
-                <Icon src="/icons/shield.svg" size={28} />
-              </span>
-              <h2
-                id={`${id}-empty-claimed-heading`}
-                className="mt-5 font-jakarta text-xl font-bold tracking-tight text-ink"
-              >
-                {claimedQuery.status === "COMPLETED"
-                  ? "No completed reviews yet"
-                  : claimedQuery.status === "UNDER_REVIEW"
-                    ? "No snippets currently under review"
-                    : "You haven't claimed any snippets yet"}
-              </h2>
-              <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
-                {claimedQuery.status === "COMPLETED"
-                  ? "Snippets you finish reviewing will appear here for future reference."
-                  : "Browse the review queue to claim a snippet matching your expertise and help a junior developer."}
-              </p>
-              {isApprovedMentor && claimedQuery.status !== "COMPLETED" ? (
-                <Button
-                  variant="primary"
-                  onClick={() => setActiveTab("queue")}
-                  className="mt-6 h-11 w-auto gap-2 rounded-xl px-5 text-sm font-semibold"
-                >
-                  <Icon src="/icons/code.svg" size={18} />
-                  Browse review queue
-                </Button>
-              ) : null}
-            </section>
-          ) : (
-            <>
-              <section aria-label="Your claimed snippets" className="space-y-4">
-                {claimedSnippets.map((snippet) => (
-                  <MentorSnippetCard
-                    key={snippet.id}
-                    snippet={snippet}
-                    mode="claimed"
-                    onUnclaim={setSnippetToUnclaim}
-                    disableActions={Boolean(snippetToUnclaim)}
-                  />
-                ))}
-              </section>
-
-              {claimedMeta && claimedMeta.totalPages > 1 ? (
-                <SnippetsPagination
-                  label="Claimed snippets pagination"
-                  meta={claimedMeta}
-                  currentPage={claimedQuery.page}
-                  onPageChange={(page) =>
-                    setClaimedQuery((current) => ({
-                      ...current,
-                      page,
-                      silent: false,
-                    }))
-                  }
-                />
-              ) : null}
-            </>
-          )}
+          ) : null}
         </div>
       )}
 
@@ -839,7 +800,7 @@ function MentorApprovalNotice({
     approvalStatus === "PENDING"
       ? {
           icon: "/icons/clock.svg",
-          iconClass: "bg-amber-50 text-amber-700",
+          tone: "attention" as const,
           title: "Your mentor application is pending approval",
           description:
             "Once your mentor profile is approved, you will be able to browse the review queue and claim snippets from juniors.",
@@ -848,7 +809,7 @@ function MentorApprovalNotice({
       : approvalStatus === "REJECTED"
         ? {
             icon: "/icons/alert-circle.svg",
-            iconClass: "bg-rose-50 text-rose-600",
+            tone: "danger" as const,
             title: "Mentor application not approved",
             description:
               "Your mentor application was rejected, so access to the review queue is currently unavailable.",
@@ -856,7 +817,7 @@ function MentorApprovalNotice({
           }
         : {
             icon: "/icons/shield.svg",
-            iconClass: "bg-sky-50 text-brand-strong",
+            tone: "accent" as const,
             title: "Apply as a mentor to unlock the review queue",
             description:
               "Submit your mentor profile on the profile page so an administrator can verify your experience and grant queue access.",
@@ -864,75 +825,30 @@ function MentorApprovalNotice({
           };
 
   return (
-    <section
-      aria-labelledby="mentor-approval-heading"
-      className="flex flex-col items-center rounded-3xl border border-slate-200 bg-card px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
+    <Blankslate
+      titleId="mentor-approval-heading"
+      icon={config.icon}
+      tone={config.tone}
+      title={config.title}
+      description={
+        <>
+          <p>{config.description}</p>
+          {approvalStatus === "REJECTED" && rejectionReason ? (
+            <p className="mt-4 rounded-md border border-gh-danger/40 bg-gh-danger/10 px-4 py-2.5 wrap-break-word text-gh-danger">
+              {rejectionReason}
+            </p>
+          ) : null}
+        </>
+      }
     >
-      <span
-        className={cn(
-          "flex size-16 items-center justify-center rounded-2xl",
-          config.iconClass,
-        )}
-      >
-        <Icon src={config.icon} size={28} />
-      </span>
-      <h2
-        id="mentor-approval-heading"
-        className="mt-5 font-jakarta text-xl font-bold tracking-tight text-ink"
-      >
-        {config.title}
-      </h2>
-      <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
-        {config.description}
-      </p>
-      {approvalStatus === "REJECTED" && rejectionReason ? (
-        <p className="mt-4 max-w-md rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm wrap-break-word text-rose-700">
-          {rejectionReason}
-        </p>
-      ) : null}
       <Link
         href="/dashboard/profile"
-        className={buttonStyles({
-          variant: "primary",
-          size: "xl",
-          className: "mt-6",
-        })}
+        className={buttonStyles({ variant: "primary" })}
       >
-        <Icon src="/icons/user.svg" size={18} />
+        <Icon src="/icons/user.svg" />
         {config.ctaLabel}
       </Link>
-    </section>
-  );
-}
-
-function SnippetListSkeleton({ label }: { label: string }) {
-  return (
-    <div role="status" aria-label={label} className="space-y-4">
-      {[1, 2, 3].map((item) => (
-        <div
-          key={item}
-          className="rounded-3xl border border-slate-200 bg-card p-6 shadow-2xs"
-        >
-          <div className="flex items-center gap-2">
-            <span className="h-6 w-24 animate-pulse rounded-lg bg-slate-200/80" />
-            <span className="h-6 w-28 animate-pulse rounded-lg bg-slate-200/70" />
-          </div>
-          <div className="mt-4 h-6 w-2/3 animate-pulse rounded-lg bg-slate-200/80" />
-          <div className="mt-3 h-4 w-full animate-pulse rounded-lg bg-slate-100" />
-          <div className="mt-2 h-4 w-4/5 animate-pulse rounded-lg bg-slate-100" />
-          <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-            <div className="flex items-center gap-2.5">
-              <span className="size-8 animate-pulse rounded-xl bg-slate-200/70" />
-              <span className="h-4 w-28 animate-pulse rounded-lg bg-slate-100" />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="h-10 w-28 animate-pulse rounded-xl bg-slate-100" />
-              <span className="h-10 w-32 animate-pulse rounded-xl bg-slate-200/80" />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
+    </Blankslate>
   );
 }
 
@@ -946,23 +862,18 @@ function SnippetListError({
   onRetry: () => void;
 }) {
   return (
-    <section
+    <Blankslate
+      inset
       role="alert"
-      className="flex flex-col items-center rounded-3xl border border-rose-200 bg-card p-8 text-center shadow-2xs"
+      tone="danger"
+      icon="/icons/alert-circle.svg"
+      title={title}
+      description={message}
     >
-      <span className="flex size-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-        <Icon src="/icons/alert-circle.svg" size={24} />
-      </span>
-      <h2 className="mt-4 font-jakarta text-lg font-bold text-ink">{title}</h2>
-      <p className="mt-1.5 max-w-md text-sm text-slate-500">{message}</p>
-      <Button
-        variant="outline"
-        onClick={onRetry}
-        className="mt-5 h-10.5 w-auto rounded-xl px-5 text-sm font-semibold"
-      >
+      <Button variant="outline" onClick={onRetry}>
         Try again
       </Button>
-    </section>
+    </Blankslate>
   );
 }
 
@@ -980,29 +891,31 @@ function SnippetsPagination({
   return (
     <nav
       aria-label={label}
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-card px-5 py-3.5 shadow-2xs"
+      className="flex flex-wrap items-center justify-center gap-3"
     >
       <button
         type="button"
         disabled={currentPage <= 1}
         onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-        className={buttonStyles({ variant: "outline", size: "lg" })}
+        className={buttonStyles()}
       >
+        <Icon src="/icons/arrow-right.svg" className="rotate-180" />
         Previous
       </button>
 
-      <p className="text-sm font-medium text-slate-600">
-        Page <span className="font-semibold text-ink">{meta.page}</span> of{" "}
-        <span className="font-semibold text-ink">{meta.totalPages}</span>
+      <p className="text-sm text-gh-muted">
+        Page <span className="font-semibold text-gh-fg">{meta.page}</span> of{" "}
+        <span className="font-semibold text-gh-fg">{meta.totalPages}</span>
       </p>
 
       <button
         type="button"
         disabled={meta.page >= meta.totalPages || meta.totalPages === 0}
         onClick={() => onPageChange(Math.min(meta.totalPages, currentPage + 1))}
-        className={buttonStyles({ variant: "outline", size: "lg" })}
+        className={buttonStyles()}
       >
         Next
+        <Icon src="/icons/arrow-right.svg" />
       </button>
     </nav>
   );

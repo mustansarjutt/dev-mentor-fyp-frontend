@@ -81,7 +81,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       title={isDark ? "Switch to light theme" : "Switch to dark theme"}
       onClick={() => setTheme(getTheme() === "dark" ? "light" : "dark")}
       className={cn(
-        "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white/10 text-white transition outline-hidden hover:bg-white/20 focus-visible:ring-4 focus-visible:ring-white/30",
+        "inline-flex shrink-0 cursor-pointer items-center justify-center transition outline-hidden focus-visible:ring-4",
         className,
       )}
     >

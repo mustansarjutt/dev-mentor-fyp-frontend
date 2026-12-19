@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
-import { TextInput } from "@/components/ui/inputs";
+import { GH_CONTROL, TextInput } from "@/components/ui/inputs";
 import { FadeIn } from "@/components/ui/motion";
 import { STEP_PATHS } from "@/constants/auth";
 import { submitMentorApplication } from "@/lib/api/users";
@@ -21,12 +21,12 @@ import { validate } from "@/lib/validation/update-profile";
 import type { MentorApplicationPayload } from "@/types/api";
 import type { MentorDetailsValues } from "@/types/auth";
 import { useRegistration } from "./registration-provider";
+import { AuthHeading, AuthNotice } from "./auth-ui";
 import { RegistrationStepper } from "./registration-stepper";
 
 const EXPERTISE_HINT = "Enter one skill per line, up to 20.";
 
-const textareaClass =
-  "w-full resize-y rounded-lg border border-slate-200 bg-card px-3.5 py-2.5 text-sm leading-5 text-slate-800 transition outline-hidden placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15";
+const textareaClass = `${GH_CONTROL} resize-y px-3.5 py-2.5 leading-5`;
 
 function toPayload(values: MentorDetailsValues): MentorApplicationPayload {
   const years = values.yearsExperience.trim();
@@ -147,28 +147,29 @@ export function MentorDetailsForm() {
   if (!canApply) return null;
 
   return (
-    <div className="flex flex-col font-jakarta">
-      <RegistrationStepper current="mentor-details" className="pb-2" />
+    <div className="flex flex-col">
+      <RegistrationStepper current="mentor-details" />
 
-      <FadeIn className="flex flex-col">
-        <header className="flex flex-col gap-1 pt-5.75">
-          <h1 className="text-3xl leading-[41.25px] font-bold tracking-tight text-navy">
-            Mentor details
-          </h1>
-          <p className="text-sm leading-5 text-slate-500">
-            Tell us about your experience so our team can verify your mentor
-            profile.
-          </p>
-        </header>
+      <FadeIn className="flex flex-col gap-8 pt-10">
+        <AuthHeading
+          title="Mentor details"
+          description="Tell us about your experience so our team can verify your mentor profile."
+        />
 
         <form
           noValidate
           onSubmit={handleSubmit}
           aria-busy={isSubmitting || undefined}
-          className="flex flex-col gap-5 pt-6"
+          className="flex flex-col gap-5"
         >
-          <Field id="githubUrl" label="GitHub Profile URL" error={errors.githubUrl}>
+          <Field
+            appearance="auth"
+            id="githubUrl"
+            label="GitHub profile URL"
+            error={errors.githubUrl}
+          >
             <TextInput
+              appearance="auth"
               type="url"
               icon="/icons/github.svg"
               placeholder="https://github.com/your-name"
@@ -179,11 +180,13 @@ export function MentorDetailsForm() {
           </Field>
 
           <Field
+            appearance="auth"
             id="yearsExperience"
-            label="Years of Experience (optional)"
+            label="Years of experience (optional)"
             error={errors.yearsExperience}
           >
             <TextInput
+              appearance="auth"
               icon="/icons/clock.svg"
               inputMode="numeric"
               placeholder="e.g. 5"
@@ -193,6 +196,7 @@ export function MentorDetailsForm() {
           </Field>
 
           <Field
+            appearance="auth"
             id="expertise"
             label="Expertise (optional)"
             hint={EXPERTISE_HINT}
@@ -206,7 +210,12 @@ export function MentorDetailsForm() {
             />
           </Field>
 
-          <Field id="bio" label="Bio (optional)" error={errors.bio}>
+          <Field
+            appearance="auth"
+            id="bio"
+            label="Bio (optional)"
+            error={errors.bio}
+          >
             <textarea
               rows={4}
               maxLength={1000}
@@ -217,23 +226,24 @@ export function MentorDetailsForm() {
           </Field>
 
           <Button
+            appearance="auth"
             type="submit"
-            className="mt-1 gap-2 rounded-lg px-4 text-sm leading-5 font-medium"
+            className="mt-1"
             loading={isSubmitting}
             loadingContent="Submitting application..."
           >
-            Submit Application
-            <Icon src="/icons/arrow-right-long.svg" />
+            Submit application
+            <Icon
+              src="/icons/arrow-right.svg"
+              className="transition-transform group-hover:translate-x-1"
+            />
           </Button>
         </form>
 
-        <aside className="mt-6 flex items-start gap-3 rounded-xl border border-brand/10 bg-brand/5 p-4">
-          <Icon src="/icons/shield.svg" size={18} className="mt-0.5 text-brand" />
-          <p className="text-sm leading-5 text-slate-600">
-            An admin reviews every mentor application before you can start
-            reviewing code.
-          </p>
-        </aside>
+        <AuthNotice icon="/icons/shield.svg">
+          An admin reviews every mentor application before you can start
+          reviewing code.
+        </AuthNotice>
       </FadeIn>
     </div>
   );

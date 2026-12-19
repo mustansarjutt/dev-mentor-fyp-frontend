@@ -22,7 +22,7 @@ import type {
   DashboardHeaderProps,
 } from "@/types/dashboard";
 import type { User } from "@/types/user";
-import { DashboardSidebar, MobileDashboardSidebar } from "./dashboard-sidebar";
+import { DashboardSidebar, MobileDashboardHeader } from "./dashboard-sidebar";
 
 const DashboardContext = createContext<DashboardContextValue | null>(null);
 
@@ -34,20 +34,22 @@ export function useDashboard() {
   return context;
 }
 
-export function DashboardHeader({ title, description }: DashboardHeaderProps) {
+export function DashboardHeader({
+  title,
+  description,
+  action,
+}: DashboardHeaderProps) {
   return (
-    <header className="mb-8 lg:mb-10">
-      <div className="flex items-center gap-3">
-        <MobileDashboardSidebar />
-        <h1 className="min-w-0 wrap-break-word font-jakarta text-3xl font-bold tracking-tight text-ink sm:text-[38px]">
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-gh-border pb-4 lg:mb-8">
+      <div className="min-w-0">
+        <h1 className="wrap-break-word text-2xl font-semibold tracking-tight text-gh-fg sm:text-[28px] sm:leading-9">
           {title}
         </h1>
+        {description ? (
+          <p className="mt-1.5 text-sm leading-6 text-gh-muted">{description}</p>
+        ) : null}
       </div>
-      {description ? (
-        <p className="mt-3 text-sm leading-6 text-slate-500 sm:text-[15px]">
-          {description}
-        </p>
-      ) : null}
+      {action}
     </header>
   );
 }
@@ -140,15 +142,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   if (!result) {
     return (
-      <main className="flex min-h-dvh items-center justify-center px-6">
+      <main className="flex min-h-dvh flex-1 items-center justify-center bg-gh-canvas px-6">
         <p
           role="status"
-          className="flex items-center gap-3 text-sm font-medium text-brand-strong"
+          className="flex items-center gap-3 text-sm font-medium text-gh-muted"
         >
           <Icon
             src="/icons/spinner.svg"
             size={20}
-            className="motion-safe:animate-spin"
+            className="text-gh-accent motion-safe:animate-spin"
           />
           Checking your session...
         </p>
@@ -158,17 +160,17 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   if (!result.success) {
     return (
-      <main className="flex min-h-dvh items-center justify-center px-6">
-        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-card p-8 text-center shadow-sm">
+      <main className="flex min-h-dvh flex-1 items-center justify-center bg-gh-canvas px-6 text-gh-fg">
+        <div className="w-full max-w-md rounded-lg border border-gh-border bg-gh-canvas p-8 text-center">
           <Icon
             src="/icons/alert-circle.svg"
             size={32}
-            className="text-brand"
+            className="text-gh-danger"
           />
-          <h1 className="mt-4 font-jakarta text-2xl font-bold text-ink">
+          <h1 className="mt-4 text-xl font-semibold text-gh-fg">
             Unable to open your account
           </h1>
-          <p role="alert" className="mt-3 text-sm leading-6 text-slate-500">
+          <p role="alert" className="mt-2 text-sm leading-6 text-gh-muted">
             {result.message}
           </p>
           <Button
@@ -176,13 +178,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               setResult(null);
               setRetryCount((count) => count + 1);
             }}
-            className="mt-6 rounded-xl text-sm font-semibold"
+            className="mt-6 w-full"
           >
             Try again
           </Button>
           <Link
             href="/login"
-            className="mt-4 inline-block rounded text-sm font-semibold text-brand-strong outline-hidden hover:underline focus-visible:ring-4 focus-visible:ring-brand/25"
+            className="mt-4 inline-block rounded-md text-sm font-semibold text-gh-accent outline-hidden hover:underline focus-visible:ring-4 focus-visible:ring-gh-accent/30"
           >
             Back to login
           </Link>
@@ -201,21 +203,24 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         isLoggingOut,
       }}
     >
-      <div className="flex min-h-dvh flex-col lg:flex-row">
+      <div className="flex min-h-dvh flex-1 flex-col bg-gh-canvas text-gh-fg lg:flex-row">
         <a
           href="#dashboard-content"
-          className="sr-only z-20 rounded-lg bg-card p-3 text-brand-strong focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
+          className="sr-only z-20 rounded-md border border-gh-border bg-gh-canvas p-3 text-sm font-semibold text-gh-accent focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
         >
           Skip to content
         </a>
         <DashboardSidebar />
-        <main
-          id="dashboard-content"
-          tabIndex={-1}
-          className="min-w-0 flex-1 px-4 py-8 outline-hidden sm:px-8 lg:px-10 lg:py-12 xl:px-14"
-        >
-          {children}
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <MobileDashboardHeader />
+          <main
+            id="dashboard-content"
+            tabIndex={-1}
+            className="min-w-0 flex-1 px-4 py-6 outline-hidden sm:px-8 lg:px-10 lg:py-10 xl:px-14"
+          >
+            {children}
+          </main>
+        </div>
       </div>
     </DashboardContext.Provider>
   );

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,6 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { TextInput } from "@/components/ui/inputs";
 import { FadeIn } from "@/components/ui/motion";
 import { forgotPassword } from "@/lib/api/auth";
+import { AuthHeading, AuthNote } from "./auth-ui";
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
@@ -41,29 +41,25 @@ export function ForgotPasswordForm() {
 
   return (
     <FadeIn className="my-auto flex flex-col gap-8">
-      <header className="flex flex-col gap-2.5">
-        <h1 className="text-[34px] leading-[46.75px] font-bold tracking-tight text-ink">
-          Forgot your password?
-        </h1>
-        <p className="text-base leading-6 text-slate-500">
-          Enter your email and we&apos;ll send you a link to reset it.
-        </p>
-      </header>
+      <AuthHeading
+        icon="/icons/mail-outline.svg"
+        title="Forgot your password?"
+        description="Enter your email and we'll send you a link to reset it."
+      />
 
       <form
         method="post"
         onSubmit={handleSubmit}
         aria-busy={isSubmitting || undefined}
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-5"
       >
         <Field appearance="auth" id="email" label="Email">
           <TextInput
+            appearance="auth"
             id="email"
             name="email"
             type="email"
-            size="xl"
             icon="/icons/mail-outline.svg"
-            iconSize={20}
             placeholder="Enter your email address"
             autoComplete="email"
             required
@@ -77,24 +73,24 @@ export function ForgotPasswordForm() {
         </Field>
 
         <Button
+          appearance="auth"
           type="submit"
-          variant="strong"
           loading={isSubmitting}
           loadingContent="Sending reset link..."
-          className="gap-2 rounded-xl text-[15px] leading-[22.5px] font-medium tracking-wide"
         >
-          {hasSent ? "Resend Reset Link" : "Send Reset Link"}
-          <Icon src="/icons/arrow-right-long.svg" className="ml-0.5" />
+          {hasSent ? "Resend reset link" : "Send reset link"}
+          <Icon
+            src="/icons/arrow-right.svg"
+            className="transition-transform group-hover:translate-x-1"
+          />
         </Button>
       </form>
 
-      <Link
+      <AuthNote
+        text="Remember your password?"
         href="/login"
-        className="flex w-fit items-center gap-2 pt-1 pb-[4.75px] text-[15px] leading-[22.5px] font-semibold text-[#1d5cb6] dark:text-brand-strong hover:underline"
-      >
-        <Icon src="/icons/arrow-right-long.svg" className="rotate-180" />
-        Back to login
-      </Link>
+        label="Back to login."
+      />
     </FadeIn>
   );
 }

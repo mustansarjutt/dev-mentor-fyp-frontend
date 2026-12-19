@@ -11,13 +11,12 @@ import { php } from "@codemirror/lang-php";
 import { python } from "@codemirror/lang-python";
 import { rust } from "@codemirror/lang-rust";
 import { sql } from "@codemirror/lang-sql";
-import CodeMirror, {
-  EditorView,
-  oneDark,
-  type Extension,
-} from "@uiw/react-codemirror";
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { tags as t } from "@lezer/highlight";
+import CodeMirror, { EditorView, type Extension } from "@uiw/react-codemirror";
 import { useMemo } from "react";
 import { toast } from "sonner";
+import { buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { useTheme } from "@/components/ui/theme";
 import { SNIPPET_LANGUAGE_LABELS } from "@/constants/snippet";
@@ -37,22 +36,106 @@ interface CodeEditorProps {
   onBlur?: () => void;
 }
 
-const darkEditorTheme: Extension = [
-  EditorView.theme(
-    {
-      "&": { backgroundColor: "transparent" },
-      ".cm-gutters": {
-        backgroundColor: "#162036",
-        color: "#6b7a94",
-        borderRight: "1px solid #27334d",
+/* GitHub's Primer colours for the editor chrome and syntax tokens. */
+const GITHUB_EDITOR_COLORS = {
+  light: {
+    fg: "#1f2328",
+    muted: "#59636e",
+    subtle: "#f6f8fa",
+    border: "#d1d9e0",
+    activeLine: "#818b9814",
+    selection: "#0969da33",
+    bracket: "#4ac26b40",
+    keyword: "#cf222e",
+    string: "#0a3069",
+    constant: "#0550ae",
+    entity: "#8250df",
+    variable: "#953800",
+    tag: "#116329",
+  },
+  dark: {
+    fg: "#f0f6fc",
+    muted: "#9198a1",
+    subtle: "#151b23",
+    border: "#3d444d",
+    activeLine: "#656c761a",
+    selection: "#388bfd40",
+    bracket: "#3fb95040",
+    keyword: "#ff7b72",
+    string: "#a5d6ff",
+    constant: "#79c0ff",
+    entity: "#d2a8ff",
+    variable: "#ffa657",
+    tag: "#7ee787",
+  },
+};
+
+function githubEditorTheme(mode: keyof typeof GITHUB_EDITOR_COLORS): Extension {
+  const c = GITHUB_EDITOR_COLORS[mode];
+
+  return [
+    EditorView.theme(
+      {
+        "&": { color: c.fg, backgroundColor: "transparent" },
+        ".cm-content": { caretColor: c.fg },
+        ".cm-cursor, .cm-dropCursor": { borderLeftColor: c.fg },
+        ".cm-gutters": {
+          backgroundColor: c.subtle,
+          color: c.muted,
+          borderRight: `1px solid ${c.border}`,
+        },
+        ".cm-activeLine": { backgroundColor: c.activeLine },
+        ".cm-activeLineGutter": { backgroundColor: c.activeLine, color: c.fg },
+        "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
+          { backgroundColor: c.selection },
+        ".cm-selectionMatch": { backgroundColor: c.selection },
+        "&.cm-focused .cm-matchingBracket": {
+          backgroundColor: c.bracket,
+          outline: "none",
+        },
+        ".cm-placeholder": { color: c.muted },
+        ".cm-foldPlaceholder": {
+          backgroundColor: c.subtle,
+          border: `1px solid ${c.border}`,
+          color: c.muted,
+        },
+        ".cm-tooltip": {
+          backgroundColor: c.subtle,
+          border: `1px solid ${c.border}`,
+          color: c.fg,
+        },
+        ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
+          backgroundColor: c.selection,
+          color: c.fg,
+        },
       },
-      ".cm-activeLineGutter": { backgroundColor: "#1b263d" },
-      ".cm-activeLine": { backgroundColor: "rgb(255 255 255 / 0.03)" },
-    },
-    { dark: true },
-  ),
-  oneDark,
-];
+      { dark: mode === "dark" },
+    ),
+    syntaxHighlighting(
+      HighlightStyle.define([
+        { tag: t.comment, color: c.muted },
+        { tag: [t.keyword, t.operator, t.modifier], color: c.keyword },
+        { tag: [t.string, t.special(t.string), t.regexp], color: c.string },
+        {
+          tag: [t.number, t.bool, t.null, t.atom, t.attributeName],
+          color: c.constant,
+        },
+        {
+          tag: [t.function(t.variableName), t.function(t.propertyName)],
+          color: c.entity,
+        },
+        { tag: [t.typeName, t.className, t.namespace], color: c.variable },
+        { tag: t.tagName, color: c.tag },
+        { tag: t.heading, color: c.constant, fontWeight: "bold" },
+        { tag: t.link, color: c.string, textDecoration: "underline" },
+        { tag: t.invalid, color: c.keyword },
+      ]),
+    ),
+  ];
+}
+
+const githubLight = githubEditorTheme("light");
+const githubDark = githubEditorTheme("dark");
 
 function getLanguageExtension(language: SnippetLanguage | ""): Extension[] {
   switch (language) {
@@ -122,19 +205,20 @@ export function CodeEditor({
     <div
       data-invalid={invalid || undefined}
       className={cn(
-        "overflow-hidden rounded-xl border border-slate-200 bg-card transition focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/15",
-        invalid &&
-          "border-rose-500 focus-within:border-rose-500 focus-within:ring-rose-500/15",
+        "overflow-hidden rounded-md border bg-gh-canvas transition focus-within:ring-3",
+        invalid
+          ? "border-gh-danger focus-within:ring-gh-danger/30"
+          : "border-gh-border focus-within:border-gh-accent focus-within:ring-gh-accent/30",
         disabled && "opacity-60",
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100/70 px-3.5 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gh-border bg-gh-subtle px-3 py-2">
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-card px-2.5 py-1 text-xs font-semibold text-brand-strong shadow-2xs">
-            <Icon src="/icons/code.svg" size={14} />
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-gh-border bg-gh-canvas px-2 py-0.5 text-xs font-semibold text-gh-fg">
+            <Icon src="/icons/code.svg" size={14} className="text-gh-muted" />
             {languageLabel}
           </span>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-gh-muted">
             {lineCount} {lineCount === 1 ? "line" : "lines"} ·{" "}
             {value.length.toLocaleString()} chars
           </span>
@@ -145,7 +229,7 @@ export function CodeEditor({
             type="button"
             disabled={disabled}
             onClick={() => void handlePasteFromClipboard()}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-card px-2.5 py-1 text-xs font-semibold text-slate-700 transition outline-hidden enabled:hover:border-brand-light enabled:hover:text-brand-strong focus-visible:ring-3 focus-visible:ring-brand/20 disabled:cursor-not-allowed"
+            className={buttonStyles({ size: "sm" })}
           >
             <Icon src="/icons/document.svg" size={13} />
             Paste
@@ -155,7 +239,7 @@ export function CodeEditor({
               type="button"
               disabled={disabled}
               onClick={() => onChange("")}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-card px-2.5 py-1 text-xs font-semibold text-slate-600 transition outline-hidden enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-700 focus-visible:ring-3 focus-visible:ring-brand/20 disabled:cursor-not-allowed"
+              className={buttonStyles({ variant: "danger", size: "sm" })}
             >
               <Icon src="/icons/close.svg" size={13} />
               Clear
@@ -168,7 +252,7 @@ export function CodeEditor({
         id={id}
         value={value}
         height={height}
-        theme={isDark ? darkEditorTheme : "light"}
+        theme={isDark ? githubDark : githubLight}
         editable={!disabled}
         placeholder={placeholder}
         extensions={extensions}
@@ -185,7 +269,7 @@ export function CodeEditor({
           autocompletion: true,
           indentOnInput: true,
         }}
-        className="text-sm [&_.cm-editor]:outline-hidden [&_.cm-gutters]:border-r [&_.cm-gutters]:border-slate-200/80 [&_.cm-gutters]:bg-slate-50/80 [&_.cm-gutters]:text-slate-400 [&_.cm-scroller]:font-mono"
+        className="text-sm [&_.cm-editor]:outline-hidden [&_.cm-scroller]:font-mono"
       />
     </div>
   );

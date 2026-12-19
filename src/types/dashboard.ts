@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { User } from "./user";
 
 export type DashboardNavItem = {
@@ -18,4 +19,25 @@ export type DashboardContextValue = {
 export type DashboardHeaderProps = {
   title: string;
   description?: string;
+  action?: ReactNode;
+};
+
+export type BlankslateProps = {
+  icon: string;
+  tone?: "neutral" | "accent" | "attention" | "danger";
+  title: ReactNode;
+  titleId?: string;
+  description: ReactNode;
+  role?: "alert" | "status";
+  inset?: boolean;
+  children?: ReactNode;
+};
+
+export type FlashProps = {
+  tone: "accent" | "success" | "attention" | "danger";
+  icon: string;
+  role?: "alert" | "status";
+  action?: ReactNode;
+  className?: string;
+  children: ReactNode;
 };

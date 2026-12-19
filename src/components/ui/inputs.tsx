@@ -3,76 +3,36 @@
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import type {
-  ControlSize,
   PasswordInputProps,
   SelectInputProps,
   TextInputProps,
 } from "@/types/common";
 import { Icon } from "./icon";
 
-const controlBase =
-  "w-full border bg-card outline-hidden transition placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15";
+export const GH_CONTROL_BASE =
+  "rounded-md border border-gh-border bg-gh-canvas outline-hidden transition placeholder:text-gh-muted/70 focus:border-gh-accent focus:ring-3 focus:ring-gh-accent/30 aria-[invalid=true]:border-gh-danger aria-[invalid=true]:focus:ring-gh-danger/30 disabled:cursor-not-allowed disabled:bg-gh-subtle disabled:opacity-70";
 
-const controlSizes: Record<ControlSize, string> = {
-  md: "h-[42px] rounded-lg border-slate-200 text-sm leading-5",
-  lg: "h-12 rounded-xl border-slate-200 text-sm",
-  xl: "h-13 rounded-xl border-slate-300 text-[15px]",
-};
-
-function controlStyles(size: ControlSize = "md") {
-  return `${controlBase} ${controlSizes[size]}`;
-}
-
-const layouts: Record<
-  ControlSize,
-  { icon: string; withIcon: string; withTrailing: string; plain: string }
-> = {
-  md: {
-    icon: "left-3.5",
-    withIcon: "pl-10.25",
-    withTrailing: "pr-10.25",
-    plain: "pr-3.25",
-  },
-  lg: {
-    icon: "left-3.5",
-    withIcon: "pl-11.25",
-    withTrailing: "pr-11.25",
-    plain: "pr-4.25",
-  },
-  xl: {
-    icon: "left-4",
-    withIcon: "pl-11.25",
-    withTrailing: "pr-11.25",
-    plain: "pr-4.25",
-  },
-};
+export const GH_CONTROL = `${GH_CONTROL_BASE} w-full text-sm text-gh-fg`;
 
 export function TextInput({
   icon,
-  iconSize,
-  size = "md",
+  appearance = "default",
   trailing,
   className,
   ...props
 }: TextInputProps) {
-  const layout = layouts[size];
-
   return (
     <div className="relative">
       <Icon
         src={icon}
-        size={iconSize}
-        className={cn(
-          "pointer-events-none absolute top-1/2 -translate-y-1/2 text-slate-400",
-          layout.icon,
-        )}
+        className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-gh-muted"
       />
       <input
         className={cn(
-          controlStyles(size),
-          "text-slate-800",
-          layout.withIcon,
-          trailing ? layout.withTrailing : layout.plain,
+          GH_CONTROL,
+          appearance === "auth" ? "h-11" : "h-9",
+          "pl-10.25",
+          trailing ? "pr-10.25" : "pr-3.25",
           className,
         )}
         {...props}
@@ -101,11 +61,11 @@ export function PasswordInput({
           aria-label="Show password"
           aria-pressed={isVisible}
           onClick={() => setIsVisible((visible) => !visible)}
-          className="flex cursor-pointer items-center rounded-r-lg pr-3.5 pl-2 outline-hidden focus-visible:ring-3 focus-visible:ring-brand/20"
+          className="flex cursor-pointer items-center rounded-r-md pr-3.5 pl-2 outline-hidden focus-visible:ring-3 focus-visible:ring-gh-accent/30"
         >
           <Icon
             src={isVisible ? "/icons/eye.svg" : "/icons/eye-off.svg"}
-            className="text-slate-400"
+            className="text-gh-muted"
           />
         </button>
       }
@@ -125,14 +85,14 @@ export function SelectInput({
     <div className="relative">
       <Icon
         src={icon}
-        className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
+        className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-gh-muted"
       />
       <select
         value={value}
         className={cn(
-          controlStyles(),
-          "cursor-pointer appearance-none pr-10 pl-10.25",
-          value ? "text-slate-800" : "text-slate-400",
+          GH_CONTROL_BASE,
+          "h-9 w-full cursor-pointer appearance-none pr-10 pl-10.25 text-sm",
+          value ? "text-gh-fg" : "text-gh-muted",
           className,
         )}
         {...props}
@@ -141,19 +101,15 @@ export function SelectInput({
           {placeholder}
         </option>
         {options.map((option) => (
-          <option
-            key={option.value}
-            value={option.value}
-            className="text-slate-800"
-          >
+          <option key={option.value} value={option.value} className="text-gh-fg">
             {option.label}
           </option>
         ))}
       </select>
       <Icon
         src="/icons/chevron-down.svg"
-        size={21}
-        className="pointer-events-none absolute top-1/2 right-2.25 -translate-y-1/2 text-[#6b7280]"
+        size={18}
+        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-gh-muted"
       />
     </div>
   );

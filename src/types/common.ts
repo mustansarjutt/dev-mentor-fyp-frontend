@@ -14,21 +14,24 @@ export type IconProps = {
 
 export type Theme = "light" | "dark";
 
-export type FloatingCardProps = {
-  className: string;
-  delay: number;
-  floatDuration: number;
-  children: ReactNode;
-};
-
 export type SectionHeadingProps = {
   eyebrow: string;
   title: string;
+  highlight: string;
   description: string;
+  align?: "center" | "left";
 };
 
+export type Appearance = "default" | "auth";
+
+export type ButtonVariant = keyof typeof variants;
+
+export type ButtonSize = "sm" | "md";
+
 export type ButtonProps = ComponentProps<"button"> & {
-  variant?: keyof typeof variants;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  appearance?: Appearance;
   loading?: boolean;
   loadingContent?: ReactNode;
 };
@@ -41,19 +44,16 @@ export type FieldProps = {
   id: string;
   label: ReactNode;
   labelSize?: FieldLabelSize;
-  appearance?: "default" | "auth";
+  appearance?: Appearance;
   hint?: string;
   error?: string;
   className?: string;
   children: ReactNode;
 };
 
-export type ControlSize = "md" | "lg" | "xl";
-
 export type TextInputProps = Omit<ComponentProps<"input">, "size"> & {
   icon: string;
-  iconSize?: number;
-  size?: ControlSize;
+  appearance?: Appearance;
   trailing?: ReactNode;
 };
 

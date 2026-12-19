@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/icon";
 import { PasswordInput, TextInput } from "@/components/ui/inputs";
 import { FadeIn } from "@/components/ui/motion";
 import { login } from "@/lib/api/auth";
+import { AuthDivider, AuthHeading, AuthNote } from "./auth-ui";
 
 export function LoginForm() {
   const router = useRouter();
@@ -42,30 +43,26 @@ export function LoginForm() {
   }
 
   return (
-    <FadeIn className="my-auto flex flex-col gap-[31.5px]">
-      <header className="flex flex-col gap-2.25">
-        <h1 className="text-[38px] leading-9 font-bold tracking-tight text-ink">
-          Log in
-        </h1>
-        <p className="text-[15px] leading-[22.5px] text-[#596780] dark:text-slate-500">
-          Welcome back! Please login to your account.
-        </p>
-      </header>
+    <FadeIn className="my-auto flex flex-col gap-8">
+      <AuthHeading
+        icon="/icons/user.svg"
+        title="Log in to DevMentor"
+        description="Welcome back! Please log in to your account."
+      />
 
       <form
         method="post"
         onSubmit={handleSubmit}
         aria-busy={isSubmitting || undefined}
-        className="flex flex-col gap-5 pt-[4.5px]"
+        className="flex flex-col gap-5"
       >
         <Field appearance="auth" id="email" label="Email">
           <TextInput
+            appearance="auth"
             id="email"
             name="email"
             type="email"
-            size="lg"
             icon="/icons/mail-outline.svg"
-            iconSize={20}
             placeholder="Enter your email address"
             autoComplete="email"
             required
@@ -75,9 +72,9 @@ export function LoginForm() {
 
         <Field appearance="auth" id="password" label="Password">
           <PasswordInput
+            appearance="auth"
             id="password"
             name="password"
-            size="lg"
             placeholder="Enter your password"
             autoComplete="current-password"
             required
@@ -85,45 +82,39 @@ export function LoginForm() {
           />
         </Field>
 
-        <div className="flex justify-end pt-0.5 pb-3">
-          <Link
-            href="/forgot-password"
-            className="text-sm leading-5 font-medium text-brand-strong hover:underline"
-          >
-            Forgot password?
-          </Link>
-        </div>
+        <Link
+          href="/forgot-password"
+          className="-mt-2 self-end text-sm font-medium text-gh-accent hover:underline"
+        >
+          Forgot password?
+        </Link>
 
         <Button
+          appearance="auth"
           type="submit"
-          variant="strong"
           loading={isSubmitting}
           loadingContent="Logging in..."
-          className="gap-2 rounded-xl px-4 text-base leading-6 font-medium"
         >
           Log in
-          <Icon src="/icons/arrow-right-long.svg" />
+          <Icon
+            src="/icons/arrow-right.svg"
+            className="transition-transform group-hover:translate-x-1"
+          />
         </Button>
 
-        <Button
-          variant="secondary"
-          disabled={isSubmitting}
-          className="gap-2.5 rounded-xl px-4.25 text-base leading-6 font-medium"
-        >
-          <Icon src="/icons/github.svg" size={20} className="text-slate-900" />
+        <AuthDivider />
+
+        <Button appearance="auth" variant="secondary" disabled={isSubmitting}>
+          <Icon src="/icons/github.svg" size={20} />
           Continue with GitHub
         </Button>
       </form>
 
-      <p className="text-center text-sm leading-5 text-slate-500">
-        Don&apos;t have an account?{" "}
-        <Link
-          href="/register"
-          className="font-semibold text-brand-strong hover:underline"
-        >
-          Sign up.
-        </Link>
-      </p>
+      <AuthNote
+        text="Don't have an account?"
+        href="/register"
+        label="Sign up."
+      />
     </FadeIn>
   );
 }

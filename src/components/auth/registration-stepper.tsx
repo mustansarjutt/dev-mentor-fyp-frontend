@@ -19,9 +19,9 @@ const STEPS: ReadonlyArray<{ id: RegistrationStep; label: string }> = [
 ];
 
 const labelStyles: Record<StepStatus, string> = {
-  complete: "font-semibold text-brand",
-  current: "font-bold text-slate-500",
-  upcoming: "font-medium text-slate-400",
+  complete: "font-semibold text-gh-fg",
+  current: "font-semibold text-gh-accent",
+  upcoming: "font-medium text-gh-muted",
 };
 
 const ACTIVE_CONNECTOR_FILL = 0.8;
@@ -104,9 +104,9 @@ function Connector({
 }) {
   return (
     <div aria-hidden className="relative h-8 flex-1">
-      <div className="absolute -inset-x-9 top-3.75 h-0.5 bg-slate-200">
+      <div className="absolute -inset-x-9 top-3.75 h-0.5 bg-gh-border">
         <motion.div
-          className="h-full origin-left bg-brand"
+          className="h-full origin-left bg-gh-success-emphasis"
           initial={{ scaleX: from }}
           animate={{ scaleX: to }}
           transition={{ duration: 0.5, ease: "easeInOut", delay }}
@@ -119,7 +119,7 @@ function Connector({
 function StepMarker({ status, number, animateCheck }: StepMarkerProps) {
   if (status === "complete") {
     return (
-      <span className="relative z-10 flex size-8 items-center justify-center rounded-full bg-brand">
+      <span className="relative z-10 flex size-8 items-center justify-center rounded-full bg-gh-success-emphasis">
         <motion.span
           className="flex"
           initial={animateCheck ? { scale: 0, opacity: 0 } : false}
@@ -143,7 +143,7 @@ function StepMarker({ status, number, animateCheck }: StepMarkerProps) {
         initial={{ scale: 0.8, opacity: 0.6 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.3, ease: "easeOut", delay: 0.55 }}
-        className="relative z-10 flex size-8 items-center justify-center rounded-full bg-brand-light text-sm leading-5 font-bold text-white"
+        className="relative z-10 flex size-8 items-center justify-center rounded-full bg-gh-accent text-sm leading-5 font-bold text-white ring-4 ring-gh-accent/20"
       >
         {number}
       </motion.span>
@@ -151,7 +151,7 @@ function StepMarker({ status, number, animateCheck }: StepMarkerProps) {
   }
 
   return (
-    <span className="relative z-10 flex size-8 items-center justify-center rounded-full border border-slate-300 bg-surface text-sm leading-5 font-medium text-slate-400">
+    <span className="relative z-10 flex size-8 items-center justify-center rounded-full border border-gh-border bg-gh-canvas text-sm leading-5 font-medium text-gh-muted">
       {number}
     </span>
   );

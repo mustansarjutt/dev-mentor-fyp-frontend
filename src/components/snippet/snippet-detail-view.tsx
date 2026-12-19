@@ -8,12 +8,15 @@ import {
   DashboardHeader,
   useDashboard,
 } from "@/components/dashboard/dashboard-shell";
+import { Blankslate, Flash } from "@/components/dashboard/dashboard-ui";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { FadeIn } from "@/components/ui/motion";
+import { GH_LABEL, GH_TONES } from "@/constants/common";
 import {
   REVIEW_LIMITS,
   SNIPPET_LANGUAGE_LABELS,
+  SNIPPET_STATUS_ICONS,
   SNIPPET_STATUS_LABELS,
   SNIPPET_STATUS_STYLES,
 } from "@/constants/snippet";
@@ -46,13 +49,15 @@ import type {
 } from "@/types/snippet";
 import { ClaimExpiryNotice } from "./claim-expiry";
 import { DeleteSnippetDialog } from "./delete-snippet-dialog";
-import {
-  formatSnippetDate,
-  SnippetParticipantBadge,
-} from "./mentor-snippet-card";
 import { SnippetCodeViewer } from "./snippet-code-viewer";
 import { SnippetReviewForm } from "./snippet-review-form";
 import { SnippetReviewSummary } from "./snippet-review-summary";
+import {
+  formatSnippetDate,
+  LanguageLabel,
+  SnippetParticipantBadge,
+  SnippetTags,
+} from "./snippet-ui";
 import { UnclaimSnippetDialog } from "./unclaim-snippet-dialog";
 
 function createEmptyReviewDraft(): ReviewFormDraft {
@@ -339,8 +344,11 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
     ? ""
     : isReopened
       ? SNIPPET_STATUS_STYLES.AWAITING_MENTOR
-      : (SNIPPET_STATUS_STYLES[snippet.status] ??
-        "border-slate-200 bg-slate-100 text-slate-700");
+      : (SNIPPET_STATUS_STYLES[snippet.status] ?? GH_TONES.neutral);
+  const stateIcon = snippet
+    ? SNIPPET_STATUS_ICONS[isReopened ? "AWAITING_MENTOR" : snippet.status] ??
+      SNIPPET_STATUS_ICONS.DRAFT
+    : null;
 
   const isAuthor = snippet?.authorId === user.id;
   const canEdit = Boolean(snippet && isAuthor && canEditSnippet(snippet.status));
@@ -396,16 +404,9 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
 
   return (
     <FadeIn className="mx-auto w-full max-w-5xl">
-      <div className="mb-5">
-        <Link
-          href="/dashboard/snippet"
-          className={buttonStyles({ variant: "outline", size: "lg" })}
-        >
-          <Icon
-            src="/icons/arrow-right-long.svg"
-            size={16}
-            className="rotate-180"
-          />
+      <div className="mb-4">
+        <Link href="/dashboard/snippet" className={buttonStyles()}>
+          <Icon src="/icons/arrow-right-long.svg" className="rotate-180" />
           Back to snippets
         </Link>
       </div>
@@ -423,100 +424,81 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
         <div
           role="status"
           aria-label="Loading snippet details"
-          className="overflow-hidden rounded-3xl border border-slate-200 bg-card p-6 shadow-2xs sm:p-8"
+          className="overflow-hidden rounded-lg border border-gh-border bg-gh-canvas p-4 sm:p-6"
         >
           <div className="flex items-center gap-2">
-            <span className="h-6 w-24 animate-pulse rounded-lg bg-slate-200/80" />
-            <span className="h-6 w-28 animate-pulse rounded-lg bg-slate-200/70" />
+            <span className="h-6 w-24 animate-pulse rounded-full bg-gh-neutral/20" />
+            <span className="h-6 w-28 animate-pulse rounded-full bg-gh-neutral/15" />
           </div>
-          <div className="mt-5 h-7 w-2/3 animate-pulse rounded-lg bg-slate-200/80" />
-          <div className="mt-3 h-4 w-full animate-pulse rounded-lg bg-slate-100" />
-          <div className="mt-2 h-4 w-4/5 animate-pulse rounded-lg bg-slate-100" />
-          <div className="mt-6 grid gap-4 border-t border-slate-100 pt-6 sm:grid-cols-2">
-            <div className="h-18 animate-pulse rounded-2xl bg-slate-100" />
-            <div className="h-18 animate-pulse rounded-2xl bg-slate-100" />
+          <div className="mt-4 h-7 w-2/3 animate-pulse rounded-md bg-gh-neutral/20" />
+          <div className="mt-3 h-4 w-full animate-pulse rounded-md bg-gh-neutral/10" />
+          <div className="mt-2 h-4 w-4/5 animate-pulse rounded-md bg-gh-neutral/10" />
+          <div className="mt-5 grid gap-3 border-t border-gh-border pt-5 sm:grid-cols-2">
+            <div className="h-16 animate-pulse rounded-md bg-gh-neutral/10" />
+            <div className="h-16 animate-pulse rounded-md bg-gh-neutral/10" />
           </div>
-          <div className="mt-6 h-56 animate-pulse rounded-2xl bg-slate-200/70" />
+          <div className="mt-6 h-56 animate-pulse rounded-md bg-gh-neutral/15" />
         </div>
       ) : error || !snippet ? (
-        <section
+        <Blankslate
           role="alert"
-          className="flex flex-col items-center rounded-3xl border border-rose-200 bg-card px-6 py-12 text-center shadow-2xs"
-        >
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-            <Icon src="/icons/alert-circle.svg" size={26} />
-          </span>
-          <h2 className="mt-4 font-jakarta text-xl font-bold text-ink">
-            {error?.status === 404
+          tone="danger"
+          icon="/icons/alert-circle.svg"
+          title={
+            error?.status === 404
               ? "Snippet not found"
               : error?.status === 403
                 ? "Access restricted"
-                : "Unable to load snippet"}
-          </h2>
-          <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
-            {error?.message ?? "This snippet could not be loaded."}
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            {error?.status !== 404 && error?.status !== 403 ? (
-              <Button
-                variant="outline"
-                onClick={() =>
-                  setQuery((current) => ({
-                    version: current.version + 1,
-                    silent: false,
-                  }))
-                }
-                className="h-10.5 w-auto rounded-xl px-5 text-sm font-semibold"
-              >
-                Try again
-              </Button>
-            ) : null}
-            {isMentor && error?.status === 403 && !isApprovedMentor ? (
-              <Link
-                href="/dashboard/profile"
-                className={buttonStyles({ variant: "primary", size: "lg" })}
-              >
-                Open profile
-              </Link>
-            ) : null}
-            <Link
-              href="/dashboard/snippet"
-              className={buttonStyles({ variant: "outline", size: "lg" })}
+                : "Unable to load snippet"
+          }
+          description={error?.message ?? "This snippet could not be loaded."}
+        >
+          {error?.status !== 404 && error?.status !== 403 ? (
+            <Button
+              variant="outline"
+              onClick={() =>
+                setQuery((current) => ({
+                  version: current.version + 1,
+                  silent: false,
+                }))
+              }
             >
-              Back to snippets
+              Try again
+            </Button>
+          ) : null}
+          {isMentor && error?.status === 403 && !isApprovedMentor ? (
+            <Link
+              href="/dashboard/profile"
+              className={buttonStyles({ variant: "primary" })}
+            >
+              Open profile
             </Link>
-          </div>
-        </section>
+          ) : null}
+          <Link href="/dashboard/snippet" className={buttonStyles()}>
+            Back to snippets
+          </Link>
+        </Blankslate>
       ) : (
         <>
-          <article className="overflow-hidden rounded-3xl border border-slate-200 bg-card shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)]">
-            <div className="p-5 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1 text-brand-strong">
-                    <Icon src="/icons/code.svg" size={14} />
-                    {languageLabel}
-                  </span>
-                  <span
-                    className={cn(
-                      "inline-flex items-center rounded-lg border px-2.5 py-1",
-                      statusStyle,
-                    )}
-                  >
+          <article className="overflow-hidden rounded-lg border border-gh-border bg-gh-canvas">
+            <div className="p-4 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-gh-muted">
+                  <span className={cn(GH_LABEL, statusStyle)}>
+                    {stateIcon ? <Icon src={stateIcon.icon} size={12} /> : null}
                     {statusLabel}
                   </span>
+                  <LanguageLabel language={snippet.language} />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                   {canSubmitDraft ? (
                     <Button
-                      variant="primary"
                       loading={isSubmittingDraft}
                       loadingContent="Submitting..."
                       onClick={() => void handleSubmitDraft()}
-                      className="h-10.5 w-auto gap-2 rounded-[10px] px-4.5 text-sm font-semibold"
                     >
-                      <Icon src="/icons/arrow-right.svg" size={16} />
+                      <Icon src="/icons/arrow-right.svg" />
                       Submit for review
                     </Button>
                   ) : null}
@@ -524,9 +506,9 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
                   {canEdit ? (
                     <Link
                       href={`/dashboard/snippet/${snippet.id}/edit`}
-                      className={buttonStyles({ variant: "outline", size: "lg" })}
+                      className={buttonStyles()}
                     >
-                      <Icon src="/icons/pencil.svg" size={16} />
+                      <Icon src="/icons/pencil.svg" />
                       Edit
                     </Link>
                   ) : null}
@@ -537,22 +519,20 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
                       onClick={() => setShowDeleteDialog(true)}
                       disabled={isSubmittingDraft}
                       aria-haspopup="dialog"
-                      className="inline-flex h-10.5 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-slate-200 bg-card px-4 text-sm font-semibold text-slate-700 shadow-[0_1px_1px_rgb(0_0_0/0.05)] transition outline-hidden enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-700 focus-visible:ring-4 focus-visible:ring-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                      className={buttonStyles({ variant: "danger" })}
                     >
-                      <Icon src="/icons/trash.svg" size={16} />
+                      <Icon src="/icons/trash.svg" />
                       Delete
                     </button>
                   ) : null}
 
                   {canClaim ? (
                     <Button
-                      variant="primary"
                       loading={isClaiming}
                       loadingContent="Claiming..."
                       onClick={() => void handleClaim()}
-                      className="h-10.5 w-auto gap-2 rounded-[10px] px-4.5 text-sm font-semibold"
                     >
-                      <Icon src="/icons/shield.svg" size={16} />
+                      <Icon src="/icons/shield.svg" />
                       Claim snippet
                     </Button>
                   ) : null}
@@ -560,9 +540,9 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
                   {canSubmitReview ? (
                     <a
                       href="#review-workspace"
-                      className={buttonStyles({ variant: "primary", size: "lg" })}
+                      className={buttonStyles({ variant: "primary" })}
                     >
-                      <Icon src="/icons/pencil.svg" size={16} />
+                      <Icon src="/icons/pencil.svg" />
                       Write review
                     </a>
                   ) : null}
@@ -572,72 +552,49 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
                       type="button"
                       onClick={() => setShowUnclaimDialog(true)}
                       aria-haspopup="dialog"
-                      className="inline-flex h-10.5 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-slate-200 bg-card px-4 text-sm font-semibold text-slate-700 shadow-[0_1px_1px_rgb(0_0_0/0.05)] transition outline-hidden enabled:hover:border-rose-200 enabled:hover:bg-rose-50 enabled:hover:text-rose-700 focus-visible:ring-4 focus-visible:ring-rose-500/20"
+                      className={buttonStyles({ variant: "danger" })}
                     >
-                      <Icon src="/icons/close.svg" size={16} />
+                      <Icon src="/icons/close.svg" />
                       Unclaim
                     </button>
                   ) : null}
                 </div>
               </div>
 
-              <h2 className="mt-4 wrap-break-word font-jakarta text-2xl font-bold tracking-tight text-ink sm:text-[26px]">
+              <h2 className="mt-3 text-2xl font-semibold wrap-break-word text-gh-fg">
                 {snippet.title}
               </h2>
 
               {snippet.description ? (
-                <p className="mt-3 wrap-break-word whitespace-pre-wrap text-sm leading-6 text-slate-600 sm:text-[15px]">
+                <p className="mt-2 text-sm leading-6 wrap-break-word whitespace-pre-wrap text-gh-muted">
                   {snippet.description}
                 </p>
               ) : null}
 
-              {snippet.tags && snippet.tags.length > 0 ? (
-                <ul
-                  aria-label="Snippet tags"
-                  className="mt-5 flex flex-wrap items-center gap-2"
-                >
-                  {snippet.tags.map((tag) => (
-                    <li
-                      key={`${tag.id}-${tag.source ?? "USER"}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700"
-                    >
-                      <span>{tag.name}</span>
-                      {tag.source === "AI" ? (
-                        <span className="rounded bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-brand-strong uppercase">
-                          AI
-                        </span>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+              <SnippetTags tags={snippet.tags} className="mt-4" />
 
-              <div className="mt-6 grid gap-4 border-t border-slate-100 pt-6 sm:grid-cols-2">
-                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+              <div className="mt-5 grid gap-3 border-t border-gh-border pt-5 sm:grid-cols-2">
+                <div className="rounded-md border border-gh-border bg-gh-subtle p-3">
                   <SnippetParticipantBadge
                     participant={snippet.author}
                     label="Submitted by"
-                    size="md"
                   />
                 </div>
 
-                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+                <div className="rounded-md border border-gh-border bg-gh-subtle p-3">
                   {snippet.assignedMentor ? (
                     <SnippetParticipantBadge
                       participant={snippet.assignedMentor}
                       label="Assigned mentor"
-                      size="md"
                     />
                   ) : (
                     <div className="flex items-center gap-2.5">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-card text-slate-400">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-dashed border-gh-border text-gh-muted">
                         <Icon src="/icons/shield.svg" size={18} />
                       </span>
                       <div>
-                        <p className="text-[11px] font-medium text-slate-500">
-                          Assigned mentor
-                        </p>
-                        <p className="text-sm font-semibold text-slate-600">
+                        <p className="text-xs text-gh-muted">Assigned mentor</p>
+                        <p className="text-sm font-semibold text-gh-muted">
                           Unassigned
                         </p>
                       </div>
@@ -646,7 +603,7 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
                 </div>
               </div>
 
-              <dl className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-500">
+              <dl className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-gh-muted">
                 {submittedDate ? (
                   <div className="inline-flex items-center gap-1.5">
                     <Icon src="/icons/calendar.svg" size={14} />
@@ -696,7 +653,11 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
           ) : null}
 
           {review ? (
-            <SnippetReviewSummary review={review} languageLabel={languageLabel} />
+            <SnippetReviewSummary
+              review={review}
+              code={snippet.code}
+              languageLabel={languageLabel}
+            />
           ) : canSubmitReview ? (
             <SnippetReviewForm
               snippet={snippet}
@@ -711,92 +672,76 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
               onRefreshSnippet={handleRefreshSnippet}
             />
           ) : needsApprovalToReview ? (
-            <section
+            <Flash
+              tone="attention"
+              icon="/icons/alert-circle.svg"
               role="status"
-              className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-amber-200 bg-amber-50/70 p-5 sm:p-6"
+              className="mt-6"
+              action={
+                <Link
+                  href="/dashboard/profile"
+                  className={buttonStyles({ variant: "primary" })}
+                >
+                  Open profile
+                </Link>
+              }
             >
-              <div className="flex items-start gap-3.5">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
-                  <Icon src="/icons/alert-circle.svg" size={20} />
-                </span>
-                <div>
-                  <h2 className="font-jakarta text-base font-bold text-ink">
-                    {approvalStatus === "REJECTED"
-                      ? "Mentor application rejected"
-                      : approvalStatus === "PENDING"
-                        ? "Mentor profile pending approval"
-                        : "Mentor application required"}
-                  </h2>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">
-                    {approvalStatus === "REJECTED"
-                      ? "Your mentor application was rejected, so submitting reviews is currently disabled."
-                      : approvalStatus === "PENDING"
-                        ? "Your mentor profile must be approved before you can submit reviews."
-                        : "Submit your mentor application before submitting reviews."}
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/dashboard/profile"
-                className={buttonStyles({ variant: "primary", size: "lg" })}
-              >
-                Open profile
-              </Link>
-            </section>
+              <h2 className="font-semibold">
+                {approvalStatus === "REJECTED"
+                  ? "Mentor application rejected"
+                  : approvalStatus === "PENDING"
+                    ? "Mentor profile pending approval"
+                    : "Mentor application required"}
+              </h2>
+              <p className="text-gh-muted">
+                {approvalStatus === "REJECTED"
+                  ? "Your mentor application was rejected, so submitting reviews is currently disabled."
+                  : approvalStatus === "PENDING"
+                    ? "Your mentor profile must be approved before you can submit reviews."
+                    : "Submit your mentor application before submitting reviews."}
+              </p>
+            </Flash>
           ) : canClaim ? (
-            <section className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-card p-5 shadow-2xs sm:p-6">
-              <div className="flex items-start gap-3.5">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-brand-strong">
-                  <Icon src="/icons/shield.svg" size={20} />
-                </span>
-                <div>
-                  <h2 className="font-jakarta text-base font-bold text-ink">
-                    Ready to review this snippet?
-                  </h2>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">
-                    Claim this snippet to unlock line-by-line inline commenting
-                    and the mentor review submission form.
-                  </p>
-                </div>
-              </div>
-              <Button
-                variant="primary"
-                loading={isClaiming}
-                loadingContent="Claiming..."
-                onClick={() => void handleClaim()}
-                className="h-10.5 w-auto gap-2 rounded-[10px] px-4.5 text-sm font-semibold"
-              >
-                <Icon src="/icons/shield.svg" size={16} />
-                Claim snippet
-              </Button>
-            </section>
-          ) : snippet.status === "COMPLETED" ? (
-            <section
-              role="status"
-              className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-emerald-200/80 bg-emerald-50/50 p-5 sm:p-6"
+            <Flash
+              tone="accent"
+              icon="/icons/shield.svg"
+              className="mt-6"
+              action={
+                <Button
+                  loading={isClaiming}
+                  loadingContent="Claiming..."
+                  onClick={() => void handleClaim()}
+                >
+                  <Icon src="/icons/shield.svg" />
+                  Claim snippet
+                </Button>
+              }
             >
-              <div className="flex items-start gap-3.5">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800">
-                  <Icon src="/icons/check.svg" size={20} />
-                </span>
-                <div>
-                  <h2 className="font-jakarta text-base font-bold text-ink">
-                    Mentor review completed
-                  </h2>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">
-                    This snippet has already been reviewed
-                    {completedDate ? ` on ${completedDate}` : ""}. No further
-                    review submissions can be made.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/dashboard/snippet"
-                className={buttonStyles({ variant: "outline", size: "lg" })}
-              >
-                Back to snippets
-              </Link>
-            </section>
+              <h2 className="font-semibold">Ready to review this snippet?</h2>
+              <p className="text-gh-muted">
+                Claim this snippet to unlock line-by-line inline commenting and
+                the mentor review submission form.
+              </p>
+            </Flash>
+          ) : snippet.status === "COMPLETED" ? (
+            <Flash
+              tone="success"
+              icon="/icons/check.svg"
+              role="status"
+              className="mt-6"
+              action={
+                <Link href="/dashboard/snippet" className={buttonStyles()}>
+                  Back to snippets
+                </Link>
+              }
+            >
+              <h2 className="font-semibold">Mentor review completed</h2>
+              <p className="text-gh-muted">
+                This snippet has already been reviewed
+                {completedDate ? ` on ${completedDate}` : ""}. No further review
+                submissions can be made.
+              </p>
+            </Flash>
           ) : null}
         </>
       )}

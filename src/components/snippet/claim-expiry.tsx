@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Flash } from "@/components/dashboard/dashboard-ui";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { GH_LABEL, GH_TONES } from "@/constants/common";
 import { cn } from "@/lib/cn";
 import type { ClaimExpiryNoticeProps } from "@/types/snippet";
 
@@ -31,16 +33,11 @@ export function ClaimExpiryBadge({ expiresAt }: { expiresAt: string }) {
 
   return (
     <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1",
-        isExpired
-          ? "border-rose-200/80 bg-rose-50 text-rose-800"
-          : "border-sky-200/80 bg-sky-50 text-brand-strong",
-      )}
+      className={cn(GH_LABEL, isExpired ? GH_TONES.danger : GH_TONES.accent)}
     >
       <Icon
         src={isExpired ? "/icons/alert-circle.svg" : "/icons/clock.svg"}
-        size={13}
+        size={12}
       />
       {isExpired ? "Claim expired" : formatTimeLeft(minutesLeft)}
     </span>
@@ -57,46 +54,42 @@ export function ClaimExpiryNotice({
 
   if (minutesLeft > 0) {
     return (
-      <div
+      <Flash
+        tone="accent"
+        icon="/icons/clock.svg"
         role="status"
-        className="mt-8 flex items-center gap-2.5 rounded-2xl border border-sky-200/80 bg-sky-50/70 px-4 py-3.5 text-sm font-medium text-brand-strong"
+        className="mt-6"
       >
-        <Icon src="/icons/clock.svg" size={18} className="shrink-0" />
-        <p>
-          Your claim is active ·{" "}
-          <span className="font-bold">{formatTimeLeft(minutesLeft)}</span> to
-          submit your review before other mentors can claim it.
-        </p>
-      </div>
+        Your claim is active ·{" "}
+        <span className="font-semibold">{formatTimeLeft(minutesLeft)}</span> to
+        submit your review before other mentors can claim it.
+      </Flash>
     );
   }
 
   return (
-    <div
+    <Flash
+      tone="attention"
+      icon="/icons/alert-circle.svg"
       role="status"
-      className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/75 px-4 py-3.5 text-sm text-amber-900"
+      className="mt-6"
+      action={
+        canRenew ? (
+          <Button
+            variant="outline"
+            size="sm"
+            loading={isRenewing}
+            loadingContent="Renewing..."
+            onClick={onRenew}
+          >
+            <Icon src="/icons/shield.svg" size={14} />
+            Renew claim
+          </Button>
+        ) : null
+      }
     >
-      <p className="flex items-center gap-2.5 font-medium">
-        <Icon
-          src="/icons/alert-circle.svg"
-          size={18}
-          className="shrink-0 text-amber-700"
-        />
-        Your claim has expired. Another mentor can now claim this snippet, but
-        you can still submit until they do.
-      </p>
-      {canRenew ? (
-        <Button
-          variant="outline"
-          loading={isRenewing}
-          loadingContent="Renewing..."
-          onClick={onRenew}
-          className="h-9.5 w-auto gap-1.5 rounded-xl px-3.5 text-xs font-semibold"
-        >
-          <Icon src="/icons/shield.svg" size={14} />
-          Renew claim
-        </Button>
-      ) : null}
-    </div>
+      Your claim has expired. Another mentor can now claim this snippet, but you
+      can still submit until they do.
+    </Flash>
   );
 }

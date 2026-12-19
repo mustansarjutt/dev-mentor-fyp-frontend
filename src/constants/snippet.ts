@@ -1,3 +1,4 @@
+import { GH_TONES } from "@/constants/common";
 import type {
   CommentSeverity,
   MentorClaimedSnippetStatus,
@@ -39,6 +40,22 @@ export const SNIPPET_LANGUAGE_LABELS: Record<SnippetLanguage, string> = {
   json: "JSON",
 };
 
+/* Language dot colours, as GitHub shows them in repository lists. */
+export const SNIPPET_LANGUAGE_COLORS: Record<SnippetLanguage, string> = {
+  javascript: "#f1e05a",
+  typescript: "#3178c6",
+  python: "#3572a5",
+  java: "#b07219",
+  cpp: "#f34b7d",
+  go: "#00add8",
+  rust: "#dea584",
+  php: "#4f5d95",
+  sql: "#e38c00",
+  html: "#e34c26",
+  css: "#663399",
+  json: "#292929",
+};
+
 export const SNIPPET_STATUS_LABELS: Record<SnippetStatus, string> = {
   DRAFT: "Draft",
   PENDING_AI: "Pending AI review",
@@ -49,12 +66,31 @@ export const SNIPPET_STATUS_LABELS: Record<SnippetStatus, string> = {
 };
 
 export const SNIPPET_STATUS_STYLES: Record<SnippetStatus, string> = {
-  DRAFT: "border-slate-200 bg-slate-100 text-slate-700",
-  PENDING_AI: "border-sky-200/80 bg-sky-50 text-brand-strong",
-  AWAITING_MENTOR: "border-amber-200/80 bg-amber-50 text-amber-800",
-  UNDER_REVIEW: "border-indigo-200/80 bg-indigo-50 text-indigo-800",
-  COMPLETED: "border-emerald-200/80 bg-emerald-50 text-emerald-800",
-  REJECTED: "border-rose-200/80 bg-rose-50 text-rose-800",
+  DRAFT: GH_TONES.neutral,
+  PENDING_AI: GH_TONES.accent,
+  AWAITING_MENTOR: GH_TONES.attention,
+  UNDER_REVIEW: GH_TONES.success,
+  COMPLETED: GH_TONES.done,
+  REJECTED: GH_TONES.danger,
+};
+
+/* GitHub pull-request style state icons: open, merged, closed and draft. */
+export const SNIPPET_STATUS_ICONS: Record<
+  SnippetStatus,
+  { icon: string; className: string }
+> = {
+  DRAFT: { icon: "/icons/git-pull-request.svg", className: "text-gh-muted" },
+  PENDING_AI: { icon: "/icons/git-pull-request.svg", className: "text-gh-accent" },
+  AWAITING_MENTOR: {
+    icon: "/icons/git-pull-request.svg",
+    className: "text-gh-attention",
+  },
+  UNDER_REVIEW: {
+    icon: "/icons/git-pull-request.svg",
+    className: "text-gh-success",
+  },
+  COMPLETED: { icon: "/icons/git-merge.svg", className: "text-gh-done" },
+  REJECTED: { icon: "/icons/git-pull-request.svg", className: "text-gh-danger" },
 };
 
 export const SNIPPET_STATUS_OPTIONS = (
@@ -133,9 +169,37 @@ export const REVIEW_VERDICT_LABELS: Record<ReviewVerdict, string> = {
 };
 
 export const REVIEW_VERDICT_STYLES: Record<ReviewVerdict, string> = {
-  GOOD: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  NEEDS_IMPROVEMENT: "border-amber-200 bg-amber-50 text-amber-800",
-  CRITICAL_ISSUES: "border-rose-200 bg-rose-50 text-rose-800",
+  GOOD: GH_TONES.success,
+  NEEDS_IMPROVEMENT: GH_TONES.attention,
+  CRITICAL_ISSUES: GH_TONES.danger,
+};
+
+/* How a review reads in GitHub terms, in lists and on the review timeline. */
+export const REVIEW_VERDICT_DECISIONS: Record<
+  ReviewVerdict,
+  { label: string; action: string; icon: string; text: string; badge: string }
+> = {
+  GOOD: {
+    label: "Approved",
+    action: "approved this snippet",
+    icon: "/icons/check.svg",
+    text: "text-gh-success",
+    badge: "bg-gh-success-emphasis",
+  },
+  NEEDS_IMPROVEMENT: {
+    label: "Improvements suggested",
+    action: "suggested improvements",
+    icon: "/icons/pencil.svg",
+    text: "text-gh-attention",
+    badge: "bg-gh-attention",
+  },
+  CRITICAL_ISSUES: {
+    label: "Changes requested",
+    action: "requested changes",
+    icon: "/icons/alert-circle.svg",
+    text: "text-gh-danger",
+    badge: "bg-gh-danger-emphasis",
+  },
 };
 
 export const COMMENT_SEVERITIES: ReadonlyArray<{
@@ -156,8 +220,8 @@ export const COMMENT_SEVERITY_LABELS: Record<CommentSeverity, string> = {
 };
 
 export const COMMENT_SEVERITY_STYLES: Record<CommentSeverity, string> = {
-  PRAISE: "border-emerald-200/80 bg-emerald-50 text-emerald-800",
-  SUGGESTION: "border-sky-200/80 bg-sky-50 text-brand-strong",
-  WARNING: "border-amber-200/80 bg-amber-50 text-amber-800",
-  ISSUE: "border-rose-200/80 bg-rose-50 text-rose-800",
+  PRAISE: GH_TONES.success,
+  SUGGESTION: GH_TONES.accent,
+  WARNING: GH_TONES.attention,
+  ISSUE: GH_TONES.danger,
 };

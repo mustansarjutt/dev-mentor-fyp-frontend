@@ -1,9 +1,9 @@
-import { BlueprintGrid } from "@/components/ui/brand";
 import { Reveal } from "@/components/ui/motion";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import Link from "next/link";
 import { SectionHeading } from "./section-heading";
+import { GH_BUTTON_STYLES } from "@/constants/common";
 import { PATHS } from "@/constants/landing";
 import type { Path } from "@/types/landing";
 
@@ -11,11 +11,12 @@ export function PathsSection() {
   return (
     <section
       id="paths"
-      className="scroll-mt-20 bg-card px-4 py-24 sm:px-6 lg:px-8 lg:py-28"
+      className="scroll-mt-20 border-y border-gh-border bg-gh-subtle px-4 py-24 sm:px-6 lg:px-8 lg:py-32"
     >
       <SectionHeading
         eyebrow="Who it's for"
-        title="Two paths, one community"
+        title="Two paths,"
+        highlight="one community"
         description="Whether you're shipping your first project or you've been writing code for years, there's a place for you on DevMentor."
       />
 
@@ -32,92 +33,68 @@ export function PathsSection() {
 
 function PathCard({ path, featured }: { path: Path; featured: boolean }) {
   return (
-    <article
+    <div
       className={cn(
-        "relative isolate flex h-full flex-col overflow-hidden rounded-3xl p-8 transition duration-300 hover:-translate-y-1 sm:p-10",
+        "h-full rounded-2xl p-px transition duration-300 hover:-translate-y-1",
         featured
-          ? "bg-[linear-gradient(160deg,#0c1446,#2b5c92)] text-white shadow-[0_30px_60px_-30px_rgb(12_20_70/0.7)] dark:bg-[linear-gradient(160deg,#0a1336,#1d4170)] dark:ring-1 dark:ring-white/10"
-          : "border-2 border-slate-200 bg-surface hover:border-brand/40 dark:bg-slate-50 hover:shadow-[0_24px_48px_-28px_rgb(18_34_84/0.45)]",
+          ? "bg-linear-to-b from-gh-done via-gh-accent to-gh-border shadow-[0_30px_60px_-30px_rgb(130_80_223/0.5)]"
+          : "bg-gh-border hover:shadow-[0_24px_48px_-28px_rgb(31_35_40/0.35)]",
       )}
     >
-      {featured ? (
-        <BlueprintGrid className="-top-56 -right-80 -z-10 rotate-90" />
-      ) : null}
+      <article className="flex h-full flex-col rounded-[15px] bg-gh-canvas p-8 sm:p-10">
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex size-12 items-center justify-center rounded-xl border border-gh-border bg-gh-subtle">
+            <Icon
+              src={path.icon}
+              size={22}
+              className={featured ? "text-gh-done" : "text-gh-accent"}
+            />
+          </span>
+          {featured ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-gh-done/40 px-2.5 py-0.5 text-xs font-medium text-gh-done">
+              <Icon src="/icons/shield.svg" size={12} />
+              Admin verified
+            </span>
+          ) : null}
+        </div>
 
-      <div className="flex items-center justify-between gap-4">
-        <span
+        <h3 className="mt-6 text-2xl font-extrabold tracking-[-0.02em] text-gh-fg">
+          {path.title}
+        </h3>
+        <p className="mt-2 text-base leading-7 text-gh-muted">
+          {path.description}
+        </p>
+
+        <Link
+          href={`/register?role=${path.role}`}
           className={cn(
-            "flex size-13 items-center justify-center rounded-2xl",
-            featured ? "bg-white/10" : "bg-brand/10",
+            GH_BUTTON_STYLES[featured ? "primary" : "secondary"],
+            "mt-8 w-full",
           )}
         >
+          {path.cta}
           <Icon
-            src={path.icon}
-            size={24}
-            className={featured ? "text-white" : "text-brand"}
+            src="/icons/arrow-right.svg"
+            className="transition-transform group-hover:translate-x-1"
           />
-        </span>
-        {featured ? (
-          <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-ice">
-            Admin verified
-          </span>
-        ) : null}
-      </div>
+        </Link>
 
-      <h3
-        className={cn(
-          "mt-6 text-2xl font-extrabold tracking-[-0.02em]",
-          featured ? "text-white" : "text-navy",
-        )}
-      >
-        {path.title}
-      </h3>
-      <p
-        className={cn(
-          "mt-2 text-base leading-7",
-          featured ? "text-white/75" : "text-slate-500",
-        )}
-      >
-        {path.description}
-      </p>
-
-      <ul className="mt-6 flex flex-1 flex-col gap-3.5">
-        {path.points.map((point) => (
-          <li
-            key={point}
-            className={cn(
-              "flex items-start gap-3 text-sm leading-6",
-              featured ? "text-white/90" : "text-slate-600",
-            )}
-          >
-            <span
-              className={cn(
-                "mt-0.75 flex size-4.5 shrink-0 items-center justify-center rounded-full",
-                featured ? "bg-white/20" : "bg-brand",
-              )}
+        <ul className="mt-8 flex flex-1 flex-col gap-3.5 border-t border-gh-border pt-8">
+          {path.points.map((point) => (
+            <li
+              key={point}
+              className="flex items-start gap-3 text-sm leading-6 text-gh-fg"
             >
-              <Icon src="/icons/check.svg" size={10} className="text-white" />
-            </span>
-            {point}
-          </li>
-        ))}
-      </ul>
-
-      <Link
-        href={`/register?role=${path.role}`}
-        className={cn(
-          "group mt-8 inline-flex h-13.5 items-center justify-center gap-2 rounded-xl px-6 text-[15px] font-semibold transition outline-hidden focus-visible:ring-4",
-          featured
-            ? "scheme-light bg-white text-navy hover:bg-sky-50 focus-visible:ring-white/40"
-            : "bg-brand text-white hover:brightness-110 focus-visible:ring-brand/25",
-        )}
-      >
-        {path.cta}
-        <Icon
-          src="/icons/arrow-right.svg"
-          className="transition-transform group-hover:translate-x-1"
-        />
-      </Link>
-    </article>
+              <Icon
+                src="/icons/check.svg"
+                size={16}
+                className="mt-1 text-gh-success"
+              />
+              {point}
+            </li>
+          ))}
+        </ul>
+      </article>
+    </div>
   );
 }

@@ -1,9 +1,19 @@
 import { cn } from "@/lib/cn";
-import { variants } from "@/constants/common";
-import type { ButtonProps } from "@/types/common";
+import { GH_BUTTON_STYLES, variants } from "@/constants/common";
+import type { ButtonProps, ButtonSize, ButtonVariant } from "@/types/common";
+
+const BUTTON_BASE =
+  "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md font-semibold whitespace-nowrap transition outline-hidden focus-visible:ring-3 focus-visible:ring-gh-accent/30";
+
+const sizes: Record<ButtonSize, string> = {
+  sm: "h-7 gap-1.5 px-2.5 text-xs",
+  md: "h-9 gap-2 px-4 text-sm",
+};
 
 export function Button({
   variant = "primary",
+  size = "md",
+  appearance = "default",
   loading = false,
   loadingContent,
   disabled,
@@ -20,8 +30,13 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "relative inline-flex h-13.5 w-full cursor-pointer items-center justify-center transition duration-200 outline-hidden focus-visible:ring-4 focus-visible:ring-brand/25 enabled:active:scale-[0.99]",
-        variants[variant],
+        "relative",
+        appearance === "auth"
+          ? cn(
+              GH_BUTTON_STYLES[variant === "secondary" ? "secondary" : "primary"],
+              "w-full cursor-pointer enabled:active:scale-[0.99]",
+            )
+          : cn(BUTTON_BASE, variants[variant], sizes[size]),
         loading
           ? "disabled:cursor-wait"
           : "disabled:cursor-not-allowed disabled:opacity-60",
@@ -47,24 +62,20 @@ export function Button({
   );
 }
 
-const compactSizes = {
-  lg: "h-10.5 rounded-[10px] px-4.5 text-sm",
-  xl: "h-11 rounded-xl px-5 text-sm",
-};
-
 export function buttonStyles({
   variant = "outline",
-  size = "lg",
+  size = "md",
   className,
 }: {
-  variant?: "primary" | "outline";
-  size?: keyof typeof compactSizes;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   className?: string;
 } = {}) {
   return cn(
-    "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 font-semibold whitespace-nowrap shadow-[0_1px_1px_rgb(0_0_0/0.05)] transition outline-hidden focus-visible:ring-4 focus-visible:ring-brand/25 disabled:cursor-not-allowed disabled:opacity-60",
+    BUTTON_BASE,
     variants[variant],
-    compactSizes[size],
+    sizes[size],
+    "disabled:cursor-not-allowed disabled:opacity-60",
     className,
   );
 }

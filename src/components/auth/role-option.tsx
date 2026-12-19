@@ -16,8 +16,10 @@ export function RoleOption({
   return (
     <label
       className={cn(
-        "relative flex cursor-pointer items-center rounded-2xl border-2 bg-card p-5 transition-colors duration-200 has-focus-visible:ring-4 has-focus-visible:ring-brand/15",
-        checked ? "border-brand" : "border-slate-200 hover:border-slate-300",
+        "relative flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition-colors duration-200 has-focus-visible:ring-4 has-focus-visible:ring-gh-accent/30",
+        checked
+          ? "border-gh-accent bg-gh-accent/5 ring-1 ring-gh-accent"
+          : "border-gh-border bg-gh-canvas hover:border-gh-neutral",
       )}
     >
       <input
@@ -30,28 +32,28 @@ export function RoleOption({
       />
       <span
         className={cn(
-          "mr-4 flex size-13 shrink-0 items-center justify-center rounded-2xl transition-colors duration-300",
-          checked ? "bg-brand/10" : "bg-slate-100",
+          "flex size-11 shrink-0 items-center justify-center rounded-lg border transition-colors duration-300",
+          checked
+            ? "border-gh-accent/30 bg-gh-accent/10 text-gh-accent"
+            : "border-gh-border bg-gh-subtle text-gh-muted",
         )}
       >
-        <Icon
-          src={iconSrc}
-          size={24}
-          className={cn(
-            "transition-colors duration-300",
-            checked ? "text-brand" : "text-slate-600",
-          )}
-        />
+        <Icon src={iconSrc} size={22} />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 pr-3">
-        <span className="text-base leading-5.5 font-bold text-navy">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-base leading-5.5 font-semibold text-gh-fg">
           {title}
         </span>
-        <span className="max-w-80 text-sm leading-5.25 text-slate-500">
+        <span className="max-w-80 text-sm leading-5.25 text-gh-muted">
           {description}
         </span>
       </span>
-      <span className="relative size-6 shrink-0 rounded-full border-2 border-slate-300">
+      <span
+        className={cn(
+          "relative size-5 shrink-0 rounded-full border-2 transition-colors",
+          checked ? "border-gh-accent" : "border-gh-border",
+        )}
+      >
         <AnimatePresence initial={false}>
           {checked ? (
             <motion.span
@@ -60,11 +62,11 @@ export function RoleOption({
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.4, opacity: 0 }}
               transition={{ type: "spring", stiffness: 500, damping: 30 }}
-              className="absolute -inset-0.5 flex items-center justify-center rounded-full bg-brand"
+              className="absolute -inset-0.5 flex items-center justify-center rounded-full bg-gh-accent"
             >
               <Icon
                 src="/icons/check-bold.svg"
-                size={14}
+                size={12}
                 className="text-white"
               />
             </motion.span>

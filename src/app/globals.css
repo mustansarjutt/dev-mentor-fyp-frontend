@@ -2,120 +2,57 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/*
- * Each colour is light-dark(light, dark): it follows the color-scheme that
- * `.dark` sets on <html>. Brand surfaces that look the same in both themes
- * (hero, code panels...) opt back into the light values with `scheme-light`.
- * `inline` puts light-dark() on each utility, so it resolves per element.
- */
 @theme inline {
-  --color-brand: light-dark(#2b5c92, #7fabde);
-  --color-brand-light: light-dark(#82aad1, #5a83b6);
-  --color-brand-deep: light-dark(#1b5091, #a9c9ee);
-
-  --color-brand-strong: light-dark(#1f5c9e, #8cb6e6);
-  --color-ink: light-dark(#112d4e, #edf2f9);
-  --color-navy: light-dark(#122254, #e2e8f2);
-  --color-surface: light-dark(#f7f8fa, #0b1120);
-  --color-card: light-dark(#ffffff, #111a2e);
-
-  --color-ice: #b5d7ff;
-
-  --color-slate-50: light-dark(oklch(98.4% 0.003 247.858), #162036);
-  --color-slate-100: light-dark(#f1f5f9, #1b263d);
-  --color-slate-200: light-dark(#e2e8f0, #27334d);
-  --color-slate-300: light-dark(#cbd5e1, #36435e);
-  --color-slate-400: light-dark(#94a3b8, #6b7a94);
-  --color-slate-500: light-dark(#64748b, #94a0b6);
-  --color-slate-600: light-dark(#475569, #abb5c7);
-  --color-slate-700: light-dark(#334155, #c3cbd8);
-  --color-slate-800: light-dark(#1e293b, #dde3ec);
-  --color-slate-900: light-dark(#0f172a, #eef2f7);
-  --color-sky-50: light-dark(#f0f9ff, #13263d);
-  --color-sky-100: light-dark(#e0f2fe, #173250);
-  --color-sky-200: light-dark(oklch(90.1% 0.058 230.902), #1f4566);
-  --color-sky-700: light-dark(#0369a1, #7dd3fc);
-  --color-blue-100: light-dark(#dbeafe, #1e3354);
-  --color-blue-300: #93c5fd;
-  --color-green-500: #22c55e;
-  --color-emerald-50: light-dark(oklch(97.9% 0.021 166.113), #10292c);
-  --color-emerald-100: light-dark(oklch(95% 0.052 163.051), #12352f);
-  --color-emerald-200: light-dark(#a7f3d0, #1a4c45);
-  --color-emerald-300: #6ee7b7;
-  --color-emerald-400: #34d399;
-  --color-emerald-600: light-dark(oklch(59.6% 0.145 163.225), #34d399);
-  --color-emerald-800: light-dark(oklch(43.2% 0.095 166.913), #6ee7b7);
-  --color-emerald-900: light-dark(oklch(37.8% 0.077 168.94), #a7f3d0);
-  --color-amber-50: light-dark(oklch(98.7% 0.022 95.277), #2a2417);
-  --color-amber-100: light-dark(oklch(96.2% 0.059 95.617), #382d14);
-  --color-amber-200: light-dark(oklch(92.4% 0.12 95.746), #574521);
-  --color-amber-700: light-dark(oklch(55.5% 0.163 48.998), #fbbf24);
-  --color-amber-800: light-dark(oklch(47.3% 0.137 46.201), #fcd34d);
-  --color-amber-900: light-dark(oklch(41.4% 0.112 45.904), #fde68a);
-  --color-indigo-50: light-dark(oklch(96.2% 0.018 272.314), #1c2346);
-  --color-indigo-200: light-dark(oklch(87% 0.065 274.039), #343d6f);
-  --color-indigo-800: light-dark(oklch(39.8% 0.195 277.366), #c7d2fe);
-  --color-rose-50: light-dark(oklch(96.9% 0.015 12.422), #2c1626);
-  --color-rose-200: light-dark(oklch(89.2% 0.058 10.001), #5a2539);
-  --color-rose-300: light-dark(oklch(81% 0.117 11.638), #7a2f47);
-  --color-rose-500: #f43f5e;
-  --color-rose-600: light-dark(oklch(58.6% 0.253 17.585), #fb7185);
-  --color-rose-700: light-dark(oklch(51.4% 0.222 16.935), #fda4af);
-  --color-rose-800: light-dark(oklch(45.5% 0.188 13.697), #fecdd3);
-
-  /* bg-* reads these before --color-*, so fills stay deep under white text. */
-  --background-color-brand: light-dark(#2b5c92, #3465a2);
-  --background-color-brand-strong: light-dark(#1f5c9e, #3465a2);
-  --background-color-brand-deep: light-dark(#1b5091, #2c5890);
-  --background-color-navy: light-dark(#122254, #080d24);
-  --background-color-slate-900: #0f172a;
-  --background-color-rose-600: oklch(58.6% 0.253 17.585);
-  --background-color-rose-700: oklch(51.4% 0.222 16.935);
-  --background-color-emerald-600: oklch(59.6% 0.145 163.225);
+  --color-gh-canvas: light-dark(#ffffff, #0d1117);
+  --color-gh-subtle: light-dark(#f6f8fa, #151b23);
+  --color-gh-inset: light-dark(#f6f8fa, #010409);
+  --color-gh-border: light-dark(#d1d9e0, #3d444d);
+  --color-gh-fg: light-dark(#1f2328, #f0f6fc);
+  --color-gh-muted: light-dark(#59636e, #9198a1);
+  --color-gh-neutral: light-dark(#818b98, #656c76);
+  --color-gh-accent: light-dark(#0969da, #4493f8);
+  --color-gh-success: light-dark(#1a7f37, #3fb950);
+  --color-gh-success-emphasis: light-dark(#1f883d, #238636);
+  --color-gh-danger: light-dark(#d1242f, #f85149);
+  --color-gh-danger-emphasis: light-dark(#cf222e, #da3633);
+  --color-gh-done: light-dark(#8250df, #ab7df8);
+  --color-gh-attention: light-dark(#9a6700, #d29922);
 }
 
 @theme inline {
-  --font-sans: var(--font-inter);
-  --font-jakarta: var(--font-plus-jakarta-sans);
+  --font-sans: var(--font-mona-sans);
 }
 
-@utility bg-brand-gradient {
-  background-image: linear-gradient(
-    164.41deg,
-    #0c1446 8.57%,
-    #2b5c92 50.3%,
-    #6f94b9 81.97%,
-    #ffffff 113.64%
+@utility bg-dots {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgb(31 35 40 / 0.13) 1px,
+    transparent 0
   );
+  background-size: 22px 22px;
 
   @variant dark {
-    background-image: linear-gradient(
-      164.41deg,
-      #050920 8.57%,
-      #0b1838 50.3%,
-      #12264f 81.97%,
-      #1a3466 113.64%
-    );
+    background-image:
+      radial-gradient(1px 1px at 24px 36px, rgb(255 255 255 / 0.6), transparent),
+      radial-gradient(1px 1px at 140px 92px, rgb(255 255 255 / 0.35), transparent),
+      radial-gradient(1.5px 1.5px at 96px 212px, rgb(181 215 255 / 0.7), transparent),
+      radial-gradient(1px 1px at 232px 160px, rgb(255 255 255 / 0.45), transparent),
+      radial-gradient(1px 1px at 302px 42px, rgb(181 215 255 / 0.5), transparent),
+      radial-gradient(1.5px 1.5px at 334px 262px, rgb(255 255 255 / 0.5), transparent),
+      radial-gradient(1px 1px at 62px 304px, rgb(255 255 255 / 0.3), transparent);
+    background-size: 360px 340px;
   }
 }
 
-@utility bg-blueprint {
-  background-image:
-    linear-gradient(
-      to right,
-      rgb(181 215 255 / 0.1) 1px,
-      transparent 1px,
-      transparent 23px,
-      rgb(181 215 255 / 0.1) 23px
-    ),
-    linear-gradient(
-      to bottom,
-      rgb(181 215 255 / 0.1) 1px,
-      transparent 1px,
-      transparent 23px,
-      rgb(181 215 255 / 0.1) 23px
-    );
-  background-size: 24px 24px;
+@utility text-gradient {
+  background-image: linear-gradient(90deg, #0969da, #8250df);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+
+  @variant dark {
+    background-image: linear-gradient(90deg, #b5d7ff, #8fb3ff 50%, #c4a7ff);
+  }
 }
 
 :root {
@@ -127,8 +64,8 @@
 }
 
 body {
-  background: var(--color-surface);
-  color: var(--color-slate-800);
+  background: var(--color-gh-canvas);
+  color: var(--color-gh-fg);
 }
 
 body:has(

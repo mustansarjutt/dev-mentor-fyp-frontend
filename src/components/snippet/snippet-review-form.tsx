@@ -11,9 +11,12 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { useDashboard } from "@/components/dashboard/dashboard-shell";
-import { Button } from "@/components/ui/button";
+import { Flash } from "@/components/dashboard/dashboard-ui";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Field, FieldError } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
+import { GH_CONTROL, GH_CONTROL_BASE } from "@/components/ui/inputs";
+import { GH_COUNTER, GH_LABEL, GH_TONES } from "@/constants/common";
 import {
   COMMENT_SEVERITIES,
   COMMENT_SEVERITY_STYLES,
@@ -55,29 +58,27 @@ interface SnippetReviewFormProps {
   onRefreshSnippet: () => void;
 }
 
-const textareaClass =
-  "min-h-24 w-full resize-y rounded-xl border border-slate-200 bg-card px-3.5 py-2.5 text-sm leading-6 text-slate-800 transition outline-hidden placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 disabled:cursor-not-allowed disabled:bg-slate-50";
+const textareaClass = `${GH_CONTROL} min-h-24 resize-y px-3 py-2 leading-6`;
 
-const codeTextareaClass =
-  "min-h-24 w-full resize-y rounded-xl border border-slate-200 bg-slate-900 px-3.5 py-2.5 font-mono text-xs leading-6 text-slate-100 dark:text-slate-800 transition outline-hidden placeholder:text-slate-500 focus:border-brand focus:ring-3 focus:ring-brand/15 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm";
+const codeTextareaClass = `${GH_CONTROL_BASE} min-h-24 w-full resize-y px-3 py-2 font-mono text-xs leading-6 text-gh-fg sm:text-[13px]`;
 
 const VERDICT_CARD_STYLES: Record<
   ReviewVerdict,
   { active: string; indicator: string; icon: string }
 > = {
   GOOD: {
-    active: "border-emerald-500 bg-emerald-50/70 ring-3 ring-emerald-500/15",
-    indicator: "bg-emerald-500 text-white",
+    active: "border-gh-success bg-gh-success/10 ring-3 ring-gh-success/15",
+    indicator: "bg-gh-success-emphasis text-white",
     icon: "/icons/check.svg",
   },
   NEEDS_IMPROVEMENT: {
-    active: "border-amber-500 bg-amber-50/70 ring-3 ring-amber-500/15",
-    indicator: "bg-amber-500 text-white",
+    active: "border-gh-attention bg-gh-attention/10 ring-3 ring-gh-attention/15",
+    indicator: "bg-gh-attention text-white",
     icon: "/icons/pencil.svg",
   },
   CRITICAL_ISSUES: {
-    active: "border-rose-500 bg-rose-50/70 ring-3 ring-rose-500/15",
-    indicator: "bg-rose-500 text-white",
+    active: "border-gh-danger bg-gh-danger/10 ring-3 ring-gh-danger/15",
+    indicator: "bg-gh-danger-emphasis text-white",
     icon: "/icons/alert-circle.svg",
   },
 };
@@ -322,21 +323,21 @@ export function SnippetReviewForm({
     <section
       id="review-workspace"
       aria-labelledby={`${id}-heading`}
-      className="mt-8 overflow-hidden rounded-3xl border border-slate-200 bg-card p-5 shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:p-8"
+      className="mt-6 scroll-mt-6 overflow-hidden rounded-lg border border-gh-border bg-gh-canvas p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-gh-border pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800">
-            <Icon src="/icons/pencil.svg" size={13} />
+          <span className={cn(GH_LABEL, GH_TONES.done)}>
+            <Icon src="/icons/pencil.svg" size={12} />
             Mentor review workspace
           </span>
           <h2
             id={`${id}-heading`}
-            className="mt-3 font-jakarta text-xl font-bold tracking-tight text-ink sm:text-2xl"
+            className="mt-3 text-xl font-semibold text-gh-fg"
           >
             Submit your code review
           </h2>
-          <p className="mt-1.5 text-sm leading-6 text-slate-500">
+          <p className="mt-1 text-sm leading-6 text-gh-muted">
             Provide a clear verdict, actionable summary, and optional inline
             comments or refactored code. Submitting completes this review and
             frees one of your active claim slots.
@@ -354,9 +355,9 @@ export function SnippetReviewForm({
           <div>
             <p
               id={`${id}-verdict-label`}
-              className="mb-2.5 text-sm leading-5 font-bold text-slate-800"
+              className="mb-2 text-sm leading-5 font-semibold text-gh-fg"
             >
-              Review verdict <span className="text-rose-500">*</span>
+              Review verdict <span className="text-gh-danger">*</span>
             </p>
             <div
               role="radiogroup"
@@ -375,10 +376,10 @@ export function SnippetReviewForm({
                   <label
                     key={option.value}
                     className={cn(
-                      "flex cursor-pointer flex-col gap-2 rounded-2xl border p-4 transition focus-within:ring-4 focus-within:ring-brand/20",
+                      "flex cursor-pointer flex-col gap-2 rounded-lg border p-4 transition focus-within:ring-3 focus-within:ring-gh-accent/30",
                       isSelected
                         ? style.active
-                        : "border-slate-200 bg-card hover:border-slate-300 hover:bg-slate-50/70",
+                        : "border-gh-border bg-gh-canvas hover:border-gh-neutral hover:bg-gh-subtle",
                       isSubmitting && "cursor-not-allowed opacity-60",
                     )}
                   >
@@ -397,7 +398,7 @@ export function SnippetReviewForm({
                       className="sr-only"
                     />
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-ink">
+                      <span className="text-sm font-semibold text-gh-fg">
                         {option.label}
                       </span>
                       <span
@@ -406,13 +407,13 @@ export function SnippetReviewForm({
                           "flex size-6 shrink-0 items-center justify-center rounded-full border transition",
                           isSelected
                             ? cn("border-transparent", style.indicator)
-                            : "border-slate-300 bg-card text-transparent",
+                            : "border-gh-border bg-gh-canvas text-transparent",
                         )}
                       >
                         <Icon src={style.icon} size={13} />
                       </span>
                     </div>
-                    <p className="text-xs leading-5 text-slate-500">
+                    <p className="text-xs leading-5 text-gh-muted">
                       {option.description}
                     </p>
                   </label>
@@ -527,19 +528,19 @@ export function SnippetReviewForm({
             </Field>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 sm:p-5">
+          <div className="rounded-lg border border-gh-border bg-gh-subtle p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-800">
+                <h3 className="text-sm font-semibold text-gh-fg">
                   Inline comments{" "}
-                  <span className="ml-1 rounded-md border border-slate-200 bg-card px-2 py-0.5 text-xs font-semibold text-slate-600">
+                  <span className={cn(GH_COUNTER, "ml-1")}>
                     {draft.inlineComments.length} /{" "}
                     {REVIEW_LIMITS.maxInlineComments}
                   </span>
                 </h3>
-                <p className="mt-1 text-xs leading-5 text-slate-500">
+                <p className="mt-1 text-xs leading-5 text-gh-muted">
                   Anchor specific feedback to lines{" "}
-                  <span className="font-semibold text-slate-700">
+                  <span className="font-semibold text-gh-fg">
                     1–{totalLines}
                   </span>
                   , or click line numbers in the code viewer above.
@@ -550,9 +551,9 @@ export function SnippetReviewForm({
                 type="button"
                 disabled={!canAddMoreComments || isSubmitting}
                 onClick={() => onAddInlineComment(selectedRange ?? undefined)}
-                className="inline-flex h-9.5 cursor-pointer items-center gap-1.5 rounded-xl border border-brand/30 bg-card px-3.5 text-xs font-semibold text-brand-strong shadow-2xs transition outline-hidden enabled:hover:border-brand enabled:hover:bg-sky-50 focus-visible:ring-3 focus-visible:ring-brand/25 disabled:cursor-not-allowed disabled:opacity-50"
+                className={buttonStyles()}
               >
-                <Icon src="/icons/pencil.svg" size={14} />
+                <Icon src="/icons/pencil.svg" />
                 {selectedRange
                   ? selectedRange.startLine === selectedRange.endLine
                     ? `Add comment on L${selectedRange.startLine}`
@@ -569,14 +570,14 @@ export function SnippetReviewForm({
             ) : null}
 
             {draft.inlineComments.length === 0 ? (
-              <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-card px-4 py-6 text-center">
-                <p className="text-xs leading-5 text-slate-500">
+              <div className="mt-4 rounded-md border border-dashed border-gh-border bg-gh-canvas px-4 py-6 text-center">
+                <p className="text-xs leading-5 text-gh-muted">
                   No inline comments yet. Add one here or select lines in the
                   code viewer above to attach targeted line feedback.
                 </p>
               </div>
             ) : (
-              <ul className="mt-4 space-y-4">
+              <ul className="mt-4 space-y-3">
                 {draft.inlineComments.map((comment, index) => {
                   const errors = commentErrorFor(comment.clientId);
                   const hasCardError = Boolean(
@@ -604,32 +605,33 @@ export function SnippetReviewForm({
                         commentCardRefs.current[comment.clientId] = node;
                       }}
                       className={cn(
-                        "rounded-2xl border bg-card p-4 shadow-2xs transition sm:p-5",
+                        "rounded-md border bg-gh-canvas p-4 transition",
                         hasCardError
-                          ? "border-rose-300 ring-2 ring-rose-500/10"
-                          : "border-slate-200",
+                          ? "border-gh-danger ring-2 ring-gh-danger/15"
+                          : "border-gh-border",
                       )}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gh-border pb-3">
                         <div className="flex flex-wrap items-center gap-2.5">
-                          <span className="text-xs font-bold text-slate-500">
+                          <span className="text-xs font-semibold text-gh-muted">
                             #{index + 1}
                           </span>
                           <span
                             className={cn(
-                              "inline-flex items-center rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold",
+                              GH_LABEL,
+                              "font-mono",
                               lineBadge === "Invalid lines"
-                                ? "border-rose-200 bg-rose-50 text-rose-700"
-                                : "border-slate-200 bg-slate-100 text-ink",
+                                ? GH_TONES.danger
+                                : "border-gh-border bg-gh-subtle text-gh-fg",
                             )}
                           >
                             {lineBadge}
                           </span>
 
-                          <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                          <div className="flex items-center gap-1.5 text-xs text-gh-muted">
                             <label
                               htmlFor={`${id}-start-${comment.clientId}`}
-                              className="font-medium text-slate-500"
+                              className="font-medium"
                             >
                               Lines
                             </label>
@@ -650,9 +652,9 @@ export function SnippetReviewForm({
                                 });
                               }}
                               onBlur={() => markCommentTouched(comment.clientId)}
-                              className="h-8 w-16 rounded-lg border border-slate-200 bg-card px-2 text-center font-mono text-xs font-semibold text-slate-800 outline-hidden focus:border-brand focus:ring-2 focus:ring-brand/15 aria-[invalid=true]:border-rose-500"
+                              className={cn(GH_CONTROL_BASE, "h-8 w-16 px-2 text-center font-mono text-xs font-semibold text-gh-fg")}
                             />
-                            <span className="text-slate-400">to</span>
+                            <span>to</span>
                             <input
                               id={`${id}-end-${comment.clientId}`}
                               type="number"
@@ -669,7 +671,7 @@ export function SnippetReviewForm({
                                 })
                               }
                               onBlur={() => markCommentTouched(comment.clientId)}
-                              className="h-8 w-16 rounded-lg border border-slate-200 bg-card px-2 text-center font-mono text-xs font-semibold text-slate-800 outline-hidden focus:border-brand focus:ring-2 focus:ring-brand/15 aria-[invalid=true]:border-rose-500"
+                              className={cn(GH_CONTROL_BASE, "h-8 w-16 px-2 text-center font-mono text-xs font-semibold text-gh-fg")}
                             />
                           </div>
                         </div>
@@ -678,7 +680,7 @@ export function SnippetReviewForm({
                           type="button"
                           onClick={() => removeComment(comment.clientId)}
                           aria-label={`Remove inline comment #${index + 1}`}
-                          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-card px-2.5 text-xs font-semibold text-slate-600 transition outline-hidden hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus-visible:ring-3 focus-visible:ring-rose-500/20"
+                          className={buttonStyles({ variant: "danger", size: "sm" })}
                         >
                           <Icon src="/icons/trash.svg" size={13} />
                           Remove
@@ -693,7 +695,7 @@ export function SnippetReviewForm({
                       ) : null}
 
                       <div className="mt-3.5">
-                        <span className="mb-1.5 block text-xs font-semibold text-navy">
+                        <span className="mb-1.5 block text-xs font-semibold text-gh-fg">
                           Severity
                         </span>
                         <div
@@ -717,7 +719,7 @@ export function SnippetReviewForm({
                                   })
                                 }
                                 className={cn(
-                                  "cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-semibold transition outline-hidden focus-visible:ring-3 focus-visible:ring-brand/20",
+                                  "cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition outline-hidden focus-visible:ring-3 focus-visible:ring-gh-accent/30",
                                   active
                                     ? cn(
                                         COMMENT_SEVERITY_STYLES[
@@ -725,7 +727,7 @@ export function SnippetReviewForm({
                                         ],
                                         "ring-2 ring-current/15",
                                       )
-                                    : "border-slate-200 bg-card text-slate-600 hover:border-slate-300 hover:bg-slate-50",
+                                    : "border-gh-border bg-gh-canvas text-gh-muted hover:border-gh-neutral hover:text-gh-fg",
                                 )}
                               >
                                 {severityOption.label}
@@ -773,7 +775,7 @@ export function SnippetReviewForm({
                         <button
                           type="button"
                           onClick={() => toggleSuggestedCode(comment)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg text-xs font-semibold text-brand-strong transition outline-hidden hover:underline focus-visible:ring-3 focus-visible:ring-brand/20"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md text-xs font-semibold text-gh-accent transition outline-hidden hover:underline focus-visible:ring-3 focus-visible:ring-gh-accent/30"
                         >
                           <Icon src="/icons/code.svg" size={14} />
                           {showSuggested
@@ -819,13 +821,13 @@ export function SnippetReviewForm({
             )}
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 sm:p-5">
+          <div className="rounded-lg border border-gh-border bg-gh-subtle p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-800">
+                <h3 className="text-sm font-semibold text-gh-fg">
                   Refactored code (optional)
                 </h3>
-                <p className="mt-1 text-xs leading-5 text-slate-500">
+                <p className="mt-1 text-xs leading-5 text-gh-muted">
                   Provide an improved version of the snippet. Leading
                   indentation is preserved (up to{" "}
                   {REVIEW_LIMITS.refactoredCodeMax.toLocaleString()} chars).
@@ -844,9 +846,9 @@ export function SnippetReviewForm({
                     setShowRefactoredCode(true);
                   }
                 }}
-                className="inline-flex h-9.5 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-card px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition outline-hidden hover:border-slate-300 hover:bg-slate-50 focus-visible:ring-3 focus-visible:ring-brand/20"
+                className={buttonStyles()}
               >
-                <Icon src="/icons/code.svg" size={14} />
+                <Icon src="/icons/code.svg" />
                 {isRefactoredSectionOpen
                   ? "Remove refactored code"
                   : "Add refactored code"}
@@ -893,31 +895,22 @@ export function SnippetReviewForm({
         </fieldset>
 
         {serverError ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-sm leading-6 text-rose-700"
-          >
-            <Icon
-              src="/icons/alert-circle.svg"
-              size={18}
-              className="mt-0.5 shrink-0"
-            />
-            <span>{serverError}</span>
-          </div>
+          <Flash tone="danger" icon="/icons/alert-circle.svg" role="alert">
+            {serverError}
+          </Flash>
         ) : null}
 
-        <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-xs text-slate-500">
+        <div className="flex flex-col-reverse gap-3 border-t border-gh-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-xs text-gh-muted">
             Draft is saved automatically in this tab while you work.
           </div>
 
-          <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
             {hasDraftContent ? (
               <Button
                 variant="outline"
                 disabled={isSubmitting}
                 onClick={handleClearDraft}
-                className="h-11 rounded-xl px-5 text-sm font-semibold sm:w-auto"
               >
                 Clear draft
               </Button>
@@ -925,12 +918,10 @@ export function SnippetReviewForm({
 
             <Button
               type="submit"
-              variant="primary"
               loading={isSubmitting}
               loadingContent="Submitting review..."
-              className="h-11 gap-2 rounded-xl px-6 text-sm font-semibold sm:w-auto"
             >
-              <Icon src="/icons/check.svg" size={16} />
+              <Icon src="/icons/check.svg" />
               Submit review
             </Button>
           </div>

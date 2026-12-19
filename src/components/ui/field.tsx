@@ -3,8 +3,8 @@ import type { FieldLabelSize, FieldProps } from "@/types/common";
 import { Icon } from "./icon";
 
 const labelStyles: Record<FieldLabelSize, string> = {
-  sm: "text-xs leading-4 font-semibold text-navy",
-  md: "text-sm leading-5 font-bold text-slate-800",
+  sm: "mb-1.5 text-xs leading-4",
+  md: "mb-1.5 text-sm leading-5",
 };
 
 export function Field({
@@ -21,29 +21,16 @@ export function Field({
     <div className={cn("flex flex-col", className)}>
       <label
         htmlFor={id}
-        className={
-          appearance === "auth"
-            ? cn(
-                "mb-2 text-sm leading-5 text-ink",
-                labelSize === "md"
-                  ? "font-bold tracking-tight"
-                  : "font-semibold",
-              )
-            : cn("mb-1.5", labelStyles[labelSize])
-        }
+        className={cn(
+          "font-semibold text-gh-fg",
+          appearance === "auth" ? "mb-2 text-sm leading-5" : labelStyles[labelSize],
+        )}
       >
         {label}
       </label>
-      {appearance === "auth" ? (
-        <div className="flex flex-col gap-2">{children}</div>
-      ) : (
-        children
-      )}
+      {children}
       {hint ? (
-        <p
-          id={`${id}-hint`}
-          className="mt-1.5 text-xs leading-4 text-slate-400"
-        >
+        <p id={`${id}-hint`} className="mt-1.5 text-xs leading-4 text-gh-muted">
           {hint}
         </p>
       ) : null}
@@ -59,7 +46,7 @@ export function FieldError({ id, message }: { id: string; message?: string }) {
     <p
       id={id}
       role="alert"
-      className="flex items-start gap-1.5 pt-2 text-xs leading-4 font-medium text-rose-500"
+      className="flex items-start gap-1.5 pt-2 text-xs leading-4 font-medium text-gh-danger"
     >
       <Icon src="/icons/alert-circle.svg" size={14} className="mt-px" />
       {message}

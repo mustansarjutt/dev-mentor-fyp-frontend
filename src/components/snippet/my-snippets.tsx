@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDashboard } from "@/components/dashboard/dashboard-shell";
+import { Blankslate } from "@/components/dashboard/dashboard-ui";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SNIPPET_LANGUAGES, SNIPPET_STATUS_OPTIONS } from "@/constants/snippet";
@@ -17,6 +18,7 @@ import type {
 import { DeleteSnippetDialog } from "./delete-snippet-dialog";
 import { FilterSelect } from "./filter-select";
 import { SnippetCard } from "./snippet-card";
+import { CLEAR_FILTERS_CLASS, SnippetList, SnippetRowsSkeleton } from "./snippet-ui";
 
 const PAGE_LIMIT = 10;
 
@@ -177,230 +179,169 @@ export function MySnippets() {
 
   const hasFilters = Boolean(query.status || query.language);
 
+  const showList = !isLoading && !error && snippets.length > 0;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm font-medium text-slate-500">
-          {meta
+      <SnippetList
+        title={
+          meta
             ? `${meta.total} ${meta.total === 1 ? "snippet" : "snippets"} ${hasFilters ? "found" : "posted"}`
-            : "Your posted code snippets"}
-        </p>
-
-        <Link
-          href="/dashboard/snippet/new"
-          className={buttonStyles({ variant: "primary", size: "xl" })}
-        >
-          <Icon src="/icons/code.svg" size={18} />
-          Post a snippet
-        </Link>
-      </div>
-
-      <div className="rounded-2xl border border-slate-200 bg-card p-4 shadow-2xs sm:p-5">
-        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <FilterSelect
-            id={`${id}-status-filter`}
-            label="Status"
-            icon="/icons/clock.svg"
-            value={query.status}
-            allLabel="All statuses"
-            options={SNIPPET_STATUS_OPTIONS}
-            onChange={(value) =>
-              updateFilters({ status: value as SnippetStatus | "" })
-            }
-          />
-          <FilterSelect
-            id={`${id}-language-filter`}
-            label="Language"
-            icon="/icons/code.svg"
-            value={query.language}
-            allLabel="All languages"
-            options={SNIPPET_LANGUAGES}
-            onChange={(value) =>
-              updateFilters({ language: value as SnippetLanguage | "" })
-            }
-          />
-          {hasFilters ? (
-            <button
-              type="button"
+            : "Your snippets"
+        }
+        controls={
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            {hasFilters ? (
+              <button
+                type="button"
+                onClick={() => updateFilters({ status: "", language: "" })}
+                className={CLEAR_FILTERS_CLASS}
+              >
+                <Icon src="/icons/close.svg" size={14} />
+                Clear filters
+              </button>
+            ) : null}
+            <FilterSelect
+              id={`${id}-status-filter`}
+              label="Status"
+              icon="/icons/clock.svg"
+              value={query.status}
+              allLabel="All statuses"
+              options={SNIPPET_STATUS_OPTIONS}
+              onChange={(value) =>
+                updateFilters({ status: value as SnippetStatus | "" })
+              }
+            />
+            <FilterSelect
+              id={`${id}-language-filter`}
+              label="Language"
+              icon="/icons/code.svg"
+              value={query.language}
+              allLabel="All languages"
+              options={SNIPPET_LANGUAGES}
+              onChange={(value) =>
+                updateFilters({ language: value as SnippetLanguage | "" })
+              }
+            />
+          </div>
+        }
+      >
+        {isLoading ? (
+          <SnippetRowsSkeleton label="Loading your snippets" />
+        ) : error ? (
+          <Blankslate
+            inset
+            role="alert"
+            tone="danger"
+            icon="/icons/alert-circle.svg"
+            title="Unable to load snippets"
+            description={error}
+          >
+            <Button
+              variant="outline"
+              onClick={() =>
+                setQuery((current) => ({
+                  ...current,
+                  version: current.version + 1,
+                  silent: false,
+                }))
+              }
+            >
+              Try again
+            </Button>
+          </Blankslate>
+        ) : snippets.length === 0 && hasFilters ? (
+          <Blankslate
+            inset
+            titleId="empty-filtered-snippets-heading"
+            icon="/icons/search.svg"
+            title="No snippets match these filters"
+            description="Try switching or clearing the status and language filters to see more of your snippets."
+          >
+            <Button
+              variant="outline"
               onClick={() => updateFilters({ status: "", language: "" })}
-              className={buttonStyles({
-                variant: "outline",
-                size: "lg",
-                className: "w-full sm:w-auto",
-              })}
             >
-              <Icon src="/icons/close.svg" size={16} />
               Clear filters
-            </button>
-          ) : null}
-        </div>
-      </div>
-
-      {isLoading ? (
-        <div
-          role="status"
-          aria-label="Loading your snippets"
-          className="space-y-4"
-        >
-          {[1, 2, 3].map((item) => (
-            <div
-              key={item}
-              className="rounded-3xl border border-slate-200 bg-card p-6 shadow-2xs"
+            </Button>
+          </Blankslate>
+        ) : snippets.length === 0 ? (
+          <Blankslate
+            inset
+            titleId="empty-snippets-heading"
+            icon="/icons/code.svg"
+            title="Your first snippet starts here"
+            description="Post a code snippet to get AI and mentor review feedback and keep all your submissions in one place."
+          >
+            <Link
+              href="/dashboard/snippet/new"
+              className={buttonStyles({ variant: "primary" })}
             >
-              <div className="flex items-center gap-2">
-                <span className="h-6 w-24 animate-pulse rounded-lg bg-slate-200/80" />
-                <span className="h-6 w-28 animate-pulse rounded-lg bg-slate-200/70" />
-              </div>
-              <div className="mt-4 h-6 w-2/3 animate-pulse rounded-lg bg-slate-200/80" />
-              <div className="mt-3 h-4 w-full animate-pulse rounded-lg bg-slate-100" />
-              <div className="mt-2 h-4 w-4/5 animate-pulse rounded-lg bg-slate-100" />
-            </div>
-          ))}
-        </div>
-      ) : error ? (
-        <section
-          role="alert"
-          className="flex flex-col items-center rounded-3xl border border-rose-200 bg-card p-8 text-center shadow-2xs"
+              <Icon src="/icons/code.svg" />
+              Post a snippet
+            </Link>
+          </Blankslate>
+        ) : (
+          <ul aria-label="Your posted snippets" className="divide-y divide-gh-border">
+            {snippets.map((snippet) => (
+              <li key={snippet.id}>
+                <SnippetCard
+                  snippet={snippet}
+                  onDelete={setSnippetToDelete}
+                  onSubmit={(item) => void handleSubmitDraft(item)}
+                  isSubmitting={submittingId === snippet.id}
+                  disableActions={Boolean(snippetToDelete || submittingId)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </SnippetList>
+
+      {showList && meta && meta.totalPages > 1 ? (
+        <nav
+          aria-label="Snippets pagination"
+          className="flex flex-wrap items-center justify-center gap-3"
         >
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-            <Icon src="/icons/alert-circle.svg" size={24} />
-          </span>
-          <h2 className="mt-4 font-jakarta text-lg font-bold text-ink">
-            Unable to load snippets
-          </h2>
-          <p className="mt-1.5 max-w-md text-sm text-slate-500">{error}</p>
-          <Button
-            variant="outline"
+          <button
+            type="button"
+            disabled={query.page <= 1}
             onClick={() =>
               setQuery((current) => ({
                 ...current,
-                version: current.version + 1,
+                page: Math.max(1, current.page - 1),
                 silent: false,
               }))
             }
-            className="mt-5 h-10.5 w-auto rounded-xl px-5 text-sm font-semibold"
+            className={buttonStyles()}
           >
-            Try again
-          </Button>
-        </section>
-      ) : snippets.length === 0 && hasFilters ? (
-        <section
-          aria-labelledby="empty-filtered-snippets-heading"
-          className="flex flex-col items-center rounded-3xl border border-slate-200 bg-card px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
-        >
-          <span className="flex size-16 items-center justify-center rounded-2xl bg-sky-50 text-brand-strong">
-            <Icon src="/icons/code.svg" size={28} />
-          </span>
-          <h2
-            id="empty-filtered-snippets-heading"
-            className="mt-5 font-jakarta text-xl font-bold tracking-tight text-ink"
-          >
-            No snippets match these filters
-          </h2>
-          <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
-            Try switching or clearing the status and language filters to see more of your snippets.
+            <Icon src="/icons/arrow-right.svg" className="rotate-180" />
+            Previous
+          </button>
+
+          <p className="text-sm text-gh-muted">
+            Page <span className="font-semibold text-gh-fg">{meta.page}</span>{" "}
+            of{" "}
+            <span className="font-semibold text-gh-fg">{meta.totalPages}</span>
           </p>
-          <Button
-            variant="outline"
-            onClick={() => updateFilters({ status: "", language: "" })}
-            className="mt-6 h-11 w-auto rounded-xl px-5 text-sm font-semibold"
-          >
-            Clear filters
-          </Button>
-        </section>
-      ) : snippets.length === 0 ? (
-        <section
-          aria-labelledby="empty-snippets-heading"
-          className="flex flex-col items-center rounded-3xl border border-slate-200 bg-card px-6 py-14 text-center shadow-[0_8px_32px_-16px_rgb(17_45_78/0.12)] sm:py-16"
-        >
-          <span className="flex size-16 items-center justify-center rounded-2xl bg-sky-50 text-brand-strong">
-            <Icon src="/icons/code.svg" size={28} />
-          </span>
-          <h2
-            id="empty-snippets-heading"
-            className="mt-5 font-jakarta text-xl font-bold tracking-tight text-ink"
-          >
-            Your first snippet starts here
-          </h2>
-          <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
-            Post a code snippet to get AI and mentor review feedback and keep all your submissions in one place.
-          </p>
-          <Link
-            href="/dashboard/snippet/new"
-            className={buttonStyles({
-              variant: "primary",
-              size: "xl",
-              className: "mt-6",
-            })}
-          >
-            <Icon src="/icons/code.svg" size={18} />
-            Post a snippet
-          </Link>
-        </section>
-      ) : (
-        <>
-          <section
-            aria-label="Your posted snippets"
-            className="space-y-4"
-          >
-            {snippets.map((snippet) => (
-              <SnippetCard
-                key={snippet.id}
-                snippet={snippet}
-                onDelete={setSnippetToDelete}
-                onSubmit={(item) => void handleSubmitDraft(item)}
-                isSubmitting={submittingId === snippet.id}
-                disableActions={Boolean(snippetToDelete || submittingId)}
-              />
-            ))}
-          </section>
 
-          {meta && meta.totalPages > 1 ? (
-            <nav
-              aria-label="Snippets pagination"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-card px-5 py-3.5 shadow-2xs"
-            >
-              <button
-                type="button"
-                disabled={query.page <= 1}
-                onClick={() =>
-                  setQuery((current) => ({
-                    ...current,
-                    page: Math.max(1, current.page - 1),
-                    silent: false,
-                  }))
-                }
-                className={buttonStyles({ variant: "outline", size: "lg" })}
-              >
-                Previous
-              </button>
-
-              <p className="text-sm font-medium text-slate-600">
-                Page <span className="font-semibold text-ink">{meta.page}</span>{" "}
-                of{" "}
-                <span className="font-semibold text-ink">
-                  {meta.totalPages}
-                </span>
-              </p>
-
-              <button
-                type="button"
-                disabled={meta.page >= meta.totalPages || meta.totalPages === 0}
-                onClick={() =>
-                  setQuery((current) => ({
-                    ...current,
-                    page: Math.min(meta.totalPages, current.page + 1),
-                    silent: false,
-                  }))
-                }
-                className={buttonStyles({ variant: "outline", size: "lg" })}
-              >
-                Next
-              </button>
-            </nav>
-          ) : null}
-        </>
-      )}
+          <button
+            type="button"
+            disabled={meta.page >= meta.totalPages || meta.totalPages === 0}
+            onClick={() =>
+              setQuery((current) => ({
+                ...current,
+                page: Math.min(meta.totalPages, current.page + 1),
+                silent: false,
+              }))
+            }
+            className={buttonStyles()}
+          >
+            Next
+            <Icon src="/icons/arrow-right.svg" />
+          </button>
+        </nav>
+      ) : null}
 
       {snippetToDelete ? (
         <DeleteSnippetDialog

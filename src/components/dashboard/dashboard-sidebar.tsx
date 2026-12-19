@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { BlueprintGrid, Logo } from "@/components/ui/brand";
+import { HorizonGlow, Logo } from "@/components/ui/brand";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { ThemeToggle } from "@/components/ui/theme";
@@ -11,15 +11,18 @@ import { DASHBOARD_NAV_ITEMS } from "@/constants/dashboard";
 import { cn } from "@/lib/cn";
 import { useDashboard } from "./dashboard-shell";
 
+const ICON_BUTTON =
+  "inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-gh-border text-gh-muted transition outline-hidden hover:bg-gh-neutral/15 hover:text-gh-fg focus-visible:ring-4 focus-visible:ring-gh-accent/30";
+
 export function DashboardSidebar() {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-68 shrink-0 flex-col overflow-hidden bg-brand-gradient text-white lg:flex lg:rounded-b-none lg:rounded-r-3xl xl:w-72 dark:ring-1 dark:ring-white/5">
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-x-hidden overflow-y-auto border-r border-gh-border bg-gh-inset lg:flex xl:w-72">
       <SidebarContent />
     </aside>
   );
 }
 
-export function MobileDashboardSidebar() {
+export function MobileDashboardHeader() {
   const drawerRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -39,20 +42,30 @@ export function MobileDashboardSidebar() {
 
   return (
     <>
-      <button
-        type="button"
-        aria-label="Open dashboard menu"
-        aria-haspopup="dialog"
-        aria-controls="mobile-dashboard-sidebar"
-        onClick={() => drawerRef.current?.showModal()}
-        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-card text-brand-strong shadow-sm transition outline-hidden hover:bg-sky-50 focus-visible:ring-4 focus-visible:ring-brand/25 lg:hidden"
-      >
-        <span aria-hidden className="flex flex-col gap-1">
-          <span className="h-0.5 w-5 rounded-full bg-current" />
-          <span className="h-0.5 w-5 rounded-full bg-current" />
-          <span className="h-0.5 w-5 rounded-full bg-current" />
-        </span>
-      </button>
+      <header className="flex items-center gap-3 border-b border-gh-border bg-gh-inset px-4 py-3 sm:px-8 lg:hidden">
+        <button
+          type="button"
+          aria-label="Open dashboard menu"
+          aria-haspopup="dialog"
+          aria-controls="mobile-dashboard-sidebar"
+          onClick={() => drawerRef.current?.showModal()}
+          className={ICON_BUTTON}
+        >
+          <span aria-hidden className="flex flex-col gap-1">
+            <span className="h-0.5 w-4 rounded-full bg-current" />
+            <span className="h-0.5 w-4 rounded-full bg-current" />
+            <span className="h-0.5 w-4 rounded-full bg-current" />
+          </span>
+        </button>
+        <Link
+          href="/dashboard"
+          aria-label="DevMentor home"
+          className="rounded-md outline-hidden focus-visible:ring-4 focus-visible:ring-gh-accent/30"
+        >
+          <Logo eager className="h-8 not-dark:brightness-0" />
+        </Link>
+        <ThemeToggle className={cn("ml-auto", ICON_BUTTON)} />
+      </header>
       <dialog
         ref={drawerRef}
         id="mobile-dashboard-sidebar"
@@ -60,9 +73,9 @@ export function MobileDashboardSidebar() {
         onClick={(event) => {
           if (event.target === event.currentTarget) closeDrawer();
         }}
-        className="fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-none w-72 max-w-[calc(100%-3rem)] -translate-x-full overflow-y-auto overscroll-contain rounded-r-3xl shadow-xl backdrop:bg-slate-900/50 motion-safe:transition-[translate,display,overlay] motion-safe:transition-discrete motion-safe:duration-250 motion-safe:starting:open:-translate-x-full lg:hidden"
+        className="fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-none w-72 max-w-[calc(100%-3rem)] -translate-x-full overflow-y-auto overscroll-contain rounded-r-xl border-r border-gh-border bg-gh-inset text-gh-fg shadow-[0_8px_24px_rgb(1_4_9/0.3)] backdrop:bg-[#010409]/60 open:translate-x-0 motion-safe:transition-[translate,display,overlay] motion-safe:transition-discrete motion-safe:duration-250 motion-safe:starting:open:-translate-x-full lg:hidden"
       >
-        <div className="relative flex min-h-full flex-col overflow-hidden bg-brand-gradient text-white">
+        <div className="flex min-h-full flex-col">
           <SidebarContent onClose={closeDrawer} />
         </div>
       </dialog>
@@ -75,73 +88,83 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
   const { onLogout, isLoggingOut } = useDashboard();
 
   return (
-    <>
-      <div className="relative z-10 flex flex-1 flex-col p-5 sm:p-6 lg:py-10">
-        <div className="flex items-center justify-between gap-3">
-          {onClose ? (
-            <button
-              type="button"
-              aria-label="Close dashboard menu"
-              onClick={onClose}
-              className="order-last inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white/10 transition outline-hidden hover:bg-white/20 focus-visible:ring-4 focus-visible:ring-white/30"
-            >
-              <Icon src="/icons/close.svg" size={24} />
-            </button>
-          ) : null}
-          <Link
-            href="/dashboard"
-            aria-label="DevMentor home"
-            onNavigate={onClose}
-            className="w-fit rounded-lg outline-hidden focus-visible:ring-4 focus-visible:ring-white/30"
+    <div className="relative isolate flex flex-1 flex-col overflow-hidden p-4 lg:py-6">
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-dots [mask-image:linear-gradient(to_bottom,black,transparent_60%)]"
+      />
+      <div
+        aria-hidden
+        className="absolute -top-48 left-1/2 -z-10 h-96 w-160 -translate-x-1/2 bg-[radial-gradient(closest-side,rgb(9_105_218/0.12),transparent)] dark:bg-[radial-gradient(closest-side,rgb(43_92_146/0.45),transparent)]"
+      />
+      <HorizonGlow className="-inset-x-[70%] -bottom-96 h-130" />
+
+      <div className="flex items-center justify-between gap-3">
+        {onClose ? (
+          <button
+            type="button"
+            aria-label="Close dashboard menu"
+            onClick={onClose}
+            className={cn("order-last", ICON_BUTTON)}
           >
-            <Logo eager className="h-10 lg:h-14" />
-          </Link>
-        </div>
-
-        <nav aria-label="Dashboard" className="mt-7 mb-5 lg:mt-14 lg:mb-0">
-          <ul className="flex flex-col gap-3">
-            {DASHBOARD_NAV_ITEMS.map((item) => {
-              const isActive = item.exact
-                ? pathname === item.href
-                : pathname === item.href || pathname.startsWith(`${item.href}/`);
-
-              return (
-                <li key={item.href} className="flex-1">
-                  <Link
-                    href={item.href}
-                    aria-current={isActive ? "page" : undefined}
-                    onNavigate={onClose}
-                    className={cn(
-                      "flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm transition outline-hidden focus-visible:ring-4 focus-visible:ring-white/30 sm:px-4",
-                      isActive
-                        ? "bg-card font-semibold text-brand-strong shadow-sm hover:bg-sky-50 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
-                        : "font-medium text-white/80 hover:bg-white/10 hover:text-white",
-                    )}
-                  >
-                    <Icon src={item.icon} size={20} />
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-
-        <div className="mt-auto flex gap-3 border-t border-white/20 pt-4 lg:pt-6">
-          <ThemeToggle className="size-11" />
-          <Button
-            variant="outline"
-            onClick={onLogout}
-            loading={isLoggingOut}
-            loadingContent="Logging out..."
-            className="h-11 gap-3 rounded-xl text-sm font-semibold"
-          >
-            <Icon src="/icons/arrow-right-long.svg" size={20} />
-            Logout
-          </Button>
-        </div>
+            <Icon src="/icons/close.svg" size={18} />
+          </button>
+        ) : null}
+        <Link
+          href="/dashboard"
+          aria-label="DevMentor home"
+          onNavigate={onClose}
+          className="w-fit rounded-md outline-hidden focus-visible:ring-4 focus-visible:ring-gh-accent/30"
+        >
+          <Logo eager className="h-9 not-dark:brightness-0 lg:h-10" />
+        </Link>
       </div>
-      <BlueprintGrid className="-top-30 -left-80 opacity-50" />
-    </>
+
+      <nav aria-label="Dashboard" className="mt-6 mb-5 lg:mt-8 lg:mb-0">
+        <ul className="flex flex-col gap-1">
+          {DASHBOARD_NAV_ITEMS.map((item) => {
+            const isActive = item.exact
+              ? pathname === item.href
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  onNavigate={onClose}
+                  className={cn(
+                    "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-gh-fg transition-colors outline-hidden focus-visible:ring-3 focus-visible:ring-gh-accent/30",
+                    isActive
+                      ? "bg-gh-neutral/20 font-semibold before:absolute before:inset-y-1.5 before:-left-2 before:w-1 before:rounded-full before:bg-gh-accent"
+                      : "hover:bg-gh-neutral/15",
+                  )}
+                >
+                  <Icon
+                    src={item.icon}
+                    className={isActive ? "text-gh-fg" : "text-gh-muted"}
+                  />
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <div className="mt-auto flex gap-2 border-t border-gh-border pt-4">
+        <ThemeToggle className={ICON_BUTTON} />
+        <Button
+          variant="outline"
+          onClick={onLogout}
+          loading={isLoggingOut}
+          loadingContent="Logging out..."
+          className="flex-1"
+        >
+          <Icon src="/icons/arrow-right-long.svg" />
+          Logout
+        </Button>
+      </div>
+    </div>
   );
 }

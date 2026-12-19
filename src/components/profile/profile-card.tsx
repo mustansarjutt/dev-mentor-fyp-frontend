@@ -1,12 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useDashboard } from "@/components/dashboard/dashboard-shell";
+import { Flash } from "@/components/dashboard/dashboard-ui";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { GH_LABEL, GH_TONES } from "@/constants/common";
 import { USER_ROLE_LABELS } from "@/constants/profile";
+import { cn } from "@/lib/cn";
 import { removeAvatar, updateAvatar } from "@/lib/api/users";
 import type { ProfileDetail } from "@/types/profile";
 import type { MentorProfile, User } from "@/types/user";
@@ -16,9 +19,9 @@ const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 
 const REVIEW_STATUS = {
-  PENDING: { label: "Pending review", className: "bg-sky-50 text-brand-strong" },
-  APPROVED: { label: "Approved", className: "bg-emerald-50 text-emerald-800" },
-  REJECTED: { label: "Rejected", className: "bg-rose-50 text-rose-800" },
+  PENDING: { label: "Pending review", className: GH_TONES.attention },
+  APPROVED: { label: "Approved", className: GH_TONES.success },
+  REJECTED: { label: "Rejected", className: GH_TONES.danger },
 };
 
 export function ProfileCard() {
@@ -91,30 +94,17 @@ export function ProfileCard() {
   return (
     <section
       aria-labelledby="profile-heading"
-      className="overflow-hidden rounded-3xl border border-slate-200 bg-card shadow-[0_8px_32px_-16px_rgb(17_45_78/0.15)]"
+      className="grid gap-6 md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[256px_minmax(0,1fr)] lg:gap-8"
     >
-      <div className="relative h-24 bg-[linear-gradient(110deg,#0c1446,#2b5c92,#82aad1)] sm:h-32 dark:bg-[linear-gradient(110deg,#050920,#12264f,#2a4f80)]">
-        <button
-          type="button"
-          aria-label="Edit profile"
-          aria-haspopup="dialog"
-          title="Edit profile"
-          disabled={Boolean(avatarAction)}
-          onClick={() => setDialog("edit")}
-          className="absolute top-4 right-4 inline-flex size-11 cursor-pointer items-center justify-center rounded-xl border border-white/30 bg-white/90 text-brand-strong shadow-sm transition outline-hidden enabled:hover:bg-white focus-visible:ring-4 focus-visible:ring-white/60 disabled:opacity-60 sm:right-6 dark:border-white/15 dark:bg-white/10 dark:text-white dark:enabled:hover:bg-white/20"
-        >
-          <Icon src="/icons/pencil.svg" size={20} />
-        </button>
-      </div>
-      <div className="px-5 pb-6 sm:px-8 sm:pb-8">
-        <div className="-mt-10 flex flex-col items-start gap-4 sm:-mt-12 sm:flex-row sm:items-end sm:gap-5">
-          <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-card bg-sky-50 text-3xl font-bold text-brand-strong shadow-sm sm:size-28 sm:text-4xl">
+      <div className="min-w-0">
+        <div className="flex items-center gap-4 md:block">
+          <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gh-border bg-gh-subtle text-2xl font-semibold text-gh-muted md:aspect-square md:size-auto md:w-full md:text-6xl">
             {user.avatarUrl && user.avatarUrl !== failedAvatar ? (
               <Image
                 src={user.avatarUrl}
                 alt={fullName}
                 fill
-                sizes="112px"
+                sizes="(min-width: 64rem) 256px, (min-width: 48rem) 220px, 80px"
                 unoptimized
                 className="object-cover"
                 onError={() => setFailedAvatar(user.avatarUrl ?? undefined)}
@@ -123,19 +113,41 @@ export function ProfileCard() {
               <span aria-label={fullName}>{initials}</span>
             )}
           </div>
-          <div className="min-w-0 flex-1 sm:pb-1">
-            <h2 ref={heading} id="profile-heading" tabIndex={-1} className="wrap-break-word font-jakarta text-2xl font-bold tracking-tight text-ink">
+          <div className="min-w-0 md:mt-4">
+            <h2
+              ref={heading}
+              id="profile-heading"
+              tabIndex={-1}
+              className="text-2xl leading-tight font-semibold wrap-break-word text-gh-fg"
+            >
               {fullName}
             </h2>
-            <p className="mt-1.5 break-all text-sm text-slate-500">{user.email}</p>
+            <p className="mt-0.5 text-base break-all text-gh-muted md:text-lg md:font-light">
+              {user.email}
+            </p>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3.5 py-2 text-xs font-semibold text-brand-strong sm:mb-1">
-            <Icon src={user.role === "SENIOR_MENTOR" ? "/icons/shield.svg" : "/icons/code.svg"} />
-            {USER_ROLE_LABELS[user.role]}
-          </span>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span className={cn(GH_LABEL, GH_TONES.accent, "mt-4")}>
+          <Icon
+            src={user.role === "SENIOR_MENTOR" ? "/icons/shield.svg" : "/icons/code.svg"}
+            size={14}
+          />
+          {USER_ROLE_LABELS[user.role]}
+        </span>
+
+        <Button
+          variant="outline"
+          aria-haspopup="dialog"
+          disabled={Boolean(avatarAction)}
+          onClick={() => setDialog("edit")}
+          className="mt-4 w-full"
+        >
+          <Icon src="/icons/pencil.svg" />
+          Edit profile
+        </Button>
+
+        <div className="mt-2 flex gap-2">
           <input
             ref={fileInput}
             type="file"
@@ -148,7 +160,7 @@ export function ProfileCard() {
             onClick={() => fileInput.current?.click()}
             disabled={Boolean(avatarAction)}
             aria-busy={avatarAction === "upload" || undefined}
-            className={buttonStyles()}
+            className={buttonStyles({ size: "sm", className: "flex-1" })}
           >
             {avatarAction === "upload" ? "Uploading photo…" : uploadLabel}
           </button>
@@ -158,34 +170,38 @@ export function ProfileCard() {
               onClick={() => void saveAvatar()}
               disabled={Boolean(avatarAction)}
               aria-busy={avatarAction === "remove" || undefined}
-              className={buttonStyles()}
+              className={buttonStyles({ size: "sm", className: "flex-1" })}
             >
               {avatarAction === "remove" ? "Removing photo…" : "Remove photo"}
             </button>
           ) : null}
         </div>
+      </div>
 
-        <div className="mt-8 border-t border-slate-100 pt-6">
-          <h3 className="font-jakarta text-base font-bold text-ink">Personal information</h3>
+      <div className="min-w-0 space-y-6">
+        <ProfileBox title="Personal information">
           <ProfileDetails details={details} />
-        </div>
+        </ProfileBox>
 
         {user.role === "SENIOR_MENTOR" && user.mentorProfile ? (
           <MentorDetails profile={user.mentorProfile} />
         ) : null}
         {user.role === "SENIOR_MENTOR" && user.mentorProfile === null ? (
-          <div className="mt-8 border-t border-slate-100 pt-6">
-            <h3 className="font-jakarta text-base font-bold text-ink">Mentor profile</h3>
-            <p className="mt-2 text-sm text-slate-500">Submit your profile for review to get started as a mentor.</p>
-            <Button
-              aria-haspopup="dialog"
-              disabled={Boolean(avatarAction)}
-              onClick={() => setDialog("application")}
-              className="mt-4 h-11 rounded-xl px-5 text-sm font-semibold sm:w-fit"
-            >
-              Apply as a mentor
-            </Button>
-          </div>
+          <ProfileBox title="Mentor profile">
+            <div className="p-4">
+              <p className="text-sm text-gh-muted">
+                Submit your profile for review to get started as a mentor.
+              </p>
+              <Button
+                aria-haspopup="dialog"
+                disabled={Boolean(avatarAction)}
+                onClick={() => setDialog("application")}
+                className="mt-4"
+              >
+                Apply as a mentor
+              </Button>
+            </div>
+          </ProfileBox>
         ) : null}
       </div>
 
@@ -205,16 +221,41 @@ export function ProfileCard() {
   );
 }
 
+function ProfileBox({
+  title,
+  label,
+  children,
+}: {
+  title: string;
+  label?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="overflow-hidden rounded-lg border border-gh-border">
+      <header className="flex flex-wrap items-center gap-2 border-b border-gh-border bg-gh-subtle px-4 py-3">
+        <h3 className="text-sm font-semibold text-gh-fg">{title}</h3>
+        {label}
+      </header>
+      {children}
+    </section>
+  );
+}
+
 function ProfileDetails({ details }: { details: ProfileDetail[] }) {
   return (
-    <dl className="mt-5 grid gap-6 sm:grid-cols-2 sm:gap-x-10">
+    <dl className="divide-y divide-gh-border">
       {details.map((detail) => (
-        <div key={detail.label} className="min-w-0">
-          <dt className="flex items-center gap-2 text-xs font-medium text-slate-500">
+        <div
+          key={detail.label}
+          className="grid gap-1 px-4 py-3 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-4"
+        >
+          <dt className="flex items-center gap-2 text-sm text-gh-muted">
             <Icon src={detail.icon} />
             {detail.label}
           </dt>
-          <dd className="mt-2 wrap-break-word whitespace-pre-wrap text-sm font-medium text-slate-800">{detail.value}</dd>
+          <dd className="text-sm wrap-break-word whitespace-pre-wrap text-gh-fg">
+            {detail.value}
+          </dd>
         </div>
       ))}
     </dl>
@@ -227,7 +268,7 @@ function MentorDetails({ profile }: { profile: MentorProfile }) {
     {
       label: "GitHub profile",
       value: (
-        <a href={profile.githubUrl} className="text-brand-strong underline underline-offset-2">
+        <a href={profile.githubUrl} className="text-gh-accent hover:underline">
           {profile.githubUrl}
         </a>
       ),
@@ -239,15 +280,16 @@ function MentorDetails({ profile }: { profile: MentorProfile }) {
   ];
 
   return (
-    <div className="mt-8 border-t border-slate-100 pt-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-jakarta text-base font-bold text-ink">Mentor profile</h3>
-        <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${status.className}`}>{status.label}</span>
-      </div>
+    <ProfileBox
+      title="Mentor profile"
+      label={<span className={cn(GH_LABEL, status.className)}>{status.label}</span>}
+    >
       {profile.approvalStatus === "REJECTED" && profile.rejectionReason ? (
-        <p className="mt-3 wrap-break-word text-sm text-rose-700">{profile.rejectionReason}</p>
+        <Flash tone="danger" icon="/icons/alert-circle.svg" className="m-4 mb-1">
+          {profile.rejectionReason}
+        </Flash>
       ) : null}
       <ProfileDetails details={details} />
-    </div>
+    </ProfileBox>
   );
 }

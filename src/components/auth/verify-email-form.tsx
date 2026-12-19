@@ -20,6 +20,7 @@ import { STEP_PATHS } from "@/constants/auth";
 import { resendOtp, verifyOtp } from "@/lib/api/auth";
 import { cn } from "@/lib/cn";
 import { useRegistration } from "./registration-provider";
+import { AuthHeading, AuthNotice } from "./auth-ui";
 import { RegistrationStepper } from "./registration-stepper";
 
 const CODE_LENGTH = 6;
@@ -192,35 +193,29 @@ export function VerifyEmailForm() {
   if (!email) return null;
 
   return (
-    <div className="flex flex-1 flex-col font-jakarta">
+    <div className="flex flex-col">
       <RegistrationStepper current="verify-email" />
 
-      <FadeIn className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-8 py-12 sm:py-16">
-        <header className="flex flex-col gap-3">
-          <span className="mb-3 flex size-14 items-center justify-center rounded-2xl border border-brand/15 bg-brand/5 text-brand">
-            <Icon src="/icons/mail-outline.svg" size={28} />
-          </span>
-          <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-navy sm:text-4xl">
-            Verify your email
-          </h1>
-          <p className="text-sm leading-6 text-slate-500 sm:text-base">
-            Enter the {CODE_LENGTH}-digit code we sent to your email to
-            verify your account.
-          </p>
-          <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-card px-4 py-3">
-            <span className="min-w-0 break-all text-sm font-semibold text-slate-700">
+      <FadeIn className="flex flex-col gap-8 pt-10">
+        <div className="flex flex-col gap-5">
+          <AuthHeading
+            title="Verify your email"
+            description={`Enter the ${CODE_LENGTH}-digit code we sent to your email to verify your account.`}
+          />
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-gh-border bg-gh-subtle px-4 py-3">
+            <span className="min-w-0 text-sm font-semibold break-all text-gh-fg">
               {email}
             </span>
             {!isBusy && (
               <Link
                 href={STEP_PATHS.account}
-                className="shrink-0 rounded-sm text-xs font-semibold text-brand underline underline-offset-4 outline-hidden hover:text-brand-deep focus-visible:ring-4 focus-visible:ring-brand/15"
+                className="shrink-0 rounded-sm text-sm font-semibold text-gh-accent outline-hidden hover:underline focus-visible:ring-4 focus-visible:ring-gh-accent/30"
               >
                 Change email
               </Link>
             )}
           </div>
-        </header>
+        </div>
 
         <form
           noValidate
@@ -229,7 +224,7 @@ export function VerifyEmailForm() {
           className="flex flex-col gap-6"
         >
           <fieldset disabled={isBusy} className="min-w-0">
-            <legend className="mb-3 text-sm font-semibold text-navy">
+            <legend className="mb-3 text-sm font-semibold text-gh-fg">
               Verification code
             </legend>
             <div className="grid grid-cols-6 gap-2 sm:gap-3">
@@ -259,45 +254,45 @@ export function VerifyEmailForm() {
                   aria-invalid={Boolean(error) || undefined}
                   aria-describedby={error ? "otp-hint otp-error" : "otp-hint"}
                   className={cn(
-                    "aspect-square w-full min-w-0 rounded-xl border-2 text-center text-2xl font-semibold text-navy caret-brand shadow-xs transition outline-hidden placeholder:text-slate-300 focus:border-brand focus:bg-card focus:ring-4 focus:ring-brand/10 disabled:cursor-wait disabled:opacity-60 sm:text-3xl",
-                    digit
-                      ? "border-brand/40 bg-brand/5"
-                      : "border-slate-200 bg-card hover:border-brand-light",
-                    error &&
-                      "border-rose-300 bg-rose-50 focus:border-rose-500 focus:ring-rose-500/10",
+                    "aspect-square w-full min-w-0 rounded-lg border text-center font-mono text-2xl font-semibold text-gh-fg caret-gh-accent transition outline-hidden placeholder:text-gh-muted/50 focus:ring-3 disabled:cursor-wait disabled:opacity-60 sm:text-3xl",
+                    error
+                      ? "border-gh-danger bg-gh-danger/5 focus:ring-gh-danger/30"
+                      : digit
+                        ? "border-gh-accent/60 bg-gh-accent/5 focus:border-gh-accent focus:ring-gh-accent/30"
+                        : "border-gh-border bg-gh-canvas hover:border-gh-neutral focus:border-gh-accent focus:ring-gh-accent/30",
                   )}
                 />
               ))}
             </div>
-            <p
-              id="otp-hint"
-              className="mt-3 text-xs leading-5 text-slate-500"
-            >
+            <p id="otp-hint" className="mt-3 text-xs leading-5 text-gh-muted">
               Type or paste your {CODE_LENGTH}-digit code.
             </p>
             <FieldError id="otp-error" message={error} />
           </fieldset>
 
           <Button
+            appearance="auth"
             type="submit"
             loading={isVerifying}
             disabled={isResending}
             loadingContent="Verifying..."
-            className="gap-2 rounded-xl px-6 text-base leading-6 font-semibold"
           >
             Verify email
-            <Icon src="/icons/arrow-right-long.svg" size={20} />
+            <Icon
+              src="/icons/arrow-right.svg"
+              className="transition-transform group-hover:translate-x-1"
+            />
           </Button>
 
           <div className="flex flex-col items-center text-center">
-            <p className="text-sm leading-5 text-slate-500">
+            <p className="text-sm leading-5 text-gh-muted">
               Didn&apos;t get the code?{" "}
               <button
                 type="button"
                 onClick={handleResend}
                 disabled={isBusy}
                 aria-busy={isResending || undefined}
-                className="cursor-pointer rounded-sm font-semibold text-brand outline-hidden enabled:hover:underline focus-visible:ring-3 focus-visible:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-wait"
+                className="cursor-pointer rounded-sm font-semibold text-gh-accent outline-hidden enabled:hover:underline focus-visible:ring-3 focus-visible:ring-gh-accent/30 disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-wait"
               >
                 {isResending ? "Sending…" : "Resend code"}
               </button>
@@ -306,7 +301,7 @@ export function VerifyEmailForm() {
             {needsReentry ? (
               <Link
                 href={STEP_PATHS.account}
-                className="mt-2 rounded-sm text-xs font-semibold text-brand underline underline-offset-4"
+                className="mt-2 rounded-sm text-xs font-semibold text-gh-accent underline underline-offset-4"
               >
                 Re-enter account details
               </Link>
@@ -314,16 +309,9 @@ export function VerifyEmailForm() {
           </div>
         </form>
 
-        <aside className="flex items-start gap-3 rounded-xl border border-brand/10 bg-brand/5 p-4">
-          <Icon
-            src="/icons/mail.svg"
-            size={18}
-            className="mt-0.5 text-brand"
-          />
-          <p className="text-sm leading-5 text-slate-600">
-            Can&apos;t find the email? Check your spam or junk folder.
-          </p>
-        </aside>
+        <AuthNotice icon="/icons/mail.svg">
+          Can&apos;t find the email? Check your spam or junk folder.
+        </AuthNotice>
       </FadeIn>
     </div>
   );

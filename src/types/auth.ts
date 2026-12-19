@@ -1,4 +1,33 @@
+import type { ReactNode } from "react";
+
 export type Role = "junior" | "mentor";
+
+export type AuthHeadingProps = {
+  title: string;
+  description: ReactNode;
+  icon?: string;
+  centered?: boolean;
+};
+
+export type AuthNoteProps = {
+  text: string;
+  href: string;
+  label: string;
+};
+
+export type AuthNoticeProps = {
+  icon: string;
+  tone?: "accent" | "attention";
+  role?: "alert";
+  children: ReactNode;
+};
+
+export type SuccessStateProps = {
+  title: string;
+  description: string;
+  href: string;
+  cta: string;
+};
 
 export type RegistrationStep =
   | "role"

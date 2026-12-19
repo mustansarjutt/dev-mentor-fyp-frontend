@@ -7,13 +7,13 @@ import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
 import { Metadata } from "next";
 
-export const metaData: Metadata = {
+export const metadata: Metadata = {
   title: "DevMentor - AI and mentor code reviews for developers"
 }
 
 export default function HomePage() {
   return (
-    <div className="flex flex-1 flex-col overflow-x-clip bg-surface">
+    <div className="flex flex-1 flex-col overflow-x-clip bg-gh-canvas text-gh-fg">
       <SiteHeader />
       <main className="flex-1">
         <Hero />

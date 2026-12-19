@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +8,8 @@ import { FadeIn } from "@/components/ui/motion";
 import { ROLE_OPTIONS, STEP_PATHS } from "@/constants/auth";
 import type { Role } from "@/types/auth";
 import { useRegistration } from "./registration-provider";
+import { AuthDivider, AuthHeading, AuthNote } from "./auth-ui";
+import { RegistrationStepper } from "./registration-stepper";
 import { RoleOption } from "./role-option";
 
 export function ChooseRoleForm({ initialRole }: { initialRole?: Role }) {
@@ -25,59 +26,55 @@ export function ChooseRoleForm({ initialRole }: { initialRole?: Role }) {
   }
 
   return (
-    <FadeIn className="my-auto flex flex-col gap-8">
-      <header className="flex flex-col gap-2.5">
-        <h1 className="text-[34px] leading-[42.5px] font-extrabold tracking-tight text-navy">
-          Create your account
-        </h1>
-        <p className="text-base leading-6 text-slate-500">
-          Choose your role to get started on your journey.
-        </p>
-      </header>
+    <div className="flex flex-col">
+      <RegistrationStepper current="role" />
 
-      <div className="flex flex-col gap-4 pt-1">
-        <fieldset disabled={isNavigating} className="flex flex-col gap-4">
-          <legend className="sr-only">Choose your role</legend>
-          {ROLE_OPTIONS.map((option) => (
-            <RoleOption
-              key={option.value}
-              {...option}
-              checked={selectedRole === option.value}
-              onSelect={setSelectedRole}
-            />
-          ))}
-        </fieldset>
+      <FadeIn className="flex flex-col gap-8 pt-10">
+        <AuthHeading
+          title="Create your account"
+          description="Choose your role to get started on your journey."
+        />
 
-        <div className="flex flex-col gap-3.5 pt-4">
+        <div className="flex flex-col gap-5">
+          <fieldset disabled={isNavigating} className="flex flex-col gap-3">
+            <legend className="sr-only">Choose your role</legend>
+            {ROLE_OPTIONS.map((option) => (
+              <RoleOption
+                key={option.value}
+                {...option}
+                checked={selectedRole === option.value}
+                onSelect={setSelectedRole}
+              />
+            ))}
+          </fieldset>
+
           <Button
+            appearance="auth"
             onClick={handleContinue}
             loading={isNavigating}
-            className="gap-2 rounded-xl text-[15px] leading-[22.5px] font-semibold"
+            className="mt-1"
           >
-            Create Account
-            <Icon src="/icons/arrow-right.svg" />
-          </Button>
-          <Button
-            variant="outline"
-            disabled={isNavigating}
-            className="gap-3 rounded-xl text-[15px] leading-[22.5px] font-semibold"
-          >
+            Continue
             <Icon
-              src="/icons/github.svg"
-              size={20}
-              className="text-slate-900"
+              src="/icons/arrow-right.svg"
+              className="transition-transform group-hover:translate-x-1"
             />
+          </Button>
+
+          <AuthDivider />
+
+          <Button appearance="auth" variant="secondary" disabled={isNavigating}>
+            <Icon src="/icons/github.svg" size={20} />
             Continue with GitHub
           </Button>
         </div>
-      </div>
 
-      <p className="text-center text-sm leading-5 text-slate-500">
-        Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-brand hover:underline">
-          Log in.
-        </Link>
-      </p>
-    </FadeIn>
+        <AuthNote
+          text="Already have an account?"
+          href="/login"
+          label="Log in."
+        />
+      </FadeIn>
+    </div>
   );
 }

@@ -4,11 +4,14 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { toast } from "sonner";
 import { useDashboard } from "@/components/dashboard/dashboard-shell";
+import { Flash } from "@/components/dashboard/dashboard-ui";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
-import { TextInput } from "@/components/ui/inputs";
+import { GH_CONTROL, TextInput } from "@/components/ui/inputs";
+import { DIALOG_CLASS, DIALOG_CLOSE_BUTTON } from "@/constants/dashboard";
 import { submitMentorApplication, updateProfile } from "@/lib/api/users";
+import { cn } from "@/lib/cn";
 import { validate } from "@/lib/validation/update-profile";
 import type { MentorApplicationPayload, UpdateProfilePayload } from "@/types/api";
 import type {
@@ -69,7 +72,7 @@ function getChanges(
   return changes;
 }
 
-const textareaClass = "min-h-20 w-full resize-y rounded-lg border border-slate-200 bg-card px-3.5 py-2.5 text-sm leading-5 text-slate-800 transition outline-hidden placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15";
+const textareaClass = `${GH_CONTROL} min-h-20 resize-y px-3 py-2 leading-5`;
 
 export function EditProfileDialog(props: ProfileDialogProps) {
   return <ProfileDialog {...props} application={false} />;
@@ -185,10 +188,10 @@ function ProfileDialog({ onClose, onUpdated, application }: ProfileDialogProps &
         event.preventDefault();
         close();
       }}
-      className="profile-dialog fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-3xl border border-slate-200 bg-card p-5 text-slate-800 shadow-xl sm:p-7"
+      className={cn("profile-dialog max-w-lg", DIALOG_CLASS)}
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id={`${id}-title`} className="font-jakarta text-xl font-bold tracking-tight text-ink sm:text-2xl">
+      <div className="flex items-center justify-between gap-3 border-b border-gh-border pb-4">
+        <h2 id={`${id}-title`} className="text-lg font-semibold text-gh-fg">
           {application ? "Apply as a mentor" : "Edit profile"}
         </h2>
         <button
@@ -196,9 +199,9 @@ function ProfileDialog({ onClose, onUpdated, application }: ProfileDialogProps &
           aria-label="Close dialog"
           onClick={close}
           disabled={isSubmitting}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition outline-hidden hover:bg-slate-100 focus-visible:ring-4 focus-visible:ring-brand/25 disabled:cursor-not-allowed disabled:opacity-60"
+          className={DIALOG_CLOSE_BUTTON}
         >
-          <Icon src="/icons/close.svg" size={24} />
+          <Icon src="/icons/close.svg" size={18} />
         </button>
       </div>
 
@@ -240,13 +243,13 @@ function ProfileDialog({ onClose, onUpdated, application }: ProfileDialogProps &
         </fieldset>
 
         {formError ? (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 pb-2">
-            <FieldError id={`${id}-submit-error`} message={formError} />
-          </div>
+          <Flash tone="danger" icon="/icons/alert-circle.svg" role="alert">
+            {formError}
+          </Flash>
         ) : null}
 
-        <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 sm:flex sm:justify-end">
-          <Button variant="outline" onClick={close} disabled={isSubmitting} className="h-11 rounded-xl px-4 text-sm font-semibold sm:w-auto">
+        <div className="grid grid-cols-2 gap-2 border-t border-gh-border pt-4 sm:flex sm:justify-end">
+          <Button variant="outline" onClick={close} disabled={isSubmitting}>
             Cancel
           </Button>
           <Button
@@ -254,7 +257,6 @@ function ProfileDialog({ onClose, onUpdated, application }: ProfileDialogProps &
             disabled={!application && !hasChanges}
             loading={isSubmitting}
             loadingContent={application ? "Submitting..." : "Saving..."}
-            className="h-11 rounded-xl px-4 text-sm font-semibold sm:w-auto"
           >
             {application ? "Submit application" : "Save changes"}
           </Button>
