@@ -14,6 +14,7 @@ import { Icon } from "@/components/ui/icon";
 import { FadeIn } from "@/components/ui/motion";
 import { GH_LABEL, GH_TONES } from "@/constants/common";
 import {
+  AI_REVIEW_POLL_INTERVAL_MS,
   REVIEW_LIMITS,
   SNIPPET_LANGUAGE_LABELS,
   SNIPPET_STATUS_ICONS,
@@ -23,11 +24,14 @@ import {
 import {
   claimSnippet,
   getSnippetById,
+  retryAiReview,
   submitSnippet,
+  watchAiReview,
 } from "@/lib/api/snippets";
 import { cn } from "@/lib/cn";
 import {
   canEditSnippet,
+  canRetryAiReview,
   canSubmitSnippet,
   getClaimExpiresAt,
   getSnippetLineCount,
@@ -49,6 +53,7 @@ import type {
 } from "@/types/snippet";
 import { ClaimExpiryNotice } from "./claim-expiry";
 import { DeleteSnippetDialog } from "./delete-snippet-dialog";
+import { SnippetAiReview } from "./snippet-ai-review";
 import { SnippetCodeViewer } from "./snippet-code-viewer";
 import { SnippetReviewForm } from "./snippet-review-form";
 import { SnippetReviewSummary } from "./snippet-review-summary";
@@ -99,8 +104,8 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
   const claimingRef = useRef(false);
   const [showUnclaimDialog, setShowUnclaimDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [isSubmittingDraft, setIsSubmittingDraft] = useState(false);
-  const submittingDraftRef = useRef(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const [reviewDraft, setReviewDraft] = useState<ReviewFormDraft>(
     () => loadSavedReviewDraft(snippetId) ?? createEmptyReviewDraft(),
@@ -154,6 +159,8 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
   const canSubmitReview = isAssignedToCurrentMentor && isApprovedMentor;
   const needsApprovalToReview = isAssignedToCurrentMentor && !isApprovedMentor;
   const claimExpiresAt = snippet ? getClaimExpiresAt(snippet) : null;
+  const isAuthor = snippet?.authorId === user.id;
+  const isAwaitingAiReview = isAuthor && snippet?.status === "PENDING_AI";
 
   useEffect(() => {
     if (!canSubmitReview) return;
@@ -166,6 +173,37 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
       silent: true,
     }));
   }, []);
+
+  useEffect(() => {
+    if (!isAwaitingAiReview) return;
+
+    let pollTimer: number | undefined;
+    const stopWatching = watchAiReview(snippetId, {
+      onStatus: (event) => {
+        if (event.aiStatus !== "PROCESSING") return;
+        setSnippet((current) =>
+          current?.aiReview && current.revision === event.revision
+            ? {
+                ...current,
+                aiReview: { ...current.aiReview, status: "PROCESSING" },
+              }
+            : current,
+        );
+      },
+      onDone: handleRefreshSnippet,
+      onUnavailable: () => {
+        pollTimer = window.setInterval(
+          handleRefreshSnippet,
+          AI_REVIEW_POLL_INTERVAL_MS,
+        );
+      },
+    });
+
+    return () => {
+      stopWatching();
+      window.clearInterval(pollTimer);
+    };
+  }, [handleRefreshSnippet, isAwaitingAiReview, snippetId]);
 
   const handleFocusHandled = useCallback(() => {
     setFocusCommentId(null);
@@ -193,16 +231,21 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
       }
 
       toast.success(result.message);
-      setSnippet({
-        ...result.snippet,
-        assignedMentor: {
-          id: user.id,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          avatarUrl: user.avatarUrl,
-        },
-        review: null,
-      });
+      setSnippet((current) =>
+        current
+          ? {
+              ...result.snippet,
+              assignedMentor: {
+                id: user.id,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                avatarUrl: user.avatarUrl,
+              },
+              review: null,
+              aiReview: current.aiReview,
+            }
+          : current,
+      );
       handleRefreshSnippet();
     } finally {
       claimingRef.current = false;
@@ -215,21 +258,28 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
     setSelectedRange(null);
     setReviewDraft(createEmptyReviewDraft());
     clearReviewDraft(snippetId);
-    setSnippet({
-      ...unclaimed,
-      assignedMentor: null,
-      review: null,
-    });
+    setSnippet((current) =>
+      current
+        ? {
+            ...unclaimed,
+            assignedMentor: null,
+            review: null,
+            aiReview: current.aiReview,
+          }
+        : current,
+    );
   }
 
-  async function handleSubmitDraft() {
-    if (!snippet || submittingDraftRef.current) return;
+  async function handleSendForAiReview() {
+    if (!snippet || submittingRef.current) return;
 
-    submittingDraftRef.current = true;
-    setIsSubmittingDraft(true);
+    submittingRef.current = true;
+    setIsSubmitting(true);
 
     try {
-      const result = await submitSnippet(snippet.id);
+      const result = canRetryAiReview(snippet)
+        ? await retryAiReview(snippet.id)
+        : await submitSnippet(snippet.id);
 
       if (!result.success) {
         if (result.status === 401) {
@@ -249,14 +299,15 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
           ? {
               ...current,
               status: result.snippet.status,
+              revision: result.snippet.revision,
               submittedAt: result.snippet.submittedAt,
             }
           : current,
       );
       handleRefreshSnippet();
     } finally {
-      submittingDraftRef.current = false;
-      setIsSubmittingDraft(false);
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
   }
 
@@ -346,15 +397,17 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
       ? SNIPPET_STATUS_STYLES.AWAITING_MENTOR
       : (SNIPPET_STATUS_STYLES[snippet.status] ?? GH_TONES.neutral);
   const stateIcon = snippet
-    ? SNIPPET_STATUS_ICONS[isReopened ? "AWAITING_MENTOR" : snippet.status] ??
-      SNIPPET_STATUS_ICONS.DRAFT
+    ? (SNIPPET_STATUS_ICONS[isReopened ? "AWAITING_MENTOR" : snippet.status] ??
+      SNIPPET_STATUS_ICONS.DRAFT)
     : null;
 
-  const isAuthor = snippet?.authorId === user.id;
-  const canEdit = Boolean(snippet && isAuthor && canEditSnippet(snippet.status));
-  const canSubmitDraft = Boolean(
+  const canEdit = Boolean(
+    snippet && isAuthor && canEditSnippet(snippet.status),
+  );
+  const canSubmit = Boolean(
     snippet && isAuthor && canSubmitSnippet(snippet.status),
   );
+  const canRetry = Boolean(snippet && isAuthor && canRetryAiReview(snippet));
 
   const canUnclaim =
     Boolean(snippet) &&
@@ -369,15 +422,17 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
   const completedDate = formatSnippetDate(snippet?.completedAt);
 
   const codeMarkers = useMemo<CodeLineMarker[]>(() => {
-    if (review) {
-      return review.inlineComments.map((comment) => ({
+    if (!snippet) return [];
+
+    if (review || !canSubmitReview) {
+      const comments =
+        review?.inlineComments ?? snippet.aiReview?.inlineComments ?? [];
+      return comments.map((comment) => ({
         startLine: comment.startLine,
         endLine: comment.endLine,
         severity: comment.severity,
       }));
     }
-
-    if (!canSubmitReview || !snippet) return [];
 
     const totalLines = getSnippetLineCount(snippet.code);
     const markers: CodeLineMarker[] = [];
@@ -492,14 +547,16 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {canSubmitDraft ? (
+                  {canSubmit ? (
                     <Button
-                      loading={isSubmittingDraft}
+                      loading={isSubmitting}
                       loadingContent="Submitting..."
-                      onClick={() => void handleSubmitDraft()}
+                      onClick={() => void handleSendForAiReview()}
                     >
                       <Icon src="/icons/arrow-right.svg" />
-                      Submit for review
+                      {snippet.status === "REJECTED"
+                        ? "Resubmit"
+                        : "Submit for review"}
                     </Button>
                   ) : null}
 
@@ -517,7 +574,7 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
                     <button
                       type="button"
                       onClick={() => setShowDeleteDialog(true)}
-                      disabled={isSubmittingDraft}
+                      disabled={isSubmitting}
                       aria-haspopup="dialog"
                       className={buttonStyles({ variant: "danger" })}
                     >
@@ -652,6 +709,31 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
             />
           ) : null}
 
+          <SnippetAiReview
+            snippet={snippet}
+            languageLabel={languageLabel}
+            action={
+              canRetry ? (
+                <Button
+                  loading={isSubmitting}
+                  loadingContent="Retrying..."
+                  onClick={() => void handleSendForAiReview()}
+                >
+                  <Icon src="/icons/arrow-right.svg" />
+                  Retry AI review
+                </Button>
+              ) : canEdit && snippet.status === "REJECTED" ? (
+                <Link
+                  href={`/dashboard/snippet/${snippet.id}/edit`}
+                  className={buttonStyles()}
+                >
+                  <Icon src="/icons/pencil.svg" />
+                  Edit snippet
+                </Link>
+              ) : null
+            }
+          />
+
           {review ? (
             <SnippetReviewSummary
               review={review}
@@ -740,6 +822,19 @@ export function SnippetDetailView({ snippetId }: { snippetId: string }) {
                 This snippet has already been reviewed
                 {completedDate ? ` on ${completedDate}` : ""}. No further review
                 submissions can be made.
+              </p>
+            </Flash>
+          ) : isAuthor && snippet.status === "AWAITING_MENTOR" ? (
+            <Flash
+              tone="accent"
+              icon="/icons/clock.svg"
+              role="status"
+              className="mt-6"
+            >
+              <h2 className="font-semibold">Waiting for a mentor</h2>
+              <p className="text-gh-muted">
+                Your snippet is in the mentor queue. The mentor&apos;s review
+                will appear here once it&apos;s submitted.
               </p>
             </Flash>
           ) : null}

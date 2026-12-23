@@ -7,8 +7,17 @@ import { useDashboard } from "@/components/dashboard/dashboard-shell";
 import { Blankslate } from "@/components/dashboard/dashboard-ui";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { SNIPPET_LANGUAGES, SNIPPET_STATUS_OPTIONS } from "@/constants/snippet";
-import { getMySnippets, submitSnippet } from "@/lib/api/snippets";
+import {
+  AI_REVIEW_POLL_INTERVAL_MS,
+  SNIPPET_LANGUAGES,
+  SNIPPET_STATUS_OPTIONS,
+} from "@/constants/snippet";
+import {
+  getMySnippets,
+  retryAiReview,
+  submitSnippet,
+} from "@/lib/api/snippets";
+import { canRetryAiReview } from "@/lib/snippet";
 import type {
   AuthorSnippet,
   PaginationMeta,
@@ -106,6 +115,24 @@ export function MySnippets() {
     }));
   }
 
+  const hasPendingAiReview = snippets.some(
+    (snippet) => snippet.status === "PENDING_AI",
+  );
+
+  useEffect(() => {
+    if (!hasPendingAiReview) return;
+    const timer = window.setTimeout(
+      () =>
+        setQuery((current) => ({
+          ...current,
+          version: current.version + 1,
+          silent: true,
+        })),
+      AI_REVIEW_POLL_INTERVAL_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [hasPendingAiReview, snippets]);
+
   function handleSnippetDeleted(deletedId: string) {
     setSnippetToDelete(null);
 
@@ -143,14 +170,16 @@ export function MySnippets() {
     }));
   }
 
-  async function handleSubmitDraft(snippet: AuthorSnippet) {
+  async function handleSendForAiReview(snippet: AuthorSnippet) {
     if (submittingRef.current) return;
 
     submittingRef.current = true;
     setSubmittingId(snippet.id);
 
     try {
-      const result = await submitSnippet(snippet.id);
+      const result = canRetryAiReview(snippet)
+        ? await retryAiReview(snippet.id)
+        : await submitSnippet(snippet.id);
 
       if (!result.success) {
         if (result.status === 401) {
@@ -288,7 +317,7 @@ export function MySnippets() {
                 <SnippetCard
                   snippet={snippet}
                   onDelete={setSnippetToDelete}
-                  onSubmit={(item) => void handleSubmitDraft(item)}
+                  onSubmit={(item) => void handleSendForAiReview(item)}
                   isSubmitting={submittingId === snippet.id}
                   disableActions={Boolean(snippetToDelete || submittingId)}
                 />

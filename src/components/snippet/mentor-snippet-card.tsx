@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import type { MentorSnippetCardProps, SnippetLanguage } from "@/types/snippet";
 import { ClaimExpiryBadge } from "./claim-expiry";
 import {
+  AiReviewBadge,
   formatSnippetDate,
   getParticipantName,
   LanguageLabel,
@@ -113,6 +114,7 @@ export function MentorSnippetCard({
               </span>
             </span>
             <LanguageLabel language={snippet.language} />
+            <AiReviewBadge aiReview={snippet.aiReview} />
             {snippet.review ? (
               <ReviewDecision verdict={snippet.review.verdict} />
             ) : null}

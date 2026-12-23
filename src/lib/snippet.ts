@@ -2,7 +2,12 @@ import {
   CLAIM_EXPIRY_HOURS,
   EDITABLE_SNIPPET_STATUSES,
 } from "@/constants/snippet";
-import type { Snippet, SnippetStatus } from "@/types/snippet";
+import type {
+  AiReviewSummary,
+  Snippet,
+  SnippetStatus,
+  UpdateSnippetPayload,
+} from "@/types/snippet";
 
 export function getSnippetLines(code: string): string[] {
   return code.replace(/\r?\n$/, "").split(/\r?\n/);
@@ -17,7 +22,28 @@ export function canEditSnippet(status: SnippetStatus): boolean {
 }
 
 export function canSubmitSnippet(status: SnippetStatus): boolean {
-  return status === "DRAFT";
+  return status === "DRAFT" || status === "REJECTED";
+}
+
+export function canRetryAiReview(snippet: {
+  status: SnippetStatus;
+  aiReview: Pick<AiReviewSummary, "status"> | null;
+}): boolean {
+  return (
+    snippet.status === "AWAITING_MENTOR" && snippet.aiReview?.status === "FAILED"
+  );
+}
+
+export function editStartsAiReview(
+  status: SnippetStatus,
+  changes: UpdateSnippetPayload,
+): boolean {
+  return (
+    (status === "PENDING_AI" || status === "AWAITING_MENTOR") &&
+    (changes.code !== undefined ||
+      changes.language !== undefined ||
+      changes.description !== undefined)
+  );
 }
 
 export function getClaimExpiresAt(

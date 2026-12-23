@@ -60,6 +60,7 @@ export function Blankslate({
 export function Flash({
   tone,
   icon,
+  iconClassName,
   role,
   action,
   className,
@@ -77,7 +78,10 @@ export function Flash({
       )}
     >
       <div className="flex min-w-0 flex-1 items-start gap-2.5">
-        <Icon src={icon} className={cn("mt-1 shrink-0", styles.icon)} />
+        <Icon
+          src={icon}
+          className={cn("mt-1 shrink-0", styles.icon, iconClassName)}
+        />
         <div className="min-w-0 flex-1 wrap-break-word">{children}</div>
       </div>
       {action}

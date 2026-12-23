@@ -36,6 +36,7 @@ export type BlankslateProps = {
 export type FlashProps = {
   tone: "accent" | "success" | "attention" | "danger";
   icon: string;
+  iconClassName?: string;
   role?: "alert" | "status";
   action?: ReactNode;
   className?: string;

@@ -123,6 +123,8 @@ export const TAG_SEARCH_DEBOUNCE_MS = 250;
 
 export const TAG_FILTER_LIMIT = 500;
 
+export const AI_REVIEW_POLL_INTERVAL_MS = 4000;
+
 export const SNIPPET_LIMITS = {
   titleMax: 150,
   codeMax: 2000,

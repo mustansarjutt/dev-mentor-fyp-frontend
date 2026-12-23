@@ -6,7 +6,6 @@ import type {
   MentorClaimedSnippetStatus,
   MentorSnippet,
   PaginationMeta,
-  Snippet,
   SnippetApiLanguage,
   SnippetDetail,
   SnippetLanguage,
@@ -93,7 +92,7 @@ export type GetTagsResult =
   | { success: false; message: string; status: number | null };
 
 export type CreateSnippetResult =
-  | { success: true; message: string; snippet?: Snippet }
+  | { success: true; message: string; snippet?: AuthorSnippet }
   | { success: false; message: string; status: number | null };
 
 export interface GetMySnippetsParams {

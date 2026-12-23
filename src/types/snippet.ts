@@ -41,6 +41,8 @@ export type SnippetStatus =
 
 export type MentorClaimedSnippetStatus = "UNDER_REVIEW" | "COMPLETED";
 
+export type AiReviewStatus = "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED";
+
 export interface SnippetParticipant {
   id: string;
   firstName: string;
@@ -55,6 +57,7 @@ export interface Snippet {
   code: string;
   description: string;
   status: SnippetStatus;
+  revision: number;
   authorId: string;
   assignedMentorId: string | null;
   submittedAt: string | null;
@@ -71,14 +74,52 @@ export interface ReviewSummary {
   createdAt: string;
 }
 
+export interface AiReviewSummary {
+  status: AiReviewStatus;
+  verdict: ReviewVerdict | null;
+  score: number | null;
+  rejectionReason: string | null;
+}
+
+export interface AiReviewComment {
+  id: string;
+  startLine: number;
+  endLine: number;
+  severity: CommentSeverity;
+  body: string;
+  suggestedCode: string | null;
+}
+
+export interface AiReview extends AiReviewSummary {
+  id: string;
+  summary: string | null;
+  strengths: string | null;
+  improvements: string | null;
+  refactoredCode: string | null;
+  model: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  inlineComments: AiReviewComment[];
+}
+
+export interface AiReviewEvent {
+  snippetId: string;
+  revision: number;
+  aiStatus: AiReviewStatus | null;
+  snippetStatus: SnippetStatus;
+}
+
 export interface AuthorSnippet extends Snippet {
   review: ReviewSummary | null;
+  aiReview: AiReviewSummary | null;
 }
 
 export interface MentorSnippet extends Snippet {
   language: SnippetApiLanguage;
   tags: SnippetTagItem[];
   author: SnippetParticipant;
+  aiReview: AiReviewSummary | null;
 }
 
 export interface ClaimedSnippet extends MentorSnippet {
@@ -86,9 +127,10 @@ export interface ClaimedSnippet extends MentorSnippet {
   claimExpiresAt: string | null;
 }
 
-export interface SnippetDetail extends MentorSnippet {
+export interface SnippetDetail extends Omit<MentorSnippet, "aiReview"> {
   assignedMentor: SnippetParticipant | null;
   review: SnippetReview | null;
+  aiReview: AiReview | null;
 }
 
 export interface ClaimStats {

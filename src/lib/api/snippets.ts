@@ -18,13 +18,13 @@ import type {
   UnclaimSnippetResult,
 } from "@/types/api";
 import type {
+  AiReviewEvent,
   AuthorSnippet,
   ClaimedSnippet,
   ClaimStats,
   CreateSnippetPayload,
   MentorSnippet,
   PaginationMeta,
-  Snippet,
   SnippetDetail,
   SnippetReview,
   SubmitSnippetReviewPayload,
@@ -145,8 +145,8 @@ export async function createSnippet(
     });
 
     const data = (await response.json().catch(() => null)) as {
-      data?: Snippet;
-      snippet?: Snippet;
+      data?: AuthorSnippet;
+      snippet?: AuthorSnippet;
       message?: string | string[];
     } | null;
 
@@ -170,7 +170,7 @@ export async function createSnippet(
         data,
         payload.saveAsDraft
           ? "Code snippet saved as draft."
-          : "Code snippet created successfully.",
+          : "Code snippet submitted for AI review.",
       ),
     };
   } catch {
@@ -380,7 +380,7 @@ export async function submitSnippet(
     return {
       success: true,
       snippet: data.data,
-      message: responseMessage(data, "Code snippet submitted successfully."),
+      message: responseMessage(data, "Code snippet submitted for AI review."),
     };
   } catch {
     return {
@@ -390,6 +390,100 @@ export async function submitSnippet(
         "We couldn't reach the server. Check your connection and try again.",
     };
   }
+}
+
+export async function retryAiReview(
+  snippetId: string,
+): Promise<SnippetMutationResult> {
+  try {
+    const response = await fetch(
+      `${API_URL}/code-snippet/${encodeURIComponent(snippetId)}/ai-review/retry`,
+      {
+        method: "POST",
+        credentials: "include",
+      },
+    );
+
+    const data = (await response.json().catch(() => null)) as {
+      data?: AuthorSnippet;
+      message?: string | string[];
+    } | null;
+
+    if (!response.ok) {
+      return {
+        success: false,
+        status: response.status,
+        message: responseMessage(
+          data,
+          "Unable to restart the AI review. Please try again.",
+        ),
+      };
+    }
+
+    if (!data?.data?.id) {
+      return {
+        success: false,
+        status: null,
+        message: "Unable to restart the AI review. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      snippet: data.data,
+      message: responseMessage(data, "AI review restarted."),
+    };
+  } catch {
+    return {
+      success: false,
+      status: null,
+      message:
+        "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export function watchAiReview(
+  snippetId: string,
+  handlers: {
+    onStatus: (event: AiReviewEvent) => void;
+    onDone: () => void;
+    onUnavailable: () => void;
+  },
+): () => void {
+  const source = new EventSource(
+    `${API_URL}/code-snippet/${encodeURIComponent(snippetId)}/ai-review/events`,
+    { withCredentials: true },
+  );
+  let finished = false;
+
+  source.addEventListener("status", (message) => {
+    let event: AiReviewEvent;
+    try {
+      event = JSON.parse((message as MessageEvent<string>).data);
+    } catch {
+      return;
+    }
+    handlers.onStatus(event);
+
+    if (event.snippetStatus !== "PENDING_AI") {
+      finished = true;
+      source.close();
+      handlers.onDone();
+    }
+  });
+
+  source.addEventListener("error", () => {
+    if (finished) return;
+    finished = true;
+    source.close();
+    handlers.onUnavailable();
+  });
+
+  return () => {
+    finished = true;
+    source.close();
+  };
 }
 
 export async function getSnippetQueue(

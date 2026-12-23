@@ -13,17 +13,34 @@ import {
 } from "@/constants/snippet";
 import { cn } from "@/lib/cn";
 import { getSnippetLines } from "@/lib/snippet";
-import type { ReviewInlineComment, SnippetReview } from "@/types/snippet";
+import type {
+  AiReviewComment,
+  SnippetParticipant,
+  SnippetReview,
+} from "@/types/snippet";
 import {
   CodeLines,
   CopyButton,
   formatSnippetDate,
   getParticipantName,
+  MarkdownText,
   ParticipantAvatar,
 } from "./snippet-ui";
 
 interface SnippetReviewSummaryProps {
   review: SnippetReview;
+  code: string;
+  languageLabel: string;
+}
+
+interface ReviewTimelineProps {
+  review: Pick<
+    SnippetReview,
+    "verdict" | "summary" | "strengths" | "improvements" | "refactoredCode" | "createdAt"
+  > & { inlineComments: AiReviewComment[] };
+  reviewer: SnippetParticipant | null;
+  isAi?: boolean;
+  score?: number | null;
   code: string;
   languageLabel: string;
 }
@@ -36,11 +53,6 @@ export function SnippetReviewSummary({
   code,
   languageLabel,
 }: SnippetReviewSummaryProps) {
-  const decision = REVIEW_VERDICT_DECISIONS[review.verdict];
-  const reviewer = getParticipantName(review.mentor, "Mentor");
-  const reviewedDate = formatSnippetDate(review.createdAt);
-  const lines = getSnippetLines(code);
-
   return (
     <section aria-labelledby="mentor-review-heading" className="mt-8">
       <h2
@@ -51,110 +63,12 @@ export function SnippetReviewSummary({
         Mentor review
       </h2>
 
-      <ol className="relative space-y-5 before:absolute before:inset-y-0 before:left-5 before:w-0.5 before:-translate-x-1/2 before:bg-gh-border">
-        <li className="relative flex items-center gap-3">
-          <span className={cn(TIMELINE_BADGE, decision.badge, "text-white")}>
-            <Icon src={decision.icon} />
-          </span>
-          <p className="min-w-0 text-sm text-gh-muted">
-            <span className="font-semibold text-gh-fg">{reviewer}</span>{" "}
-            {decision.action}
-            {reviewedDate ? (
-              <>
-                {" "}
-                on <time dateTime={review.createdAt}>{reviewedDate}</time>
-              </>
-            ) : null}
-          </p>
-        </li>
-
-        <li className="relative flex gap-3">
-          <ParticipantAvatar
-            participant={review.mentor}
-            className="relative z-10 size-10 text-xs ring-4 ring-gh-canvas"
-          />
-          <div className="min-w-0 flex-1 overflow-hidden rounded-md border border-gh-border bg-gh-canvas">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gh-border bg-gh-subtle px-4 py-2 text-sm">
-              <p className="text-gh-muted">
-                <span className="font-semibold text-gh-fg">{reviewer}</span>{" "}
-                left a review
-              </p>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className={cn(GH_LABEL, GH_TONES.neutral)}>Mentor</span>
-                <span
-                  className={cn(GH_LABEL, REVIEW_VERDICT_STYLES[review.verdict])}
-                >
-                  {REVIEW_VERDICT_LABELS[review.verdict]}
-                </span>
-              </div>
-            </div>
-
-            <div className="divide-y divide-gh-border text-sm leading-6 text-gh-fg">
-              <p className="px-4 py-3 whitespace-pre-wrap wrap-break-word">
-                {review.summary}
-              </p>
-              {review.strengths ? (
-                <ReviewSection
-                  icon="/icons/check.svg"
-                  title="Strengths"
-                  className="text-gh-success"
-                  text={review.strengths}
-                />
-              ) : null}
-              {review.improvements ? (
-                <ReviewSection
-                  icon="/icons/pencil.svg"
-                  title="Areas for improvement"
-                  className="text-gh-attention"
-                  text={review.improvements}
-                />
-              ) : null}
-            </div>
-          </div>
-        </li>
-
-        {review.inlineComments.map((comment) => (
-          <li key={comment.id} className="relative pl-13">
-            <ReviewThread
-              comment={comment}
-              review={review}
-              lines={lines}
-              languageLabel={languageLabel}
-            />
-          </li>
-        ))}
-
-        {review.refactoredCode ? (
-          <li className="relative flex gap-3">
-            <span
-              className={cn(
-                TIMELINE_BADGE,
-                "border border-gh-border bg-gh-subtle text-gh-muted",
-              )}
-            >
-              <Icon src="/icons/code.svg" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="pt-1.5 text-sm text-gh-muted">
-                <span className="font-semibold text-gh-fg">{reviewer}</span>{" "}
-                shared a refactored version
-              </p>
-              <div className="mt-2 overflow-hidden rounded-md border border-gh-border bg-gh-canvas">
-                <div className="flex items-center justify-between gap-2 border-b border-gh-border bg-gh-subtle px-3 py-1.5">
-                  <span className="text-xs font-semibold text-gh-fg">
-                    Refactored {languageLabel}
-                  </span>
-                  <CopyButton text={review.refactoredCode} label="Copy code" />
-                </div>
-                <CodeLines
-                  lines={getSnippetLines(review.refactoredCode)}
-                  className="max-h-112"
-                />
-              </div>
-            </div>
-          </li>
-        ) : null}
-      </ol>
+      <ReviewTimeline
+        review={review}
+        reviewer={review.mentor}
+        code={code}
+        languageLabel={languageLabel}
+      />
 
       <div className="mt-6 flex justify-end border-t border-gh-border pt-4">
         <Link href="/dashboard/snippet" className={buttonStyles()}>
@@ -165,16 +79,199 @@ export function SnippetReviewSummary({
   );
 }
 
+export function ReviewTimeline({
+  review,
+  reviewer,
+  isAi = false,
+  score = null,
+  code,
+  languageLabel,
+}: ReviewTimelineProps) {
+  const decision = REVIEW_VERDICT_DECISIONS[review.verdict];
+  const reviewerName = isAi
+    ? "AI reviewer"
+    : getParticipantName(reviewer, "Mentor");
+  const reviewedDate = formatSnippetDate(review.createdAt);
+  const lines = getSnippetLines(code);
+
+  return (
+    <ol className="relative space-y-5 before:absolute before:inset-y-0 before:left-5 before:w-0.5 before:-translate-x-1/2 before:bg-gh-border">
+      <li className="relative flex items-center gap-3">
+        <span className={cn(TIMELINE_BADGE, decision.badge, "text-white")}>
+          <Icon src={decision.icon} />
+        </span>
+        <p className="min-w-0 text-sm text-gh-muted">
+          <span className="font-semibold text-gh-fg">{reviewerName}</span>{" "}
+          {decision.action}
+          {reviewedDate ? (
+            <>
+              {" "}
+              on <time dateTime={review.createdAt}>{reviewedDate}</time>
+            </>
+          ) : null}
+        </p>
+      </li>
+
+      <li className="relative flex gap-3">
+        <ReviewerAvatar
+          reviewer={reviewer}
+          isAi={isAi}
+          className="relative z-10 size-10 text-xs ring-4 ring-gh-canvas"
+        />
+        <div className="min-w-0 flex-1 overflow-hidden rounded-md border border-gh-border bg-gh-canvas">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gh-border bg-gh-subtle px-4 py-2 text-sm">
+            <p className="text-gh-muted">
+              <span className="font-semibold text-gh-fg">{reviewerName}</span>{" "}
+              left a review
+            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={cn(GH_LABEL, isAi ? GH_TONES.done : GH_TONES.neutral)}
+              >
+                {isAi ? "AI" : "Mentor"}
+              </span>
+              <span
+                className={cn(GH_LABEL, REVIEW_VERDICT_STYLES[review.verdict])}
+              >
+                {REVIEW_VERDICT_LABELS[review.verdict]}
+              </span>
+              {score !== null ? (
+                <span className={cn(GH_LABEL, GH_TONES.neutral)}>
+                  Score {score}/100
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="divide-y divide-gh-border text-sm leading-6 text-gh-fg">
+            {review.summary ? (
+              <ReviewText
+                text={review.summary}
+                markdown={isAi}
+                className="px-4 py-3"
+              />
+            ) : null}
+            {review.strengths ? (
+              <ReviewSection
+                icon="/icons/check.svg"
+                title="Strengths"
+                className="text-gh-success"
+                text={review.strengths}
+                markdown={isAi}
+              />
+            ) : null}
+            {review.improvements ? (
+              <ReviewSection
+                icon="/icons/pencil.svg"
+                title="Areas for improvement"
+                className="text-gh-attention"
+                text={review.improvements}
+                markdown={isAi}
+              />
+            ) : null}
+          </div>
+        </div>
+      </li>
+
+      {review.inlineComments.map((comment) => (
+        <li key={comment.id} className="relative pl-13">
+          <ReviewThread
+            comment={comment}
+            reviewer={reviewer}
+            reviewerName={reviewerName}
+            isAi={isAi}
+            lines={lines}
+            languageLabel={languageLabel}
+          />
+        </li>
+      ))}
+
+      {review.refactoredCode ? (
+        <li className="relative flex gap-3">
+          <span
+            className={cn(
+              TIMELINE_BADGE,
+              "border border-gh-border bg-gh-subtle text-gh-muted",
+            )}
+          >
+            <Icon src="/icons/code.svg" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="pt-1.5 text-sm text-gh-muted">
+              <span className="font-semibold text-gh-fg">{reviewerName}</span>{" "}
+              shared a refactored version
+            </p>
+            <div className="mt-2 overflow-hidden rounded-md border border-gh-border bg-gh-canvas">
+              <div className="flex items-center justify-between gap-2 border-b border-gh-border bg-gh-subtle px-3 py-1.5">
+                <span className="text-xs font-semibold text-gh-fg">
+                  Refactored {languageLabel}
+                </span>
+                <CopyButton text={review.refactoredCode} label="Copy code" />
+              </div>
+              <CodeLines
+                lines={getSnippetLines(review.refactoredCode)}
+                className="max-h-112"
+              />
+            </div>
+          </div>
+        </li>
+      ) : null}
+    </ol>
+  );
+}
+
+function ReviewerAvatar({
+  reviewer,
+  isAi,
+  className,
+}: {
+  reviewer: SnippetParticipant | null;
+  isAi: boolean;
+  className: string;
+}) {
+  if (!isAi) return <ParticipantAvatar participant={reviewer} className={className} />;
+
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full border border-gh-border bg-gh-subtle font-semibold text-gh-done",
+        className,
+      )}
+    >
+      AI
+    </span>
+  );
+}
+
+function ReviewText({
+  text,
+  markdown,
+  className,
+}: {
+  text: string;
+  markdown: boolean;
+  className: string;
+}) {
+  return markdown ? (
+    <MarkdownText text={text} className={className} />
+  ) : (
+    <p className={cn("whitespace-pre-wrap wrap-break-word", className)}>{text}</p>
+  );
+}
+
 function ReviewSection({
   icon,
   title,
   className,
   text,
+  markdown,
 }: {
   icon: string;
   title: string;
   className: string;
   text: string;
+  markdown: boolean;
 }) {
   return (
     <div className="px-4 py-3">
@@ -187,19 +284,23 @@ function ReviewSection({
         <Icon src={icon} size={14} />
         {title}
       </h3>
-      <p className="mt-1 whitespace-pre-wrap wrap-break-word">{text}</p>
+      <ReviewText text={text} markdown={markdown} className="mt-1" />
     </div>
   );
 }
 
 function ReviewThread({
   comment,
-  review,
+  reviewer,
+  reviewerName,
+  isAi,
   lines,
   languageLabel,
 }: {
-  comment: ReviewInlineComment;
-  review: SnippetReview;
+  comment: AiReviewComment;
+  reviewer: SnippetParticipant | null;
+  reviewerName: string;
+  isAi: boolean;
   lines: string[];
   languageLabel: string;
 }) {
@@ -233,17 +334,18 @@ function ReviewThread({
       ) : null}
 
       <div className="flex gap-2.5 border-t border-gh-border p-3">
-        <ParticipantAvatar
-          participant={review.mentor}
+        <ReviewerAvatar
+          reviewer={reviewer}
+          isAi={isAi}
           className="size-6 text-[9px]"
         />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-gh-fg">
-            {getParticipantName(review.mentor, "Mentor")}
-          </p>
-          <p className="mt-0.5 text-sm leading-6 whitespace-pre-wrap wrap-break-word text-gh-fg">
-            {comment.body}
-          </p>
+          <p className="text-sm font-semibold text-gh-fg">{reviewerName}</p>
+          <ReviewText
+            text={comment.body}
+            markdown={isAi}
+            className="mt-0.5 text-sm leading-6 text-gh-fg"
+          />
 
           {comment.suggestedCode ? (
             <div className="mt-3 overflow-hidden rounded-md border border-gh-border">

@@ -7,12 +7,14 @@ import { buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import {
   REVIEW_VERDICT_DECISIONS,
+  REVIEW_VERDICT_LABELS,
   SNIPPET_LANGUAGE_COLORS,
   SNIPPET_LANGUAGE_LABELS,
 } from "@/constants/snippet";
 import { cn } from "@/lib/cn";
 import { getSnippetLines } from "@/lib/snippet";
 import type {
+  AiReviewSummary,
   ReviewVerdict,
   SnippetLanguage,
   SnippetParticipant,
@@ -41,6 +43,9 @@ export function getParticipantName(
   if (!participant) return fallback;
   return `${participant.firstName} ${participant.lastName}`.trim() || fallback;
 }
+
+export const AI_PILL =
+  "rounded-full bg-gh-done/15 px-1.5 text-[10px] leading-4 font-semibold tracking-wide text-gh-done uppercase";
 
 export const CLEAR_FILTERS_CLASS =
   "inline-flex h-8 cursor-pointer items-center gap-1 rounded-md px-2 text-xs font-medium text-gh-muted transition outline-hidden hover:text-gh-accent focus-visible:ring-3 focus-visible:ring-gh-accent/30";
@@ -263,6 +268,111 @@ export function ReviewDecision({ verdict }: { verdict: ReviewVerdict }) {
   );
 }
 
+export function AiReviewBadge({
+  aiReview,
+}: {
+  aiReview: AiReviewSummary | null;
+}) {
+  if (aiReview?.status === "FAILED") {
+    return (
+      <span className="inline-flex items-center gap-1 font-medium text-gh-attention">
+        <Icon src="/icons/alert-circle.svg" size={12} />
+        AI review unavailable
+      </span>
+    );
+  }
+
+  if (
+    aiReview?.status !== "COMPLETED" ||
+    !aiReview.verdict ||
+    aiReview.rejectionReason
+  ) {
+    return null;
+  }
+
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 font-medium",
+        REVIEW_VERDICT_DECISIONS[aiReview.verdict].text,
+      )}
+    >
+      <span className={AI_PILL}>AI</span>
+      {REVIEW_VERDICT_LABELS[aiReview.verdict]}
+      {aiReview.score !== null ? ` · ${aiReview.score}` : null}
+    </span>
+  );
+}
+
+function renderInlineMarkdown(text: string) {
+  return text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g).map((part, index) => {
+    if (part.length > 2 && part.startsWith("`") && part.endsWith("`")) {
+      return (
+        <code
+          key={index}
+          className="rounded-md bg-gh-neutral/15 px-1 py-0.5 font-mono text-[85%]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) {
+      return (
+        <strong key={index} className="font-semibold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return part;
+  });
+}
+
+/* The AI review writes bullet lists, `code` and **bold**; nothing else. */
+export function MarkdownText({
+  text,
+  className,
+}: {
+  text: string;
+  className?: string;
+}) {
+  const blocks: { isList: boolean; lines: string[] }[] = [];
+  let isNewBlock = true;
+
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) {
+      isNewBlock = true;
+      continue;
+    }
+    const item = /^\s*[-*]\s+(.*)$/.exec(line);
+    const isList = item !== null;
+    const last = blocks.at(-1);
+    if (last && last.isList === isList && !isNewBlock) {
+      last.lines.push(item ? item[1] : line);
+    } else {
+      blocks.push({ isList, lines: [item ? item[1] : line] });
+    }
+    isNewBlock = false;
+  }
+
+  return (
+    <div className={cn("space-y-2 wrap-break-word", className)}>
+      {blocks.map((block, index) =>
+        block.isList ? (
+          <ul key={index} className="list-disc space-y-1 pl-5">
+            {block.lines.map((line, lineIndex) => (
+              <li key={lineIndex}>{renderInlineMarkdown(line)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p key={index} className="whitespace-pre-wrap">
+            {renderInlineMarkdown(block.lines.join("\n"))}
+          </p>
+        ),
+      )}
+    </div>
+  );
+}
+
 export function SnippetTags({
   tags,
   className,
@@ -283,11 +393,7 @@ export function SnippetTags({
           className="inline-flex items-center gap-1 rounded-full bg-gh-accent/10 px-2 py-0.5 text-xs font-medium text-gh-accent"
         >
           {tag.name}
-          {tag.source === "AI" ? (
-            <span className="rounded-full bg-gh-done/15 px-1.5 text-[10px] leading-4 font-semibold tracking-wide text-gh-done uppercase">
-              AI
-            </span>
-          ) : null}
+          {tag.source === "AI" ? <span className={AI_PILL}>AI</span> : null}
         </li>
       ))}
     </ul>

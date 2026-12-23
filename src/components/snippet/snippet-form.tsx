@@ -13,6 +13,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { useDashboard } from "@/components/dashboard/dashboard-shell";
+import { Flash } from "@/components/dashboard/dashboard-ui";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
@@ -23,6 +24,7 @@ import {
   TAG_SEARCH_DEBOUNCE_MS,
 } from "@/constants/snippet";
 import { createSnippet, getTags, updateSnippet } from "@/lib/api/snippets";
+import { editStartsAiReview } from "@/lib/snippet";
 import {
   buildSnippetUpdatePayload,
   isValidSnippetLanguage,
@@ -84,8 +86,11 @@ export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
   const selectedTags = draft.tagIds
     .map((tagId) => knownTags[tagId])
     .filter((tag): tag is Tag => Boolean(tag));
-  const hasChanges =
-    Object.keys(buildSnippetUpdatePayload(initialDraft, draft)).length > 0;
+  const changes = buildSnippetUpdatePayload(initialDraft, draft);
+  const hasChanges = Object.keys(changes).length > 0;
+  const startsAiReview = Boolean(
+    snippet && editStartsAiReview(snippet.status, changes),
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -204,10 +209,7 @@ export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
     startTransition(async () => {
       try {
         const result = snippet
-          ? await updateSnippet(
-              snippet.id,
-              buildSnippetUpdatePayload(initialDraft, draft),
-            )
+          ? await updateSnippet(snippet.id, changes)
           : await createSnippet({
               title: draft.title.trim(),
               language,
@@ -222,7 +224,16 @@ export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
             onUnauthorized();
             return;
           }
-          toast.error(result.message);
+          toast.error(
+            result.message,
+            result.status === 429
+              ? {
+                  description: snippet
+                    ? "Title and tag changes can still be saved on their own."
+                    : "Save it as a draft for now. Drafts don't count toward the limit.",
+                }
+              : undefined,
+          );
           if (detailHref && (result.status === 404 || result.status === 409)) {
             router.push(detailHref);
           }
@@ -236,7 +247,11 @@ export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
         }
         setDraft(INITIAL_DRAFT);
         setTouched({});
-        router.push("/dashboard/snippet");
+        router.push(
+          !asDraft && result.snippet?.id
+            ? `/dashboard/snippet/${result.snippet.id}`
+            : "/dashboard/snippet",
+        );
       } finally {
         submitting.current = false;
       }
@@ -407,6 +422,19 @@ export function SnippetForm({ snippet }: { snippet?: SnippetDetail }) {
             />
           </Field>
         </fieldset>
+
+        {startsAiReview ? (
+          <Flash tone="attention" icon="/icons/alert-circle.svg" role="status">
+            Saving will run a new AI review. Changing the code, language or
+            description sends this snippet back for AI review, which counts
+            toward your daily limit.
+          </Flash>
+        ) : snippet?.status === "REJECTED" ? (
+          <Flash tone="accent" icon="/icons/alert-circle.svg">
+            Saving doesn&apos;t resubmit this snippet. Once it&apos;s fixed, use
+            Resubmit on the snippet page.
+          </Flash>
+        ) : null}
 
         <div className="flex flex-col-reverse gap-2 border-t border-gh-border pt-5 sm:flex-row sm:justify-end">
           {isEditing && detailHref ? (
